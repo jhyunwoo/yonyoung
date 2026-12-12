@@ -5,6 +5,7 @@ import {
   buildUpstreamProxyHeaders,
   enforceRequestBodyLimit,
   enforceSameOriginProtection,
+  methodCarriesRequestBody,
   normalizeProxyPath,
 } from "@/server/security/request-guards";
 import {
@@ -12,6 +13,7 @@ import {
   API_PROXY_BLOCKED_PREFIXES,
 } from "@/server/security/api-proxy-prefixes";
 import { buildClientIpHeaders } from "@/server/http/client-ip-headers";
+import { PUBLIC_CACHE_FRESH_QUERY_PARAM } from "@/server/http/fresh-public-read";
 import { fetchWithTimeout } from "@/server/http/fetch-with-timeout";
 import {
   copyProxyResponse,
@@ -26,6 +28,17 @@ const UPSTREAM_REQUEST_TIMEOUT_MS = 45_000;
 
 const resolveForwardedProtocol = (request: NextRequest): "http" | "https" => {
   return request.nextUrl.protocol === "http:" ? "http" : "https";
+};
+
+const stripFreshQueryParam = (request: NextRequest): string => {
+  if (!request.nextUrl.searchParams.has(PUBLIC_CACHE_FRESH_QUERY_PARAM)) {
+    return request.nextUrl.search;
+  }
+
+  const params = new URLSearchParams(request.nextUrl.searchParams);
+  params.delete(PUBLIC_CACHE_FRESH_QUERY_PARAM);
+  const search = params.toString();
+  return search ? `?${search}` : "";
 };
 
 const handle = async (
@@ -57,8 +70,11 @@ const handle = async (
     return bodyLimitResponse;
   }
 
-  const upstreamUrl = `${getApiBaseUrl()}/api/${upstreamPath}${request.nextUrl.search}`;
-  const hasRequestBody = request.method !== "GET" && request.method !== "HEAD";
+  // `fresh=1`(공개 캐시 우회)은 웹 서버 자신의 읽기만 쓸 수 있다. 이 프록시는 모든 요청에
+  // 공유 비밀(buildClientIpHeaders)을 붙이므로, 브라우저가 보낸 `fresh`를 그대로 넘기면 API의
+  // 비밀 확인이 무력해져 누구나 요청마다 D1을 읽게 만들 수 있다.
+  const upstreamUrl = `${getApiBaseUrl()}/api/${upstreamPath}${stripFreshQueryParam(request)}`;
+  const hasRequestBody = methodCarriesRequestBody(request.method);
   const requestBody = hasRequestBody ? request.body : undefined;
 
   let upstreamResponse: Response;

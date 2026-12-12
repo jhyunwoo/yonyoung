@@ -250,4 +250,57 @@ describe("app/api/[...path]/route", () => {
     expect(headers.get("x-yonyoung-client-ip")).toBeNull();
     expect(headers.get("x-yonyoung-proxy-auth")).toBeNull();
   });
+
+  it("브라우저가 보낸 fresh 파라미터는 지우고 나머지 쿼리는 그대로 넘긴다", async () => {
+    process.env.PROXY_CLIENT_IP_SECRET = "shared-secret-for-client-ip";
+    const fetchSpy = vi.fn(async () => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetchSpy);
+
+    try {
+      const handlers = await import("@/app/api/[...path]/route");
+      const request = new NextRequest(
+        "https://yonyoung.yonsei.ac.kr/api/public/activities?fresh=1&scope=all",
+        {
+          method: "GET",
+          headers: {
+            origin: "https://yonyoung.yonsei.ac.kr",
+            "sec-fetch-site": "same-origin",
+            "x-forwarded-for": "203.0.113.7",
+          },
+        },
+      );
+
+      await handlers.GET(request, {
+        params: Promise.resolve({ path: ["public", "activities"] }),
+      });
+
+      const [upstreamUrl] = fetchSpy.mock.calls[0] as unknown as [string, RequestInit];
+      expect(upstreamUrl).toBe("https://api.example.com/api/public/activities?scope=all");
+    } finally {
+      delete process.env.PROXY_CLIENT_IP_SECRET;
+    }
+  });
+
+  it("OPTIONS 요청의 본문은 위로 넘기지 않는다", async () => {
+    const fetchSpy = vi.fn(async () => new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchSpy);
+
+    const handlers = await import("@/app/api/[...path]/route");
+    const request = new NextRequest("https://yonyoung.yonsei.ac.kr/api/users/me", {
+      method: "OPTIONS",
+      headers: {
+        origin: "https://yonyoung.yonsei.ac.kr",
+        "sec-fetch-site": "same-origin",
+        "content-type": "application/octet-stream",
+      },
+      body: "x".repeat(1024),
+    });
+
+    await handlers.OPTIONS(request, {
+      params: Promise.resolve({ path: ["users", "me"] }),
+    });
+
+    const [, init] = fetchSpy.mock.calls[0] as unknown as [string, RequestInit];
+    expect(init.body).toBeUndefined();
+  });
 });
