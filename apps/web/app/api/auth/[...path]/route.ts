@@ -5,6 +5,7 @@ import {
   buildUpstreamProxyHeaders,
   enforceRequestBodyLimit,
   enforceSameOriginProtection,
+  methodCarriesRequestBody,
   normalizeProxyPath,
   resolvePublicRequestOrigin,
 } from "@/server/security/request-guards";
@@ -75,7 +76,7 @@ const handle = async (
   }
 
   const upstreamUrl = `${getApiBaseUrl()}/api/auth/${joinedPath}${request.nextUrl.search}`;
-  const hasRequestBody = request.method !== "GET" && request.method !== "HEAD";
+  const hasRequestBody = methodCarriesRequestBody(request.method);
   const requestBody = hasRequestBody ? request.body : undefined;
   const forwardedRequestOrigin = resolveForwardedRequestOrigin(request);
   const upstreamHeaders = buildUpstreamProxyHeaders(request, {

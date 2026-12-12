@@ -971,3 +971,20 @@ describe("public routes", () => {
     }
   });
 });
+
+describe("public route path canonicalization", () => {
+  it("같은 라우트를 퍼센트 인코딩한 다른 철자로 부르면 캐시 키를 늘리지 않고 404를 돌려준다", async () => {
+    const listPublicActivities = fn(async () => [createActivity()]);
+    const app = createTestApp({
+      actor: null,
+      dataService: createDataServiceMock({ listPublicActivities }),
+    });
+
+    const encoded = await app.request("/api/public/activit%69es");
+    const canonical = await app.request("/api/public/activities");
+
+    expect(encoded.status).toBe(404);
+    expect(canonical.status).toBe(200);
+    expect(listPublicActivities).toHaveBeenCalledTimes(1);
+  });
+});

@@ -6,6 +6,13 @@ export const API_PROXY_BODY_LIMIT_BYTES = 5 * 1024 * 1024;
 export const INTERNAL_EVENT_BODY_LIMIT_BYTES = 64 * 1024;
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+
+/**
+ * 프록시가 위로 본문을 넘기는 메서드. 본문 상한과 CSRF 검사를 건너뛰는 안전한 메서드(OPTIONS
+ * 포함)는 본문도 넘기지 않는다 — 넘기면 상한을 거치지 않은 임의 크기 본문이 API까지 흘러간다.
+ */
+export const methodCarriesRequestBody = (method: string): boolean =>
+  !SAFE_METHODS.has(method.toUpperCase());
 const ALLOWED_SEC_FETCH_SITE_VALUES = new Set(["same-origin", "none"]);
 const DEFAULT_ALLOWED_REQUEST_HEADERS = [
   "accept",

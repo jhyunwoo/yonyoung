@@ -9,8 +9,10 @@ import { getProxyClientIpSecret } from "@/server/env";
  * 캐시 계층을 건너뛰고 원본을 돌려준다(`apps/api/src/lib/http/public-cache.ts`).
  * Next 캐시가 비었을 때만 나가는 요청이라 API 부하는 거의 늘지 않는다.
  */
+export const PUBLIC_CACHE_FRESH_QUERY_PARAM = "fresh";
+
 export const toFreshPublicReadPath = (path: string): string =>
-  `${path}${path.includes("?") ? "&" : "?"}fresh=1`;
+  `${path}${path.includes("?") ? "&" : "?"}${PUBLIC_CACHE_FRESH_QUERY_PARAM}=1`;
 
 /**
  * fresh 읽기에 함께 보낼 헤더. API는 공유 비밀(PROXY_CLIENT_IP_SECRET)이 설정된 구성에서

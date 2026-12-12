@@ -2630,3 +2630,117 @@ describe("attachment file presign routes", () => {
     expect(response.status).toBe(415);
   });
 });
+
+describe("profile upload rate limit", () => {
+  const profilePresignService = () =>
+    createPresignServiceMock({
+      issuePresignedPutUrl: fn(async () => ({
+        uploadUrl: "https://upload.example.com/signed",
+        objectKey: "users/profile-key",
+        publicUrl: "https://cdn.example.com/users/profile-key",
+        requiredHeaders: { "Content-Type": "image/png" },
+      })),
+    });
+
+  const requestProfilePresign = (
+    app: ReturnType<typeof createTestApp>,
+    env: Record<string, unknown>,
+  ) =>
+    app.request(
+      "/api/users/presign/profile",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          fileName: "profile.png",
+          contentType: "image/png",
+          fileSize: 1024,
+        }),
+      },
+      env,
+    );
+
+  it("회원별 한도를 넘으면 URL을 발급하지 않고 429를 돌려준다", async () => {
+    const issuePresignedPutUrl = fn(async () => ({
+      uploadUrl: "https://upload.example.com/signed",
+      objectKey: "users/profile-key",
+      publicUrl: "https://cdn.example.com/users/profile-key",
+      requiredHeaders: { "Content-Type": "image/png" },
+    }));
+    const limit = fn(async () => ({ success: false }));
+    const app = createTestApp({
+      actor: createActor("regular_member", IDs.member),
+      presignService: createPresignServiceMock({ issuePresignedPutUrl }),
+    });
+
+    const response = await requestProfilePresign(app, {
+      PROFILE_UPLOAD_RATE_LIMITER: { limit } as unknown as RateLimit,
+    });
+
+    expect(response.status).toBe(429);
+    expect(limit).toHaveBeenCalledWith({
+      key: `profile-upload:${IDs.member}`,
+    });
+    expect(issuePresignedPutUrl).not.toHaveBeenCalled();
+  });
+
+  it("멀티파트 초기화에도 같은 한도를 적용한다", async () => {
+    const initiateMultipartUpload = fn(async () => ({
+      uploadId: "upload-id",
+      objectKey: "users/profile-key",
+      publicUrl: "https://cdn.example.com/users/profile-key",
+      partSize: UPLOAD_LIMITS.multipartPartSizeBytes,
+      maxPartNumber: 1,
+    }));
+    const app = createTestApp({
+      actor: createActor("regular_member", IDs.member),
+      presignService: createPresignServiceMock({ initiateMultipartUpload }),
+    });
+
+    const response = await app.request(
+      "/api/users/multipart/profile/init",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          fileName: "profile.png",
+          contentType: "image/png",
+          fileSize: 1024,
+        }),
+      },
+      {
+        PROFILE_UPLOAD_RATE_LIMITER: {
+          limit: async () => ({ success: false }),
+        } as unknown as RateLimit,
+      },
+    );
+
+    expect(response.status).toBe(429);
+    expect(initiateMultipartUpload).not.toHaveBeenCalled();
+  });
+
+  it("한도 안이거나, 바인딩이 없거나, 한도 조회가 실패하면 발급한다", async () => {
+    const app = createTestApp({
+      actor: createActor("regular_member", IDs.member),
+      presignService: profilePresignService(),
+    });
+
+    const allowed = await requestProfilePresign(app, {
+      PROFILE_UPLOAD_RATE_LIMITER: {
+        limit: async () => ({ success: true }),
+      } as unknown as RateLimit,
+    });
+    const unbound = await requestProfilePresign(app, {});
+    const failing = await requestProfilePresign(app, {
+      PROFILE_UPLOAD_RATE_LIMITER: {
+        limit: async () => {
+          throw new Error("limiter unavailable");
+        },
+      } as unknown as RateLimit,
+    });
+
+    expect(allowed.status).toBe(201);
+    expect(unbound.status).toBe(201);
+    expect(failing.status).toBe(201);
+  });
+});

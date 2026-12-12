@@ -87,6 +87,15 @@
         "period": 60,
       },
     },
+    // 회원 프로필 업로드 URL 발급. src/features/uploads/upload.routes.ts
+    {
+      "name": "PROFILE_UPLOAD_RATE_LIMITER",
+      "namespace_id": "817941621",
+      "simple": {
+        "limit": 10,
+        "period": 60,
+      },
+    },
   ],
   "vars": {
     "BETTER_AUTH_URL": "https://yonyoung.yonsei.ac.kr",
@@ -181,6 +190,15 @@
           "namespace_id": "817941620",
           "simple": {
             "limit": 30,
+            "period": 60,
+          },
+        },
+        // 회원 프로필 업로드 URL 발급. src/features/uploads/upload.routes.ts
+        {
+          "name": "PROFILE_UPLOAD_RATE_LIMITER",
+          "namespace_id": "817941622",
+          "simple": {
+            "limit": 10,
             "period": 60,
           },
         },
