@@ -12,6 +12,14 @@ overrides:
   "next@<16.4.5": "16.4.5"
   # Sentry가 끌어오는 wrangler>miniflare의 undici(7.29.1) 보안 패치. 같은 7.x 안에서만 올린다.
   "undici@>=7.0.0 <7.30.1": "7.30.1"
+  # wrangler>miniflare의 ws: 자동 pong 응답 메모리 고갈(GHSA-37g9-w4hg-h9qr). 같은 8.x 안에서만 올린다.
+  "ws@>=8.0.0 <8.23.0": "^8.23.0"
+  # eslint의 cross-spawn: Windows 명령·인자 주입(GHSA-ghv9-86vm-4v8m 외 2건). 같은 7.x 안에서만 올린다.
+  "cross-spawn@>=7.0.0 <7.1.1": "^7.1.1"
+  # @cloudflare/vitest-pool-workers의 zod: 큰 컬렉션 검증 시 메모리 고갈(GHSA-mrhx-c7xc-m3w5).
+  "zod@>=4.0.0 <4.6.6": "^4.6.6"
+  # Sentry 번들러 플러그인의 minimatch 11.x: 공유 매처 캐시 키 우회(GHSA-3924-r96c-gp9w).
+  "minimatch@>=11.0.0 <11.0.10": "^11.0.10"
 
 allowBuilds:
   "@sentry/cli": true

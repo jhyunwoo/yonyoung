@@ -1,4 +1,5 @@
 import { type OpenAPIHono, createRoute } from "@hono/zod-openapi";
+import type { Context } from "hono";
 import { noContent, ok } from "../../lib/http/response";
 import type { AppDependencies } from "../../lib/services/dependencies";
 import { MissingStorageConfigError } from "../../lib/storage/presign";
@@ -295,9 +296,39 @@ const userProfilePresignRoute = createRoute({
     409: errorResponses[409],
     413: errorResponses[413],
     415: errorResponses[415],
+    429: errorResponses[429],
     500: errorResponses[500],
   },
 });
+
+/**
+ * 프로필 업로드는 모든 회원 역할에 열려 있고, 용량 한도는 진행 중인 예약만 센다. 업로드를 끝내고
+ * 정산하면 예약이 풀리므로 한도가 없으면 회원 한 명이 반복 업로드로 버킷 전체를 채우거나 객체 수를
+ * 늘려 사용량 집계(그리고 모든 업로드)를 막을 수 있다. 회원별 발급 횟수를 제한해 그 속도를 늦춘다.
+ * 바인딩이 없는 환경(로컬·테스트)과 한도 조회 실패는 통과시킨다 — 프로필 사진 변경 자체를 막지 않기 위해서다.
+ */
+const enforceProfileUploadRateLimit = async (
+  c: Context<HonoAppType>,
+  actorId: string,
+): Promise<void> => {
+  const limiter = c.env?.PROFILE_UPLOAD_RATE_LIMITER;
+  if (!limiter) {
+    return;
+  }
+
+  let allowed: boolean;
+  try {
+    const result = await limiter.limit({ key: `profile-upload:${actorId}` });
+    allowed = result.success;
+  } catch {
+    allowed = true;
+  }
+  if (!allowed) {
+    throw AppError.tooManyRequests(
+      "프로필 업로드 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+    );
+  }
+};
 
 const userProfileMultipartInitRoute = createRoute({
   method: "post",
@@ -322,6 +353,7 @@ const userProfileMultipartInitRoute = createRoute({
     409: errorResponses[409],
     413: errorResponses[413],
     415: errorResponses[415],
+    429: errorResponses[429],
     500: errorResponses[500],
   },
 });
@@ -506,6 +538,7 @@ export const registerUploadRoutes = (
     if (!isUserProfileUploadAllowed(actor.role)) {
       throw AppError.forbidden();
     }
+    await enforceProfileUploadRateLimit(c, actor.id);
 
     const body = normalizeUploadRequest(
       readValidated(c, "json", ApiPresignRequestSchema),
@@ -554,6 +587,7 @@ export const registerUploadRoutes = (
     if (!isUserProfileUploadAllowed(actor.role)) {
       throw AppError.forbidden();
     }
+    await enforceProfileUploadRateLimit(c, actor.id);
 
     const body = normalizeUploadRequest(
       readValidated(c, "json", ApiMultipartUploadInitRequestSchema),

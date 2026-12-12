@@ -95,6 +95,15 @@ export class AppError extends Error {
     });
   }
 
+  static tooManyRequests(message: string, details?: unknown): AppError {
+    return new AppError({
+      httpStatus: 429,
+      code: ERROR_CODES.BAD_REQUEST,
+      message,
+      details,
+    });
+  }
+
   static unsupportedMediaType(message: string, details?: unknown): AppError {
     return new AppError({
       httpStatus: 415,

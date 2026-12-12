@@ -7784,6 +7784,16 @@ exports[`openapi contract > 경로/메서드/operationId/스키마 구조가 리
           },
           "description": "지원하지 않는 미디어 타입입니다. 서버가 허용한 content-type 목록을 확인하세요.",
         },
+        "429": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiErrorResponse",
+              },
+            },
+          },
+          "description": "요청 빈도가 허용량을 초과했습니다. 잠시 후 다시 시도하세요.",
+        },
         "500": {
           "content": {
             "application/json": {
@@ -7896,6 +7906,16 @@ exports[`openapi contract > 경로/메서드/operationId/스키마 구조가 리
             },
           },
           "description": "지원하지 않는 미디어 타입입니다. 서버가 허용한 content-type 목록을 확인하세요.",
+        },
+        "429": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiErrorResponse",
+              },
+            },
+          },
+          "description": "요청 빈도가 허용량을 초과했습니다. 잠시 후 다시 시도하세요.",
         },
         "500": {
           "content": {
