@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_GRADUATION_SNAP } from "@yonyoung/contracts/graduation-snap";
+import {
+  DEFAULT_GRADUATION_SNAP,
+  GRADUATION_SNAP_LIMITS,
+} from "@yonyoung/contracts/graduation-snap";
 import {
   buildGraduationSnapTextInput,
   describeGraduationSnapField,
@@ -129,6 +132,32 @@ describe("validateGraduationSnapTextInput", () => {
   it("비운 날짜는 어느 칸인지 알려 준다", () => {
     const input = buildGraduationSnapTextInput(draftOf({ shootEndDate: "" }));
     expect(validateGraduationSnapTextInput(input)).toBe("촬영 종료일을 입력해 주세요.");
+  });
+
+  it("저장 한도보다 긴 안내 본문은 사진을 올리기 전에 막는다", () => {
+    const max = GRADUATION_SNAP_LIMITS.noticeBodyHtmlMaxLength;
+    const draft = draftOf();
+    const withBody = (bodyHtml: string) =>
+      buildGraduationSnapTextInput({
+        ...draft,
+        notices: draft.notices.map((notice, index) =>
+          index === 1 ? { ...notice, bodyHtml } : notice,
+        ),
+      });
+    // "<p>" + 글자 + "</p>" 의 길이가 정확히 한도가 되게 만든다.
+    const bodyOfLength = (length: number) => `<p>${"가".repeat(length - 7)}</p>`;
+
+    expect(validateGraduationSnapTextInput(withBody(bodyOfLength(max)))).toBe(null);
+    const message = `안내 카드 2 · 본문은(는) 서식을 포함해 최대 ${String(max)}자까지 저장할 수 있습니다. 내용을 줄여 주세요.`;
+    expect(validateGraduationSnapTextInput(withBody(bodyOfLength(max + 1)))).toBe(
+      message,
+    );
+    // 계약의 넉넉한 입력 상한보다 길어도 실제 저장 한도로 알려 준다.
+    expect(
+      validateGraduationSnapTextInput(
+        withBody(bodyOfLength(GRADUATION_SNAP_LIMITS.noticeBodyHtmlInputMaxLength + 1)),
+      ),
+    ).toBe(message);
   });
 
   it("에디터의 빈 문서는 내용이 없는 안내 카드로 본다", () => {

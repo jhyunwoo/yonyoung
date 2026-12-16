@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import {
+  GRADUATION_SNAP_LIMITS,
   apiUpdateGraduationSnapInputSchema,
   type ApiGraduationSnap,
   type ApiGraduationSnapImage,
@@ -249,6 +250,17 @@ export const describeGraduationSnapIssue = (issue: z.core.$ZodIssue): string => 
 export const validateGraduationSnapTextInput = (
   input: GraduationSnapTextInput,
 ): string | null => {
+  // 계약은 보낸 본문을 넉넉한 상한(noticeBodyHtmlInputMaxLength)으로만 보고, 저장 한도는 API 가
+  // sanitize 한 결과로 잰다. 그 한도를 넘으면 사진을 올린 뒤에 거절되므로 보낸 길이로 미리 막는다.
+  // 계약 검사보다 먼저 보아야 넉넉한 상한보다 긴 본문에도 실제 한도를 알려 준다.
+  const { noticeBodyHtmlMaxLength } = GRADUATION_SNAP_LIMITS;
+  const longNoticeIndex = (input.notices ?? []).findIndex(
+    (notice) => notice.bodyHtml.length > noticeBodyHtmlMaxLength,
+  );
+  if (longNoticeIndex >= 0) {
+    return `${describeGraduationSnapField(["notices", longNoticeIndex, "bodyHtml"])}은(는) 서식을 포함해 최대 ${String(noticeBodyHtmlMaxLength)}자까지 저장할 수 있습니다. 내용을 줄여 주세요.`;
+  }
+
   const parsed = apiUpdateGraduationSnapInputSchema.safeParse(input);
   if (!parsed.success) {
     const [issue] = parsed.error.issues;
