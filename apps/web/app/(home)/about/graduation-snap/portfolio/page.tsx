@@ -10,6 +10,7 @@ import { PAGE_SEO } from "@/features/seo/metadata/page-seo";
 import JsonLd from "@/features/seo/structured-data/json-ld";
 import { buildSectionPageJsonLd } from "@/features/seo/structured-data/schema-builders";
 import PageTitleHero from "@/app/(home)/_components/page-title-hero";
+import { backLinkClass } from "@/app/(home)/_components/public-ui";
 import type { PhotoGalleryItem } from "@/app/(home)/_components/photo-gallery";
 import { PhotoGalleryController } from "@/app/(home)/_components/photo-gallery-controller";
 import ApplyButton from "@/app/(home)/about/graduation-snap/_components/apply-button";
@@ -22,10 +23,10 @@ export const metadata: Metadata = createPageMetadata(PAGE_SEO.graduationSnapPort
 const FALLBACK_ASPECT = 3 / 4;
 
 /*
-  한 칸 폭: 모바일 2단(gap-3), md부터 3단(gap-4). 1200px 컨테이너(거터 32px)에 닿으면
-  (1136 - 32) / 3 = 368px 을 넘지 않는다.
+  한 칸 폭: 모바일 2단(gap-3), md부터 3단(gap-4). public-container 가 1312px 에 닿는 ≥1440px 에서
+  (1312 - 32) / 3 ≈ 427px, 그 아래는 거터를 빼면 화면의 33%(모바일 50%)보다 좁다.
 */
-const PORTFOLIO_TILE_SIZES = "(min-width: 1200px) 368px, (min-width: 768px) 33vw, 50vw";
+const PORTFOLIO_TILE_SIZES = "(min-width: 1440px) 427px, (min-width: 768px) 33vw, 50vw";
 
 const readStoredAspect = (item: PhotoGalleryItem): number | null =>
   item.width && item.height ? item.width / item.height : null;
@@ -108,8 +109,17 @@ export default async function GraduationSnapPortfolioPage() {
           ],
         )}
       />
-      <div className="mx-auto max-w-[1200px] px-4 md:px-8">
+      <div className="public-container pt-6 pb-16 md:pt-10 md:pb-24">
+        <Link
+          href="/about/graduation-snap"
+          className={backLinkClass}
+          data-testid="graduation-snap-portfolio-back"
+        >
+          <span aria-hidden="true">←</span> 졸업스냅 프로젝트 안내로 돌아가기
+        </Link>
+
         <PageTitleHero
+          eyebrow="Portfolio"
           title="졸업스냅 포트폴리오"
           description={
             hasTitleDescription ? (
@@ -122,16 +132,6 @@ export default async function GraduationSnapPortfolioPage() {
             ) : undefined
           }
         />
-      </div>
-
-      <div className="mx-auto w-full max-w-[1200px] space-y-10 px-4 pb-16 md:px-8 md:pb-20">
-        <Link
-          href="/about/graduation-snap"
-          className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-(--text-primary) underline underline-offset-4"
-          data-testid="graduation-snap-portfolio-back"
-        >
-          <span aria-hidden="true">←</span> 졸업스냅 프로젝트 안내로 돌아가기
-        </Link>
 
         {items.length > 0 ? (
           <PhotoGalleryController
@@ -147,7 +147,7 @@ export default async function GraduationSnapPortfolioPage() {
           </PhotoGalleryController>
         ) : (
           <p
-            className="border border-(--surface-border) bg-(--bg-secondary) p-6 text-center text-sm text-(--text-muted)"
+            className="text-center text-base text-(--text-muted)"
             data-testid="graduation-snap-portfolio-empty"
           >
             포트폴리오 사진을 준비하고 있습니다.
