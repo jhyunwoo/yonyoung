@@ -124,18 +124,20 @@ export function ImageWithTextRow({
       </div>
       <div className="flex min-w-0 flex-1 flex-col items-start md:max-w-[34rem]">
         {subtitle ? (
-          <p className="mb-3 text-sm font-medium text-(--text-muted)">{subtitle}</p>
+          <p className="mb-3 text-sm font-medium text-(--text-muted) wrap-anywhere">
+            {subtitle}
+          </p>
         ) : null}
         <Title className="text-[1.75rem] leading-[1.2] font-medium tracking-[-0.01em] text-(--text-primary) wrap-anywhere md:text-[2.25rem]">
           {title}
         </Title>
         {meta ? (
-          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-(--text-muted)">
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-(--text-muted) wrap-anywhere">
             {meta}
           </div>
         ) : null}
         {summary ? (
-          <p className="mt-5 line-clamp-4 text-base leading-[1.75] text-(--text-secondary)">
+          <p className="mt-5 line-clamp-4 text-base leading-[1.75] text-(--text-secondary) wrap-anywhere">
             {summary}
           </p>
         ) : null}
@@ -179,7 +181,7 @@ export function PhotoCaptionCard({
         aspectClassName="aspect-[3/2]"
       />
       {meta ? (
-        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-(--text-muted)">
+        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-(--text-muted) wrap-anywhere">
           {meta}
         </div>
       ) : null}
@@ -187,7 +189,7 @@ export function PhotoCaptionCard({
         {title}
       </h3>
       {summary ? (
-        <p className="mt-2 line-clamp-2 text-sm leading-[1.7] text-(--text-muted)">
+        <p className="mt-2 line-clamp-2 text-sm leading-[1.7] text-(--text-muted) wrap-anywhere">
           {summary}
         </p>
       ) : null}
