@@ -40,8 +40,10 @@ const FEATURE_SIZES = "(min-width: 520px) 480px, calc(100vw - 40px)";
 // 안내 본문은 관리자가 쓴 리치 텍스트다. 본문은 리치 텍스트 잉크(secondary), 강조와 링크는 진한 잉크로 맞춘다.
 // 대시보드 에디터(Tiptap)는 목록 항목을 <li><p>…</p></li> 로 저장한다. 항목 안 문단 여백은 지워
 // 촘촘한 목록을 유지한다.
+// 공용 에디터는 H2 · H3 를 끌 수 없어 본문에 제목이 들어올 수 있다. 카드 제목(h3) 아래에서 더 큰
+// 제목으로 보이지 않도록 본문 문단과 같은 크기 · 굵기 · 색 · 여백으로 그린다.
 const NOTICE_RICH_TEXT_CLASS =
-  "!text-(--text-secondary) [&_li]:my-1.5 [&_li_p]:my-0 [&_strong]:font-medium [&_strong]:text-(--text-primary) [&_a]:!text-(--text-primary) [&_a]:font-medium [&_a]:underline-offset-4";
+  "!text-(--text-secondary) [&_li]:my-1.5 [&_li_p]:my-0 [&_strong]:font-medium [&_strong]:text-(--text-primary) [&_a]:!text-(--text-primary) [&_a]:font-medium [&_a]:underline-offset-4 [&_:is(h2,h3)]:!my-2 [&_:is(h2,h3)]:!text-sm [&_:is(h2,h3)]:!leading-relaxed [&_:is(h2,h3)]:!font-normal [&_:is(h2,h3)]:!text-(--text-secondary)";
 
 /** 가는 선 목록(DESIGN.md hairline-list) — 머리선은 잉크, 행 사이는 흐린 선 */
 const HAIRLINE_LIST_CLASS = "border-t border-(--text-primary)";
