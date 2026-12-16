@@ -69,8 +69,10 @@ function PortfolioTile({ item, index }: { item: PhotoGalleryItem; index: number 
           unoptimized={shouldUseUnoptimizedImage(item.imageUrl)}
           sizes={PORTFOLIO_TILE_SIZES}
           className="object-cover"
-          // 첫 줄(모바일 2장)만 바로 받는다. 나머지는 스크롤에 맞춰 받는다.
-          loading={index < 2 ? "eager" : "lazy"}
+          // CSS columns 는 열을 위에서 아래로 채우므로 두 번째 사진은 첫 줄이 아니라 첫 열의
+          // 두 번째 칸이다. 첫 줄에 있다고 확실한 첫 사진만 바로, 먼저 받고 나머지는 스크롤에 맞춰 받는다.
+          loading={index === 0 ? "eager" : "lazy"}
+          fetchPriority={index === 0 ? "high" : "auto"}
         />
       </button>
     </li>

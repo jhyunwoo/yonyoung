@@ -126,6 +126,12 @@ test("대표 사진으로 포트폴리오에 가고, 사진을 크게 보고, �
   expect(ratios[0]).toBeCloseTo(1448 / 1920, 2);
   expect(ratios[1]).toBeCloseTo(1080 / 1920, 2);
   expect(ratios[2]).toBeCloseTo(3 / 4, 2);
+  // 열을 위에서 아래로 채우므로 첫 줄에 있다고 확실한 첫 사진만 바로 받는다.
+  const images = gallery.locator("img");
+  await expect(images.nth(0)).toHaveAttribute("loading", "eager");
+  await expect(images.nth(0)).toHaveAttribute("fetchpriority", "high");
+  await expect(images.nth(1)).toHaveAttribute("loading", "lazy");
+  await expect(images.nth(2)).toHaveAttribute("loading", "lazy");
 
   await page.getByTestId("graduation-snap-portfolio-photo-2").click();
   await expect(page.getByTestId("gallery-lightbox")).toBeVisible();
