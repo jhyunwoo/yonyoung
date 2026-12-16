@@ -1,4 +1,5 @@
 import { DEFAULT_SITE_SETTINGS } from "@yonyoung/contracts";
+import { DEFAULT_GRADUATION_SNAP } from "@yonyoung/contracts/graduation-snap";
 import type { ApiAuditActor } from "@yonyoung/contracts";
 import type { MockRole, MockState } from "./contracts";
 
@@ -397,6 +398,7 @@ export const createMockState = (): MockState => ({
   })),
   recruitingPlan: { ...recruitingPlan },
   siteSettings: { ...DEFAULT_SITE_SETTINGS },
+  graduationSnap: structuredClone(DEFAULT_GRADUATION_SNAP),
   uploads: {},
   auditLogs: auditLogs.map((log) => ({ ...log, changedFields: [...log.changedFields] })),
 });

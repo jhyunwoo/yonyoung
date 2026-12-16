@@ -12,8 +12,10 @@ vi.mock("@/server/http/cookie-header", () => ({
   readCookieHeader: readCookieHeaderMock,
 }));
 
+import { DEFAULT_GRADUATION_SNAP } from "@yonyoung/contracts/graduation-snap";
 import {
   getAdminCurrentRecruitingPlan,
+  getAdminGraduationSnap,
   getAdminDashboardStats,
   getAdminUserById,
   listAdminActivities,
@@ -199,5 +201,19 @@ describe("admin read service", () => {
     const result = await getAdminCurrentRecruitingPlan();
 
     expect(result.ok === false && result.error.reason).toBe("forbidden");
+  });
+
+  it("졸업스냅 내용을 회장단 경로에서 읽고 실패를 기본값으로 바꾸지 않는다", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ data: DEFAULT_GRADUATION_SNAP }));
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, 403));
+
+    const result = await getAdminGraduationSnap();
+    const failure = await getAdminGraduationSnap();
+
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
+      "https://api.example.com/api/graduation-snap",
+    );
+    expect(result).toEqual({ ok: true, data: DEFAULT_GRADUATION_SNAP });
+    expect(failure.ok === false && failure.error.reason).toBe("forbidden");
   });
 });

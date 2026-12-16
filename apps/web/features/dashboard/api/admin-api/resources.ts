@@ -43,6 +43,7 @@ import {
   updateLinktreeAction,
   updateLinktreeItemAction,
 } from "@/features/dashboard/actions/linktree";
+import { updateGraduationSnapAction } from "@/features/dashboard/actions/graduation-snap";
 import { upsertCurrentRecruitingPlanAction } from "@/features/dashboard/actions/recruiting";
 import { updateSiteSettingsAction } from "@/features/dashboard/actions/site-settings";
 import {
@@ -120,6 +121,8 @@ export const adminResourceApi = {
   updateSiteSettings: bindAdminWriteAction(updateSiteSettingsAction),
 
   upsertCurrentRecruitingPlan: bindAdminWriteAction(upsertCurrentRecruitingPlanAction),
+
+  updateGraduationSnap: bindAdminWriteAction(updateGraduationSnapAction),
 
   getUserResourceHistory: (
     id: string,

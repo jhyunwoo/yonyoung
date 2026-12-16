@@ -15,6 +15,10 @@ import type {
   ApiUser,
   ApiUserResourceHistory,
 } from "@yonyoung/contracts";
+import {
+  apiUpdateGraduationSnapInputSchema,
+  type ApiGraduationSnap,
+} from "@yonyoung/contracts/graduation-snap";
 import type { MockRole, MockSessionUser, MockState } from "./contracts";
 import { createMockState, defaultRoleUserId } from "./seed";
 import { handleAttachmentRoutes } from "./attachments-handlers";
@@ -787,6 +791,10 @@ const handleRequest = async (
       }
       if (pathname === "/api/public/site-settings" && method === "GET") {
         sendData(response, state.siteSettings);
+        return;
+      }
+      if (pathname === "/api/public/graduation-snap" && method === "GET") {
+        sendData(response, state.graduationSnap);
         return;
       }
       if (pathname === "/api/public/photographers" && method === "GET") {
@@ -1618,6 +1626,56 @@ const handleRequest = async (
       }
       Object.assign(state.siteSettings, body ?? {});
       sendData(response, state.siteSettings);
+      return;
+    }
+
+    // Graduation snap
+    if (pathname === "/api/graduation-snap" && method === "GET") {
+      sendData(response, state.graduationSnap);
+      return;
+    }
+
+    if (pathname === "/api/graduation-snap" && method === "PATCH") {
+      if (!requireWritableRole(response, role)) {
+        return;
+      }
+      const parsed = apiUpdateGraduationSnapInputSchema.safeParse(body ?? {});
+      if (!parsed.success) {
+        sendError(
+          response,
+          400,
+          "BAD_REQUEST",
+          parsed.error.issues[0]?.message ?? "Invalid graduation snap input.",
+        );
+        return;
+      }
+      // 실제 API처럼 측정하지 못한 사진 크기와 빈 뱃지는 null로 저장한다.
+      const toImage = (image: {
+        imageUrl: string;
+        width?: number | null;
+        height?: number | null;
+      }) => ({
+        imageUrl: image.imageUrl,
+        width: image.width ?? null,
+        height: image.height ?? null,
+      });
+      const { posterImage, featureImage, packages, portfolioImages, ...rest } =
+        parsed.data;
+      const next: ApiGraduationSnap = { ...state.graduationSnap, ...rest };
+      if (posterImage !== undefined) {
+        next.posterImage = posterImage ? toImage(posterImage) : null;
+      }
+      if (featureImage !== undefined) {
+        next.featureImage = featureImage ? toImage(featureImage) : null;
+      }
+      if (packages !== undefined) {
+        next.packages = packages.map((item) => ({ ...item, badge: item.badge || null }));
+      }
+      if (portfolioImages !== undefined) {
+        next.portfolioImages = portfolioImages.map(toImage);
+      }
+      state.graduationSnap = next;
+      sendData(response, next);
       return;
     }
 
