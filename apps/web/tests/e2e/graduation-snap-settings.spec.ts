@@ -247,3 +247,43 @@ test("홈 첫 화면을 졸업스냅, 특정 전시로 바꾸고 다시 최근 �
     homeHeroTargetId: null,
   });
 });
+
+/*
+  저장한 내용이 공개 안내 페이지에 바로 보이는지. 공개 읽기는 모의 API 의 기본 상태(namespace
+  "default")를 보므로 이 테스트만 기본 상태를 고치고, 끝나면 대시보드로 원래 값을 다시 저장한다
+  (모의 API 를 직접 되돌리면 공개 페이지의 캐시는 그대로다).
+*/
+test("대시보드에서 저장한 인사말이 공개 안내 페이지에 바로 보이고, 원래 값으로 되돌린다", {
+  tag: PUBLIC_CACHE_WRITE,
+}, async ({ page, context, request }) => {
+  await setMockSession(context, { role: "president", namespace: "default" });
+  const original = (await getMockState(request, "default")).graduationSnap.intro;
+  const changed = `E2E 인사말 ${Date.now()}`;
+
+  const saveIntro = async (intro: string) => {
+    await page.goto("/dashboard/settings/graduation-snap", {
+      waitUntil: "domcontentloaded",
+    });
+    await page.getByLabel("인사말").fill(intro);
+    await page.getByTestId("graduation-snap-save").click();
+    await expect(page.getByText("졸업스냅 내용을 저장했습니다")).toBeVisible();
+  };
+
+  // 공개 페이지를 먼저 한 번 열어 캐시가 찬 상태에서 저장한다.
+  await page.goto("/about/graduation-snap", { waitUntil: "domcontentloaded" });
+  const publicPage = page.getByTestId("about-graduation-snap-page");
+  await expect(publicPage).toBeVisible();
+  await expect(publicPage).not.toContainText(changed);
+
+  await saveIntro(changed);
+  try {
+    await page.goto("/about/graduation-snap", { waitUntil: "domcontentloaded" });
+    await expect(publicPage).toContainText(changed);
+  } finally {
+    await saveIntro(original);
+  }
+
+  expect((await getMockState(request, "default")).graduationSnap.intro).toBe(original);
+  await page.goto("/about/graduation-snap", { waitUntil: "domcontentloaded" });
+  await expect(publicPage).not.toContainText(changed);
+});
