@@ -477,7 +477,9 @@ export default function GraduationSnapSettingsForm({
           <PortfolioImagesField field={portfolio} disabled={isFormDisabled} />
         </FormSection>
 
-        <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-3 rounded-lg border border-hairline bg-surface px-4 py-3 shadow-soft">
+        {/* 화면 아래에 고정하지 않는다. 토스트가 같은 자리(하단)에 뜨고, 오류 토스트는 저절로
+            닫히지 않아 저장 버튼을 가린다. */}
+        <div className="flex flex-wrap items-center justify-end gap-3">
           <UploadProgressBar
             progressPercent={uploadProgressPercent}
             label="사진 업로드 진행률"
