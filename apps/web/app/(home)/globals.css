@@ -217,49 +217,17 @@ body {
  * 클라이언트 아일랜드가 rAF 로 --hero-progress (0~1) 에만 써 넣고, 실제 이동량
  * 계산과 페인팅은 CSS 가 한다. 감소 모드에서는 아일랜드가 리스너를 걸지 않고
  * 아래 규칙이 이동을 0 으로 못 박는다.
+ *
+ * 전면 사진 히어로는 사진만 천천히 내려간다. 사진 프레임은 위로 110px 더 크게
+ * 잡혀 있어(hero-showcase.tsx) 끝까지 내려가도 위쪽에 빈 띠가 생기지 않는다.
  */
-.hero-parallax-text {
-  translate: 0 calc(var(--hero-progress, 0) * -80px);
-}
-
 .hero-parallax-image {
   translate: 0 calc(var(--hero-progress, 0) * 110px);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-parallax-text,
   .hero-parallax-image {
     translate: none;
-  }
-}
-
-/*
- * 히어로 카드 호버 리프트.
- * framer 의 spring(stiffness 260, damping 20)을 살짝 오버슈트하는
- * cubic-bezier 로 재현한다. 터치 기기의 sticky hover 를 피하려고
- * hover: hover 로 가둔다 — framer 의 whileHover 도 마우스에서만 걸렸다.
- */
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .hero-lift {
-    transition:
-      translate 340ms cubic-bezier(0.34, 1.56, 0.64, 1),
-      scale 340ms cubic-bezier(0.34, 1.56, 0.64, 1);
-  }
-
-  .hero-lift-card:hover .hero-lift {
-    translate: 0 -4px;
-    scale: 1.01;
-  }
-
-  .hero-lift-tile {
-    transition:
-      translate 340ms cubic-bezier(0.34, 1.56, 0.64, 1),
-      border-color 200ms ease,
-      background-color 200ms ease;
-  }
-
-  .hero-lift-tile:hover {
-    translate: 0 -4px;
   }
 }
 

@@ -16,6 +16,7 @@ import {
 } from "@/features/seo/structured-data/schema-builders";
 import PageViewTracker from "@/app/_components/page-view-tracker";
 import ArchiveDetailSkeleton from "@/app/(home)/_components/archive-detail-skeleton";
+import { backLinkClass, eyebrowClass } from "@/app/(home)/_components/public-ui";
 import {
   PhotoGallery,
   toDetailGalleryItems,
@@ -133,23 +134,24 @@ async function ExhibitionDetailContent({ params }: ExhibitionDetailPageProps) {
       <PageViewTracker pageType="exhibition" resourceId={id} />
       <JsonLd data={exhibitionJsonLd} />
       <JsonLd data={breadcrumbJsonLd} />
-      <header className="mb-8">
-        <h1 className="m-0 text-[1.7rem] font-bold text-(--text-primary) md:text-[2rem]">
+      <header className="mb-12 md:mb-16">
+        <p className={eyebrowClass}>Exhibition</p>
+        <h1 className="mt-4 max-w-4xl text-[2.25rem] leading-[1.15] font-medium tracking-[-0.01em] text-(--text-primary) md:text-[3.25rem]">
           {exhibition.title}
         </h1>
-        <p className="mb-0 mt-3 text-[0.95rem] text-(--text-muted)">
-          {formatKoreanDateCompact(exhibition.startDate)} ~{" "}
-          {formatKoreanDateCompact(exhibition.endDate)}
-        </p>
-        <p className="mb-0 mt-[0.4rem] text-(--text-secondary)">{exhibition.place}</p>
-        {exhibition.placeAddress ? (
-          <p className="mb-0 mt-1 text-[0.9rem] text-(--text-muted)">
-            {exhibition.placeAddress}
+        <div className="mt-5 space-y-1 text-base text-(--text-muted)">
+          <p className="m-0">
+            {formatKoreanDateCompact(exhibition.startDate)} ~{" "}
+            {formatKoreanDateCompact(exhibition.endDate)}
           </p>
-        ) : null}
+          <p className="m-0 text-(--text-secondary)">{exhibition.place}</p>
+          {exhibition.placeAddress ? (
+            <p className="m-0 text-sm">{exhibition.placeAddress}</p>
+          ) : null}
+        </div>
         <RichTextContent
           html={exhibition.description}
-          className="exhibition-description mb-0 mt-3 leading-[1.6]"
+          className="exhibition-description mt-8 mb-0 max-w-3xl text-base leading-[1.8]"
         />
       </header>
 
@@ -175,12 +177,10 @@ export const instant = true;
 
 export default function ExhibitionDetailPage({ params }: ExhibitionDetailPageProps) {
   return (
-    <div className="min-h-screen bg-(--bg-primary) pb-9 pt-3 md:pb-12 md:pt-4">
-      <div className="mx-auto max-w-[1200px] px-4 md:px-8">
-        <Link
-          href="/archive/exhibitions"
-          className="mb-4 inline-flex min-h-11 items-center text-[0.9rem] text-(--text-primary) no-underline hover:underline"
-        >
+    <div className="min-h-screen bg-(--bg-primary) pt-6 pb-16 md:pt-10 md:pb-24">
+      <div className="public-container">
+        <Link href="/archive/exhibitions" className={`mb-8 md:mb-12 ${backLinkClass}`}>
+          <span aria-hidden="true">←</span>
           전시 아카이브로 돌아가기
         </Link>
 
