@@ -23,8 +23,14 @@ const formatFileSize = (bytes: number): string => {
   return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 };
 
+/* 상자 대신 가는 선으로 나눈 행. 목록 맨 위 선은 ul 의 border-t 가 긋는다. */
 const rowClassName =
-  "pressable flex items-center gap-3 rounded-lg border border-(--surface-border) bg-(--surface-muted) px-4 py-3 no-underline transition hover:border-(--text-muted)";
+  "group flex min-h-16 items-center gap-4 border-b border-(--surface-border) py-4 no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--text-primary)";
+const titleClassName =
+  "block truncate text-base font-medium text-(--text-primary) underline-offset-4 group-hover:underline";
+const detailClassName = "mt-0.5 block truncate text-sm text-(--text-muted)";
+const actionClassName =
+  "shrink-0 text-xs font-medium uppercase tracking-[0.04em] text-(--text-primary)";
 
 /**
  * 공개 첨부파일 목록 — 서버 컴포넌트.
@@ -43,7 +49,10 @@ export function AttachmentList({
   }
 
   return (
-    <ul className="m-0 list-none space-y-2 p-0" data-testid={dataTestId}>
+    <ul
+      className="m-0 list-none border-t border-(--text-primary) p-0"
+      data-testid={dataTestId}
+    >
       {attachments.map((attachment) => (
         <li key={attachment.id}>
           {attachment.linkUrl ? (
@@ -58,16 +67,10 @@ export function AttachmentList({
                 aria-hidden
               />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[0.95rem] font-semibold text-(--text-primary)">
-                  {attachment.title}
-                </span>
-                <span className="block truncate text-[0.8rem] text-(--text-muted)">
-                  {attachment.linkUrl}
-                </span>
+                <span className={titleClassName}>{attachment.title}</span>
+                <span className={detailClassName}>{attachment.linkUrl}</span>
               </span>
-              <span className="shrink-0 text-[0.85rem] font-semibold text-(--text-secondary)">
-                링크 열기
-              </span>
+              <span className={actionClassName}>링크 열기</span>
             </a>
           ) : (
             <a
@@ -77,17 +80,13 @@ export function AttachmentList({
             >
               <FileText className="h-5 w-5 shrink-0 text-(--text-muted)" aria-hidden />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[0.95rem] font-semibold text-(--text-primary)">
-                  {attachment.title}
-                </span>
-                <span className="block truncate text-[0.8rem] text-(--text-muted)">
+                <span className={titleClassName}>{attachment.title}</span>
+                <span className={detailClassName}>
                   {attachment.fileName ?? "파일"} ·{" "}
                   {formatFileSize(attachment.fileSize ?? 0)}
                 </span>
               </span>
-              <span className="shrink-0 text-[0.85rem] font-semibold text-(--text-secondary)">
-                다운로드
-              </span>
+              <span className={actionClassName}>다운로드</span>
             </a>
           )}
         </li>
