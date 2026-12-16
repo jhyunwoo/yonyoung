@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { DEFAULT_SITE_SETTINGS } from "@yonyoung/contracts";
+import { apiHomeHeroTypeSchema } from "@yonyoung/contracts/site-settings";
 import type createDB from "../../lib/db";
 import { siteSettings } from "../../platform/db/schema";
 import type { SiteSettingsEntity } from "../../lib/services/types";
@@ -11,6 +12,12 @@ const SITE_SETTINGS_SINGLETON_ID = "default";
 
 const normalizeInstagramId = (value: string): string =>
   value.trim().replace(/^@+/, "");
+
+// 저장할 때 검증하므로 모르는 값은 없어야 하지만, 컬럼이 자유 문자열이라 읽을 때 한 번 더 좁힌다.
+const toHomeHeroType = (value: string): SiteSettingsEntity["homeHeroType"] => {
+  const parsed = apiHomeHeroTypeSchema.safeParse(value);
+  return parsed.success ? parsed.data : DEFAULT_SITE_SETTINGS.homeHeroType;
+};
 
 const toSiteSettingsEntity = (
   row: typeof siteSettings.$inferSelect | null,
@@ -28,6 +35,8 @@ const toSiteSettingsEntity = (
     donateBankName: row.donateBankName,
     donateAccountNumber: row.donateAccountNumber,
     donateAccountHolder: row.donateAccountHolder,
+    homeHeroType: toHomeHeroType(row.homeHeroType),
+    homeHeroTargetId: row.homeHeroTargetId,
   };
 };
 
@@ -90,6 +99,8 @@ export const createSiteSettingsRepository = (db: Database) => {
             donateBankName: next.donateBankName,
             donateAccountNumber: next.donateAccountNumber,
             donateAccountHolder: next.donateAccountHolder,
+            homeHeroType: next.homeHeroType,
+            homeHeroTargetId: next.homeHeroTargetId,
           })
           .onConflictDoUpdate({
             target: siteSettings.id,

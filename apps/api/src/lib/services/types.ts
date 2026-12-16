@@ -1,4 +1,5 @@
 import type { ApiGraduationSnap } from "@yonyoung/contracts/graduation-snap";
+import type { ApiHomeHeroType } from "@yonyoung/contracts/site-settings";
 import type { PageViewDevice, PageViewType } from "../views/page-view-target";
 
 export type GenerationEntity = {
@@ -163,6 +164,9 @@ export type SiteSettingsEntity = {
   donateBankName: string;
   donateAccountNumber: string;
   donateAccountHolder: string;
+  homeHeroType: ApiHomeHeroType;
+  /** homeHeroType 이 exhibition/activity 일 때 고른 전시·활동 id, 아니면 null */
+  homeHeroTargetId: string | null;
 };
 
 export type RecruitingPlanEntity = {
@@ -603,6 +607,8 @@ export type DataService = {
       donateBankName: string;
       donateAccountNumber: string;
       donateAccountHolder: string;
+      homeHeroType: ApiHomeHeroType;
+      homeHeroTargetId: string | null;
     }>,
   ) => Promise<{
     /** 저장 직후 값 */

@@ -790,6 +790,28 @@ describe("public routes", () => {
     ]);
   });
 
+  it("공개 사이트 설정은 홈 히어로 종류와 대상을 함께 내보낸다", async () => {
+    const app = createTestApp({
+      actor: null,
+      dataService: createDataServiceMock({
+        getSiteSettings: async () =>
+          createSiteSettings({
+            homeHeroType: "exhibition",
+            homeHeroTargetId: IDs.exhibition,
+          }),
+      }),
+    });
+
+    const response = await app.request("/api/public/site-settings");
+    const body = await readJson<{
+      data: { homeHeroType: string; homeHeroTargetId: string | null };
+    }>(response);
+
+    expect(response.status).toBe(200);
+    expect(body.data.homeHeroType).toBe("exhibition");
+    expect(body.data.homeHeroTargetId).toBe(IDs.exhibition);
+  });
+
   it("공개 졸업스냅 내용은 비로그인 상태에서도 조회할 수 있다", async () => {
     const getGraduationSnap = fn(async () =>
       createGraduationSnap({ title: "2027 졸업스냅 프로젝트" }),
