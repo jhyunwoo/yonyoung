@@ -1,8 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import { DEFAULT_GRADUATION_SNAP } from "@yonyoung/contracts/graduation-snap";
 
+import { HERO_EXHIBITION_ID } from "./mock-api/seed";
 import { setMockSession } from "./support/session";
 import { getMockState, resetMockState } from "./support/state-assert";
+
+const MOCK_API_BASE_URL = "http://127.0.0.1:4010";
 
 /*
   졸업스냅 편집기와 홈 첫 화면 선택(대시보드).
@@ -152,7 +155,44 @@ test("필수 칸을 비우면 저장하지 않는다", async ({ page, context, r
   expect(graduationSnap.applyUrl).toBe(DEFAULT_GRADUATION_SNAP.applyUrl);
 });
 
-test("홈 첫 화면을 졸업스냅으로 바꾸고 다시 최근 전시로 되돌린다", async ({
+test("다른 관리자가 먼저 저장했으면 덮어쓰지 않고 알려 주며, 고친 내용은 그대로 둔다", async ({
+  page,
+  context,
+  request,
+}, testInfo) => {
+  const namespace = `${testInfo.project.name}-w${testInfo.parallelIndex}-graduation-snap-conflict`;
+  await resetMockState(request, namespace);
+  await setMockSession(context, { role: "president", namespace });
+
+  await page.goto("/dashboard/settings/graduation-snap", {
+    waitUntil: "domcontentloaded",
+  });
+  const titleInput = page.getByLabel("페이지 제목");
+  await titleInput.fill("내가 고친 제목");
+
+  // 편집기를 연 뒤 다른 관리자가 먼저 저장한다(모의 API 를 바로 부른다).
+  const before = await getMockState(request, namespace);
+  const otherSave = await request.patch(`${MOCK_API_BASE_URL}/api/graduation-snap`, {
+    headers: { "x-mock-role": "president", "x-mock-worker": namespace },
+    data: {
+      expectedVersion: before.graduationSnap.version,
+      title: "다른 관리자가 바꾼 제목",
+    },
+  });
+  expect(otherSave.ok()).toBe(true);
+
+  await page.getByTestId("graduation-snap-save").click();
+
+  await expect(
+    page.getByText("다른 관리자가 먼저 저장했습니다. 새로고침한 뒤 다시 저장해 주세요."),
+  ).toBeVisible();
+  await expect(titleInput).toHaveValue("내가 고친 제목");
+  const { graduationSnap } = await getMockState(request, namespace);
+  expect(graduationSnap.title).toBe("다른 관리자가 바꾼 제목");
+  expect(graduationSnap.version).toBe(before.graduationSnap.version + 1);
+});
+
+test("홈 첫 화면을 졸업스냅, 특정 전시로 바꾸고 다시 최근 전시로 되돌린다", async ({
   page,
   context,
   request,
@@ -173,12 +213,18 @@ test("홈 첫 화면을 졸업스냅으로 바꾸고 다시 최근 전시로 되
   expect(state.siteSettings.homeHeroType).toBe("graduation_snap");
   expect(state.siteSettings.homeHeroTargetId).toBeNull();
 
-  // 특정 전시를 고르면 공개 전시 목록이 제목과 날짜로 나온다. 모의 API 의 전시 id(exh-1)는
-  // UUID 가 아니라 계약을 통과하지 못하므로, 특정 전시 저장은 컴포넌트 테스트에서 확인한다.
+  // 특정 전시를 고르면 공개 전시 목록이 최근 것부터 제목과 날짜로 나온다. 대상은 UUID 여야 해서
+  // 모의 API 의 exh-1 대신 히어로용 전시(UUID)를 고른다.
   await page.getByTestId("home-hero-type-exhibition").check();
-  await expect(page.getByTestId("home-hero-target").locator("option").nth(1)).toHaveText(
-    "정기 사진전 · 2025.08.10",
-  );
+  const options = page.getByTestId("home-hero-target").locator("option");
+  await expect(options.nth(1)).toHaveText("정기 사진전 · 2025.08.10");
+  await expect(options.nth(2)).toHaveText("가을 소전시 · 2024.11.05");
+  await page.getByTestId("home-hero-target").selectOption(HERO_EXHIBITION_ID);
+  await page.getByTestId("home-hero-save").click();
+  await expect(hero.getByText("홈 첫 화면 설정을 저장했습니다.")).toBeVisible();
+  state = await getMockState(request, namespace);
+  expect(state.siteSettings.homeHeroType).toBe("exhibition");
+  expect(state.siteSettings.homeHeroTargetId).toBe(HERO_EXHIBITION_ID);
 
   await page.getByTestId("home-hero-type-latest-exhibition").check();
   await expect(page.getByTestId("home-hero-target")).toHaveCount(0);
