@@ -307,6 +307,53 @@ describe("GraduationSnapSettingsForm", () => {
     expect(lastSavedInput().expectedVersion).toBe(5);
   });
 
+  it("고른 포스터를 선택 취소하면 저장된 포스터로 돌아가고 같은 파일을 다시 고를 수 있다", async () => {
+    const user = userEvent.setup();
+    renderForm({ ...snap, posterImage: EXISTING_IMAGE });
+
+    const posterInput = screen
+      .getByTestId("graduation-snap-poster-cover-select")
+      .parentElement!.querySelector('input[type="file"]') as HTMLInputElement;
+    const file = new File(["p"], "poster.jpg", { type: "image/jpeg" });
+    await user.upload(posterInput, file);
+    expect(screen.getByText("선택됨: poster.jpg")).toBeInTheDocument();
+
+    await user.click(screen.getByTestId("graduation-snap-poster-cancel"));
+    expect(screen.queryByText("선택됨: poster.jpg")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("graduation-snap-poster-cancel")).not.toBeInTheDocument();
+    // 저장된 포스터와 그것을 지우는 버튼은 그대로다
+    expect(screen.getByAltText("현재 포스터")).toBeInTheDocument();
+    expect(screen.getByTestId("graduation-snap-poster-remove")).toBeInTheDocument();
+    // input 을 비워 두어야 같은 파일을 다시 골라도 change 가 난다
+    expect(posterInput.value).toBe("");
+    expect(posterInput.files).toHaveLength(0);
+
+    await user.upload(posterInput, file);
+    expect(screen.getByText("선택됨: poster.jpg")).toBeInTheDocument();
+    await user.click(screen.getByTestId("graduation-snap-poster-cancel"));
+    await user.click(screen.getByTestId("graduation-snap-save"));
+
+    await waitFor(() => expect(updateGraduationSnapMock).toHaveBeenCalledTimes(1));
+    expect(lastSavedInput().posterImage).toEqual(EXISTING_IMAGE);
+    expect(uploadWithPresignMock).not.toHaveBeenCalled();
+  });
+
+  it("저장된 포스터가 없으면 고른 파일에는 선택 취소만 보인다", async () => {
+    const user = userEvent.setup();
+    renderForm();
+
+    expect(screen.queryByTestId("graduation-snap-poster-cancel")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("graduation-snap-poster-remove")).not.toBeInTheDocument();
+
+    const posterInput = screen
+      .getByTestId("graduation-snap-poster-cover-select")
+      .parentElement!.querySelector('input[type="file"]') as HTMLInputElement;
+    await user.upload(posterInput, new File(["p"], "poster.jpg", { type: "image/jpeg" }));
+
+    expect(screen.getByTestId("graduation-snap-poster-cancel")).toBeInTheDocument();
+    expect(screen.queryByTestId("graduation-snap-poster-remove")).not.toBeInTheDocument();
+  });
+
   it("저장된 포스터를 비우면 null 로 보낸다", async () => {
     const user = userEvent.setup();
     renderForm({ ...snap, posterImage: EXISTING_IMAGE });
