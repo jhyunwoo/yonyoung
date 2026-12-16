@@ -94,6 +94,31 @@ These settings cannot be inferred from Git and must be confirmed during cutover.
   `pnpm db:migrate:remote` step; it is never run as a build side effect and is
   safe to re-run.
 
+### Pending schema migration: 0018 before the API deploy
+
+`0018_graduation_snap_and_home_hero` creates the `graduation_snap_content`
+table and adds `site_settings.home_hero_type` (`NOT NULL DEFAULT
+'latest_exhibition'`) and `site_settings.home_hero_target_id` (nullable).
+Apply it to remote D1 with `pnpm db:migrate:remote` **before** deploying the API
+version that contains the graduation snap page and the home hero setting.
+
+- Why the order matters: the new API reads both new `site_settings` columns. If
+  it is deployed first, every site settings read fails with
+  `no such column: home_hero_type`. The public site then falls back to
+  `DEFAULT_SITE_SETTINGS`, so `/donate` shows the placeholder bank account and
+  the footer shows the built-in default contacts instead of the saved ones;
+  saving site settings and every `/api/graduation-snap` request fail too.
+- Why migrating first is safe: the API that is live during the migration never
+  reads the new table, and it names its `site_settings` columns explicitly, so
+  the two extra columns are ignored on read. When it inserts the settings row,
+  the new columns take their default (`latest_exhibition`) and `NULL`, which is
+  the same as "no hero chosen". Nothing is dropped or rewritten.
+- Rollback: rolling the API back after 0018 is safe for the same reason. Leave
+  the migration applied; do not drop the table or columns.
+- Check after the migration and before the deploy:
+  `wrangler d1 migrations list yonyoung-db --remote` (from `apps/api`) no
+  longer lists 0018 as pending.
+
 ### Optional operational settings
 
 These are off by default; the service behaves as before until they are set.
