@@ -88,7 +88,8 @@ export const validateHomeHeroInput = (
 export const apiUpdateSiteSettingsInputSchema = siteSettingsFieldsSchema
   .extend({
     homeHeroType: apiHomeHeroTypeSchema,
-    homeHeroTargetId: z.string().nullable(),
+    // 전시·활동 id는 UUID다(API와 같은 규칙). 응답 스키마는 읽기만 하므로 문자열이면 받는다.
+    homeHeroTargetId: z.uuid().nullable(),
   })
   .partial()
   .superRefine(validateHomeHeroInput);

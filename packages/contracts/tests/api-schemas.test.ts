@@ -7,6 +7,9 @@ import {
   apiUpdateSiteSettingsInputSchema,
 } from "@yonyoung/contracts/site-settings";
 
+const EXHIBITION_ID = "40000000-0000-4000-8000-000000000001";
+const ACTIVITY_ID = "20000000-0000-4000-8000-000000000001";
+
 describe("shared/contracts/api-schemas", () => {
   it("accepts donateAccountNumber with digits and dashes up to 50 chars", () => {
     const validAccountNumber = `${"1234-".repeat(9)}12345`; // length 50
@@ -56,12 +59,14 @@ describe("shared/contracts/api-schemas", () => {
   it.each([
     [{ homeHeroType: "latest_exhibition", homeHeroTargetId: null }, true],
     [{ homeHeroType: "graduation_snap", homeHeroTargetId: null }, true],
-    [{ homeHeroType: "exhibition", homeHeroTargetId: "exhibition-1" }, true],
-    [{ homeHeroType: "activity", homeHeroTargetId: "activity-1" }, true],
+    [{ homeHeroType: "exhibition", homeHeroTargetId: EXHIBITION_ID }, true],
+    [{ homeHeroType: "activity", homeHeroTargetId: ACTIVITY_ID }, true],
+    [{ homeHeroType: "exhibition", homeHeroTargetId: "exhibition-1" }, false],
+    [{ homeHeroType: "activity", homeHeroTargetId: "act-1" }, false],
     [{ homeHeroType: "exhibition", homeHeroTargetId: null }, false],
     [{ homeHeroType: "activity", homeHeroTargetId: "" }, false],
     [
-      { homeHeroType: "graduation_snap", homeHeroTargetId: "exhibition-1" },
+      { homeHeroType: "graduation_snap", homeHeroTargetId: EXHIBITION_ID },
       false,
     ],
     [{ homeHeroType: "exhibition" }, false],
