@@ -1,3 +1,4 @@
+import type { ApiGraduationSnap } from "@yonyoung/contracts/graduation-snap";
 import type { PageViewDevice, PageViewType } from "../views/page-view-target";
 
 export type GenerationEntity = {
@@ -19,7 +20,8 @@ export type AuditResourceType =
   | "linktree_item"
   | "user"
   | "attachment"
-  | "site_settings";
+  | "site_settings"
+  | "graduation_snap";
 
 export type AuditAction = "create" | "update" | "delete";
 
@@ -173,6 +175,9 @@ export type RecruitingPlanEntity = {
   createdAt: Date;
   updatedAt: Date;
 };
+
+/** 졸업스냅 페이지 내용. 저장 형식은 응답 계약과 같다(행이 없으면 기본 문구). */
+export type GraduationSnapEntity = ApiGraduationSnap;
 
 export type UserEntity = {
   id: string;
@@ -615,6 +620,16 @@ export type DataService = {
     recruitmentEndAt: Date;
   }) => Promise<RecruitingPlanEntity>;
 
+  getGraduationSnap: () => Promise<GraduationSnapEntity>;
+  updateGraduationSnap: (input: Partial<GraduationSnapEntity>) => Promise<{
+    /** 저장 직후 값 */
+    content: GraduationSnapEntity;
+    /** 같은 트랜잭션에서 읽은 저장 직전 값 (지운 업로드 파일 정리용) */
+    previous: GraduationSnapEntity;
+    /** 같은 트랜잭션에서 실제로 값이 바뀐 항목 (감사 로그용) */
+    changedFields: (keyof GraduationSnapEntity)[];
+  }>;
+
   listUsers: () => Promise<UserEntity[]>;
   listUsersByIds: (userIds: string[]) => Promise<UserEntity[]>;
   listUsersByGenerationIds: (generationIds: string[]) => Promise<UserEntity[]>;
@@ -684,7 +699,13 @@ export type DataService = {
 export type PresignService = {
   issuePresignedPutUrl: (input: {
     actorId: string;
-    resource: "activities" | "exhibitions" | "users" | "notices" | "site";
+    resource:
+      | "activities"
+      | "exhibitions"
+      | "users"
+      | "notices"
+      | "site"
+      | "graduation-snap";
     slot: "cover" | "detail" | "profile" | "image" | "file";
     fileName: string;
     contentType: string;
@@ -699,7 +720,13 @@ export type PresignService = {
   }>;
   initiateMultipartUpload: (input: {
     actorId: string;
-    resource: "activities" | "exhibitions" | "users" | "notices" | "site";
+    resource:
+      | "activities"
+      | "exhibitions"
+      | "users"
+      | "notices"
+      | "site"
+      | "graduation-snap";
     slot: "cover" | "detail" | "profile" | "image" | "file";
     fileName: string;
     contentType: string;

@@ -33,6 +33,8 @@ export const MANAGED_UPLOAD_RESOURCE_PATHS = [
   // notices 경로는 모집(recruiting) 이미지와 레거시 공지 이미지 objectKey가 사용한다
   "notices",
   "site",
+  // 졸업스냅 페이지의 포스터·대표 사진·포트폴리오 사진
+  "graduation-snap",
 ] as const;
 
 export const MANAGED_UPLOAD_SLOTS = [
@@ -74,6 +76,7 @@ const SLOT_ALLOWLIST_BY_PATH: Record<
   users: ["profile"],
   notices: ["image"],
   site: ["file"],
+  "graduation-snap": ["image"],
 };
 const textEncoder = new TextEncoder();
 

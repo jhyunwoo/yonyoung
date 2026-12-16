@@ -15,6 +15,7 @@ import type * as SharedAudit from "@yonyoung/contracts/audit";
 import type * as SharedDashboard from "@yonyoung/contracts/dashboard";
 import type * as SharedExhibitions from "@yonyoung/contracts/exhibitions";
 import type * as SharedGenerations from "@yonyoung/contracts/generations";
+import type * as SharedGraduationSnap from "@yonyoung/contracts/graduation-snap";
 import type * as SharedLinktree from "@yonyoung/contracts/linktree";
 import type * as SharedRecruiting from "@yonyoung/contracts/recruiting";
 import type * as SharedSiteSettings from "@yonyoung/contracts/site-settings";
@@ -26,6 +27,7 @@ import type * as ApiAudit from "../features/audit/audit.contract";
 import type * as ApiDashboard from "../features/dashboard/dashboard.contract";
 import type * as ApiExhibitions from "../features/exhibitions/exhibition.contract";
 import type * as ApiGenerations from "../features/generations/generation.contract";
+import type * as ApiGraduationSnap from "../features/graduation-snap/graduation-snap.contract";
 import type * as ApiLinktree from "../features/linktree/linktree.contract";
 import type * as ApiRecruiting from "../features/recruiting-plan/recruiting-plan.contract";
 import type * as ApiSiteSettings from "../features/site-settings/site-settings.contract";
@@ -98,6 +100,12 @@ export type ResponseContractCompatibility = [
     IsAssignable<
       Output<typeof ApiGenerations.ApiGenerationSchema>,
       Input<typeof SharedGenerations.apiGenerationSchema>
+    >
+  >,
+  Expect<
+    IsAssignable<
+      Output<typeof ApiGraduationSnap.ApiGraduationSnapSchema>,
+      Input<typeof SharedGraduationSnap.apiGraduationSnapSchema>
     >
   >,
   Expect<
@@ -203,6 +211,12 @@ export type RequestContractCompatibility = [
     IsAssignable<
       Output<typeof SharedGenerations.apiUpdateGenerationInputSchema>,
       Input<typeof ApiGenerations.ApiUpdateGenerationSchema>
+    >
+  >,
+  Expect<
+    IsAssignable<
+      Output<typeof SharedGraduationSnap.apiUpdateGraduationSnapInputSchema>,
+      Input<typeof ApiGraduationSnap.ApiUpdateGraduationSnapSchema>
     >
   >,
   Expect<

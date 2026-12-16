@@ -1,6 +1,7 @@
 import { expect, vi } from "vitest";
 import { createHmac } from "node:crypto";
 import { DEFAULT_SITE_SETTINGS } from "@yonyoung/contracts";
+import { DEFAULT_GRADUATION_SNAP } from "@yonyoung/contracts/graduation-snap";
 import { createApp } from "../app";
 import type { Actor, Role } from "../lib/authorization/types";
 import type {
@@ -11,6 +12,7 @@ import type {
   ExhibitionEntity,
   ExhibitionImageEntity,
   GenerationEntity,
+  GraduationSnapEntity,
   LinktreeEntity,
   LinktreeItemEntity,
   PresignService,
@@ -232,6 +234,13 @@ export const createRecruitingPlan = (
   recruitmentEndAt: new Date("2030-03-31T23:59:59.000Z"),
   createdAt: BASE_DATE,
   updatedAt: BASE_DATE,
+  ...overrides,
+});
+
+export const createGraduationSnap = (
+  overrides: Partial<GraduationSnapEntity> = {},
+): GraduationSnapEntity => ({
+  ...structuredClone(DEFAULT_GRADUATION_SNAP),
   ...overrides,
 });
 

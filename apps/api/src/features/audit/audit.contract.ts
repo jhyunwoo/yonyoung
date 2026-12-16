@@ -6,7 +6,10 @@ import {
   EXAMPLE_USER_ID,
   timestampField,
 } from "../../shared/openapi/field-builders";
-import { SITE_SETTINGS_AUDIT_RESOURCE_ID } from "../../lib/audit";
+import {
+  GRADUATION_SNAP_AUDIT_RESOURCE_ID,
+  SITE_SETTINGS_AUDIT_RESOURCE_ID,
+} from "../../lib/audit";
 
 const ApiAuditResourceTypeSchema = z
   .enum([
@@ -18,6 +21,7 @@ const ApiAuditResourceTypeSchema = z
     "user",
     "attachment",
     "site_settings",
+    "graduation_snap",
   ])
   .openapi("ApiAuditResourceType");
 
@@ -37,9 +41,16 @@ export const ApiAuditParamSchema = z
       return;
     }
 
-    // 사이트 설정은 행이 하나뿐인 싱글턴이라 id가 "default"로 고정이다.
-    if (value.resourceType === "site_settings") {
-      if (value.resourceId !== SITE_SETTINGS_AUDIT_RESOURCE_ID) {
+    // 사이트 설정·졸업스냅 내용은 행이 하나뿐인 싱글턴이라 id가 "default"로 고정이다.
+    if (
+      value.resourceType === "site_settings" ||
+      value.resourceType === "graduation_snap"
+    ) {
+      const singletonId =
+        value.resourceType === "site_settings"
+          ? SITE_SETTINGS_AUDIT_RESOURCE_ID
+          : GRADUATION_SNAP_AUDIT_RESOURCE_ID;
+      if (value.resourceId !== singletonId) {
         context.addIssue({
           code: z.ZodIssueCode.custom,
           path: ["resourceId"],

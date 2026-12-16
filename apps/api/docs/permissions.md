@@ -23,14 +23,14 @@
 
 C=생성, R=조회, U=수정, D=삭제. ✔=가능, ✖=불가.
 
-| 리소스                                      | president | vice_president | manager  | 부원 | unverified |
-| ------------------------------------------- | --------- | -------------- | -------- | ---- | ---------- |
-| `generation` (기수)                         | CRUD      | CRU / D✖       | R        | R    | ✖          |
-| `activity` (활동)                           | CRUD      | CRUD           | CRUD     | R    | ✖          |
-| `exhibition` (전시)                         | CRUD      | CRU / D✖       | CRU / D✖ | R    | ✖          |
-| `linktree` (링크 모음)                      | CRUD      | CRUD           | CRUD     | R    | ✖          |
-| `user` (멤버)                               | CRUD      | CRUD           | R        | R    | ✖          |
-| `site_setting` (사이트 설정·후원 자료·모집) | CRUD      | CRUD           | R        | R    | ✖          |
+| 리소스                                               | president | vice_president | manager  | 부원 | unverified |
+| ---------------------------------------------------- | --------- | -------------- | -------- | ---- | ---------- |
+| `generation` (기수)                                  | CRUD      | CRU / D✖       | R        | R    | ✖          |
+| `activity` (활동)                                    | CRUD      | CRUD           | CRUD     | R    | ✖          |
+| `exhibition` (전시)                                  | CRUD      | CRU / D✖       | CRU / D✖ | R    | ✖          |
+| `linktree` (링크 모음)                               | CRUD      | CRUD           | CRUD     | R    | ✖          |
+| `user` (멤버)                                        | CRUD      | CRUD           | R        | R    | ✖          |
+| `site_setting` (사이트 설정·후원 자료·모집·졸업스냅) | CRUD      | CRUD           | R        | R    | ✖          |
 
 ## 라우트별 정리 (모듈 추가 가드 포함)
 
@@ -79,6 +79,11 @@ C=생성, R=조회, U=수정, D=삭제. ✔=가능, ✖=불가.
 
 - 조회/업서트 모두 회장단 전용. 공개 조회는 `/api/public/recruiting-plan/current`.
 
+### 졸업스냅 페이지 내용 — `/api/graduation-snap`
+
+- 조회/수정 모두 회장단 전용 (`site_setting.update` 기준). 공개 조회는 `/api/public/graduation-snap`.
+- 수정은 바꾼 항목만 보내는 PATCH이고, 실제로 바뀐 항목을 `graduation_snap` 감사 로그(resourceId `default`)로 남긴다.
+
 ### 첨부파일 — `/api/attachments`
 
 scope에 따라 다른 정책 리소스를 따른다 (`src/modules/attachments.ts`):
@@ -103,6 +108,7 @@ scope에 따라 다른 정책 리소스를 따른다 (`src/modules/attachments.t
 | `/api/activities/presign/file`                       | manager 이상            | 문서(pdf/xlsx/xls/docx/hwp/hwpx/zip) |
 | `/api/site/presign/file`                             | 회장단                  | 문서(pdf/xlsx/xls/docx/hwp/hwpx/zip) |
 | `/api/recruiting/presign/image`                      | 회장단 (`site_setting`) | 이미지                               |
+| `/api/graduation-snap/presign/image`                 | 회장단 (`site_setting`) | 이미지                               |
 | `/api/users/presign/profile` (+multipart)            | 부원 이상 (본인 프로필) | 이미지                               |
 
 - 멀티파트 part/complete/abort는 **본인이 발급받은 objectKey**에 대해서만 처리된다.
@@ -112,6 +118,7 @@ scope에 따라 다른 정책 리소스를 따른다 (`src/modules/attachments.t
 
 - resourceType별로 매핑된 리소스의 `read` 권한을 요구한다
   (예: `activity` 로그는 `activity.read`, `attachment` 로그는 `site_setting.read`).
+- `user`·`site_settings`·`graduation_snap` 로그는 그 리소스의 `update` 권한까지 요구한다(회장단).
 - 부장 이상(`isManagerLikeRole`)만 조회 가능.
 
 ### 대시보드 통계 — `/api/admin/dashboard`, `/api/admin/page-views/*`
@@ -121,7 +128,7 @@ scope에 따라 다른 정책 리소스를 따른다 (`src/modules/attachments.t
 ### 공개(무인증) — `/api/public/*`
 
 activities, exhibitions, generations, photographers, linktree, site-settings,
-recruiting-plan/current, attachments, views(조회수), media(서명된 미디어 파일)
+recruiting-plan/current, graduation-snap, attachments, views(조회수), media(서명된 미디어 파일)
 — 전부 인증 없이 조회 가능. 미디어는 HMAC 서명(sig)이 유효해야 한다.
 
 ## 프런트엔드 가드 요약 (yonyoung-web)

@@ -16,6 +16,7 @@
     "./dashboard": "./src/api/dashboard.ts",
     "./exhibitions": "./src/api/exhibitions.ts",
     "./generations": "./src/api/generations.ts",
+    "./graduation-snap": "./src/api/graduation-snap.ts",
     "./linktree": "./src/api/linktree.ts",
     "./mcp": "./src/api/mcp.ts",
     "./recruiting": "./src/api/recruiting.ts",
