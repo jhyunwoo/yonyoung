@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { DEFAULT_GRADUATION_SNAP } from "@yonyoung/contracts/graduation-snap";
 
 import { HERO_EXHIBITION_ID } from "./mock-api/seed";
+import { PUBLIC_CACHE_WRITE } from "./support/public-cache-write";
 import { setMockSession } from "./support/session";
 import { getMockState, resetMockState } from "./support/state-assert";
 
@@ -9,7 +10,10 @@ const MOCK_API_BASE_URL = "http://127.0.0.1:4010";
 
 /*
   졸업스냅 편집기와 홈 첫 화면 선택(대시보드).
-  테스트마다 mock API 의 namespace 를 따로 써서 공개 페이지가 읽는 기본 상태를 건드리지 않는다.
+  테스트마다 mock API 의 namespace 를 따로 쓰지만, 이것은 모의 API 의 상태만 나눈다. 저장이
+  성공하면 서버 액션이 Next 의 공개 캐시 태그를 서버 전체에서 버리므로, 저장까지 하는 테스트는
+  PUBLIC_CACHE_WRITE 태그를 달아 home-hero 프로젝트에서 따로 돈다(support/public-cache-write.ts).
+  저장이 실패하는 테스트(필수 칸, 충돌)는 태그를 버리지 않아 다른 테스트와 함께 돈다.
 
   CSP connect-src 는 동일 출처와 R2 만 허용하므로, admin-uploads.spec.ts 처럼 presign 응답의
   업로드 URL 을 같은 출처의 가짜 경로로 바꾸고 그 PUT 을 브라우저 단에서 200 으로 응답한다.
@@ -56,7 +60,7 @@ test("설정 목록에서 졸업스냅 편집기로 간다", async ({ page, cont
   await expect(page.getByLabel("페이지 제목")).toHaveValue(DEFAULT_GRADUATION_SNAP.title);
 });
 
-test("졸업스냅 내용을 고치고 사진을 올려 저장한다", async ({
+test("졸업스냅 내용을 고치고 사진을 올려 저장한다", { tag: PUBLIC_CACHE_WRITE }, async ({
   page,
   context,
   request,
@@ -192,7 +196,7 @@ test("다른 관리자가 먼저 저장했으면 덮어쓰지 않고 알려 주�
   expect(graduationSnap.version).toBe(before.graduationSnap.version + 1);
 });
 
-test("홈 첫 화면을 졸업스냅, 특정 전시로 바꾸고 다시 최근 전시로 되돌린다", async ({
+test("홈 첫 화면을 졸업스냅, 특정 전시로 바꾸고 다시 최근 전시로 되돌린다", { tag: PUBLIC_CACHE_WRITE }, async ({
   page,
   context,
   request,

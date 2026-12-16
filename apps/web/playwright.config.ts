@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
+import { PUBLIC_CACHE_WRITE } from "./tests/e2e/support/public-cache-write";
 
-const HOME_HERO_SPEC = /home-hero\.spec\.ts/;
+const PUBLIC_CACHE_WRITE_GREP = new RegExp(PUBLIC_CACHE_WRITE);
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -58,23 +59,25 @@ export default defineConfig({
     {
       name: "desktop-chromium",
       use: { ...devices["Desktop Chrome"] },
-      testIgnore: HOME_HERO_SPEC,
+      grepInvert: PUBLIC_CACHE_WRITE_GREP,
     },
     {
       name: "mobile-chromium",
       use: { ...devices["Pixel 7"] },
-      testIgnore: HOME_HERO_SPEC,
+      grepInvert: PUBLIC_CACHE_WRITE_GREP,
     },
     /*
-      홈 히어로를 바꾸는 테스트. 공개 읽기는 모의 API 의 기본 상태를 보므로 이 테스트는 기본 상태의
-      사이트 설정을 고친다. 다른 테스트가 홈을 보는 동안 바꾸지 않도록 두 프로젝트가 끝난 뒤 따로 돈다
-      (앞 프로젝트에 실패가 있으면 Playwright 가 이 프로젝트를 건너뛴다. 이 파일만 돌릴 때는
-      `--project=home-hero --no-deps`).
+      대시보드에서 저장까지 하는 테스트(@public-cache-write, tests/e2e/support/public-cache-write.ts).
+      저장이 공개 캐시 태그를 서버 전체에서 버리므로 다른 테스트가 공개 페이지를 보는 동안 돌지
+      않게, 두 프로젝트가 끝난 뒤 한 워커로 하나씩 돈다. 홈 히어로 테스트는 공개 읽기가 보는
+      모의 API 의 기본 상태까지 고친다. 앞 프로젝트에 실패가 있으면 Playwright 가 이 프로젝트를
+      건너뛴다. 이것만 돌릴 때는 `--project=home-hero --no-deps`.
     */
     {
       name: "home-hero",
       use: { ...devices["Desktop Chrome"] },
-      testMatch: HOME_HERO_SPEC,
+      grep: PUBLIC_CACHE_WRITE_GREP,
+      workers: 1,
       dependencies: ["desktop-chromium", "mobile-chromium"],
     },
   ],

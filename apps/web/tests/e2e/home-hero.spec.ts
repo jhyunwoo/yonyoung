@@ -1,15 +1,17 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { DEFAULT_GRADUATION_SNAP } from "@yonyoung/contracts/graduation-snap";
 import { HERO_ACTIVITY_ID, HERO_EXHIBITION_ID } from "./mock-api/seed";
+import { PUBLIC_CACHE_WRITE } from "./support/public-cache-write";
 import { setMockSession } from "./support/session";
 
 /*
   홈 히어로를 대시보드에서 고르고 홈에서 확인한다.
 
   공개 읽기는 모의 API 의 기본 상태(namespace "default")를 보므로 이 파일은 기본 상태의 사이트
-  설정을 고친다. 그래서 playwright.config 의 home-hero 프로젝트로 다른 테스트가 모두 끝난 뒤에
-  따로, 한 번에 하나씩 돈다. 저장은 대시보드 화면으로 해야 서버 액션이 공개 캐시를 갱신한다
-  (모의 API 를 직접 고치면 홈은 캐시된 히어로를 계속 보여 준다).
+  설정을 고친다. 그래서 모든 테스트에 PUBLIC_CACHE_WRITE 태그를 달아 playwright.config 의
+  home-hero 프로젝트로 다른 테스트가 모두 끝난 뒤에 따로, 한 번에 하나씩 돈다. 저장은 대시보드
+  화면으로 해야 서버 액션이 공개 캐시를 갱신한다(모의 API 를 직접 고치면 홈은 캐시된 히어로를
+  계속 보여 준다).
 */
 test.describe.configure({ mode: "serial" });
 
@@ -37,7 +39,7 @@ test.afterEach(async ({ page, context }) => {
   await chooseHomeHero(page, context, "latest-exhibition");
 });
 
-test("기본 설정이면 가장 최근 전시의 포스터를 자르지 않고 글 옆에 둔다", async ({
+test("기본 설정이면 가장 최근 전시의 포스터를 자르지 않고 글 옆에 둔다", { tag: PUBLIC_CACHE_WRITE }, async ({
   page,
 }) => {
   await page.goto("/", { waitUntil: "domcontentloaded" });
@@ -58,7 +60,7 @@ test("기본 설정이면 가장 최근 전시의 포스터를 자르지 않고 
   await expect(page.getByRole("heading").first()).toHaveJSProperty("tagName", "H1");
 });
 
-test("대시보드에서 고른 전시가 홈 히어로가 된다", async ({ page, context }) => {
+test("대시보드에서 고른 전시가 홈 히어로가 된다", { tag: PUBLIC_CACHE_WRITE }, async ({ page, context }) => {
   await chooseHomeHero(page, context, "exhibition", HERO_EXHIBITION_ID);
 
   await page.goto("/", { waitUntil: "domcontentloaded" });
@@ -73,7 +75,7 @@ test("대시보드에서 고른 전시가 홈 히어로가 된다", async ({ pag
   );
 });
 
-test("대시보드에서 고른 활동은 화면을 덮는 사진으로 보여 준다", async ({
+test("대시보드에서 고른 활동은 화면을 덮는 사진으로 보여 준다", { tag: PUBLIC_CACHE_WRITE }, async ({
   page,
   context,
 }) => {
@@ -92,7 +94,7 @@ test("대시보드에서 고른 활동은 화면을 덮는 사진으로 보여 �
   await expect(page.getByTestId("home-hero-exhibition-meta")).toHaveCount(0);
 });
 
-test("대시보드에서 졸업스냅을 고르면 신청 기간과 함께 안내로 이어진다", async ({
+test("대시보드에서 졸업스냅을 고르면 신청 기간과 함께 안내로 이어진다", { tag: PUBLIC_CACHE_WRITE }, async ({
   page,
   context,
 }) => {

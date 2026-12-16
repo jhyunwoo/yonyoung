@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { MOCK_UPLOAD_RESERVATION_LIMIT } from "./mock-api/upload-reservation-handlers";
+import { PUBLIC_CACHE_WRITE } from "./support/public-cache-write";
 import { setMockSession } from "./support/session";
 import { getMockState, resetMockState } from "./support/state-assert";
 
@@ -47,7 +48,8 @@ const routeUploadsToSameOrigin = async (page: Page) => {
   await page.route("**/__e2e-upload/**", (route) => route.fulfill({ status: 200 }));
 };
 
-test.describe("관리자 업로드", () => {
+// 저장이 공개 캐시 태그를 버리므로 home-hero 프로젝트에서 따로 돈다(support/public-cache-write.ts).
+test.describe("관리자 업로드", { tag: PUBLIC_CACHE_WRITE }, () => {
   test("예약 한도보다 많은 세부 사진으로도 활동을 만들 수 있다", async ({
     page,
     context,
