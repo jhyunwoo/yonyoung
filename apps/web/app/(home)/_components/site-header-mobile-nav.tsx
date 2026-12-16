@@ -5,7 +5,7 @@ import { useMountTransition } from "@/shared/react/use-mount-transition";
 import { isActivePath, navItems } from "./site-nav-items";
 
 const mobileLinkBaseClass =
-  "relative block px-4 py-4 text-center text-[0.9rem] font-medium tracking-[0.05em] text-(--text-primary) uppercase after:absolute after:bottom-[0.6rem] after:left-1/2 after:h-[2px] after:w-0 after:-translate-x-1/2 after:bg-(--text-primary) after:transition-[width] after:duration-300 hover:after:w-12";
+  "relative block px-4 py-4 text-center text-sm font-medium tracking-[0.04em] text-(--text-primary) uppercase after:absolute after:bottom-[0.6rem] after:left-1/2 after:h-[2px] after:w-0 after:-translate-x-1/2 after:bg-(--text-primary) after:transition-[width] after:duration-300 hover:after:w-12";
 
 /** 패널 퇴장 시간 — globals.css 의 `.public-mobile-nav-panel` 전환과 같아야 한다. */
 const EXIT_MS = 200;
@@ -71,7 +71,7 @@ export default function SiteHeaderMobileNav({
                       <li key={child.href}>
                         <Link
                           href={child.href}
-                          className="block px-4 py-[0.8rem] text-center text-[0.8rem] text-(--text-primary)"
+                          className="block px-4 py-3 text-center text-sm text-(--text-primary)"
                           onClick={onClose}
                         >
                           {child.label}

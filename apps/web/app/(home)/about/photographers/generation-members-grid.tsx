@@ -79,7 +79,7 @@ export default function GenerationMembersGrid({
             data-testid={`about-photographers-member-button-${member.id}`}
           >
             <div
-              className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-(--surface-strong-border) bg-(--surface-muted) p-0.5 shadow-[0_0_0_1px_rgba(15,16,24,0.08)] md:h-14 md:w-14"
+              className="flex h-12 w-12 items-center justify-center rounded-full bg-(--surface-muted) md:h-14 md:w-14"
               data-testid={`about-photographers-member-avatar-${member.id}`}
             >
               <div
@@ -105,7 +105,7 @@ export default function GenerationMembersGrid({
               </div>
             </div>
             <span
-              className="text-xs font-semibold tracking-tight text-(--text-primary) md:text-sm"
+              className="text-xs font-medium text-(--text-primary) md:text-sm"
               data-testid={`about-photographers-member-name-${member.id}`}
             >
               {member.displayName}

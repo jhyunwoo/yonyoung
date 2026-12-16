@@ -46,7 +46,7 @@ export default function SiteHeader() {
         ].join(" ")}
         data-testid="public-header"
       >
-        <div className="mx-auto flex h-full w-full max-w-[1200px] items-center justify-between px-4 md:px-8">
+        <div className="public-container flex h-full items-center justify-between">
           <div className="flex items-center gap-6">
             <Link
               href="/"

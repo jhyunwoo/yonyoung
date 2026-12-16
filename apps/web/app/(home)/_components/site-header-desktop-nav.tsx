@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { isActivePath, navItems, type NavItem } from "./site-nav-items";
 
 const desktopLinkBaseClass =
-  "relative block py-6 text-[0.9rem] font-medium tracking-[0.05em] text-(--text-primary) uppercase after:absolute after:bottom-[0.8rem] after:left-0 after:h-[2px] after:w-0 after:bg-(--text-primary) after:transition-[width] after:duration-300 hover:after:w-full";
+  "relative block py-6 text-sm font-medium tracking-[0.04em] text-(--text-primary) uppercase after:absolute after:bottom-[0.8rem] after:left-0 after:h-[2px] after:w-0 after:bg-(--text-primary) after:transition-[width] after:duration-300 hover:after:w-full";
 
 /*
   visibility 를 transition 목록에 반드시 남겨야 한다. 빠질 경우 닫힐 때 즉시
@@ -175,7 +175,7 @@ function DesktopNavItem({
           <li key={child.href} className="w-full">
             <Link
               href={child.href}
-              className="block whitespace-nowrap px-6 py-[0.8rem] text-[0.85rem] text-(--text-primary) transition-colors duration-200 hover:bg-(--surface-muted)"
+              className="block whitespace-nowrap px-6 py-3 text-sm text-(--text-primary) transition-colors duration-200 hover:bg-(--surface-muted)"
               // 같은 경로를 다시 고르면 pathname 이 안 바뀌어 부모의 effect 가
               // 안 돈다. 그래서 여기서도 명시적으로 닫는다.
               onClick={onClearClickState}
