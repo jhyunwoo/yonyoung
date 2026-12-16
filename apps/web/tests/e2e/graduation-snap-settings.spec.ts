@@ -152,7 +152,7 @@ test("필수 칸을 비우면 저장하지 않는다", async ({ page, context, r
   expect(graduationSnap.applyUrl).toBe(DEFAULT_GRADUATION_SNAP.applyUrl);
 });
 
-test("홈 첫 화면을 졸업스냅이나 특정 전시로 바꾼다", async ({
+test("홈 첫 화면을 졸업스냅으로 바꾸고 다시 최근 전시로 되돌린다", async ({
   page,
   context,
   request,
@@ -173,19 +173,21 @@ test("홈 첫 화면을 졸업스냅이나 특정 전시로 바꾼다", async ({
   expect(state.siteSettings.homeHeroType).toBe("graduation_snap");
   expect(state.siteSettings.homeHeroTargetId).toBeNull();
 
-  // 공개 전시 목록에서 고른다. 공개 읽기는 기본 상태를 쓰므로 그 전시 id 가 그대로 저장된다.
+  // 특정 전시를 고르면 공개 전시 목록이 제목과 날짜로 나온다. 모의 API 의 전시 id(exh-1)는
+  // UUID 가 아니라 계약을 통과하지 못하므로, 특정 전시 저장은 컴포넌트 테스트에서 확인한다.
   await page.getByTestId("home-hero-type-exhibition").check();
-  const select = page.getByTestId("home-hero-target");
-  const firstOption = select.locator("option").nth(1);
-  const exhibitionId = await firstOption.getAttribute("value");
-  expect(exhibitionId).toBeTruthy();
-  await select.selectOption(exhibitionId!);
+  await expect(page.getByTestId("home-hero-target").locator("option").nth(1)).toHaveText(
+    "정기 사진전 · 2025.08.10",
+  );
+
+  await page.getByTestId("home-hero-type-latest-exhibition").check();
+  await expect(page.getByTestId("home-hero-target")).toHaveCount(0);
   await page.getByTestId("home-hero-save").click();
   await expect(hero.getByText("홈 첫 화면 설정을 저장했습니다.")).toBeVisible();
 
   state = await getMockState(request, namespace);
-  expect(state.siteSettings.homeHeroType).toBe("exhibition");
-  expect(state.siteSettings.homeHeroTargetId).toBe(exhibitionId);
+  expect(state.siteSettings.homeHeroType).toBe("latest_exhibition");
+  expect(state.siteSettings.homeHeroTargetId).toBeNull();
   // 기본 설정 칸은 건드리지 않는다
   expect({ ...state.siteSettings, homeHeroType: null, homeHeroTargetId: null }).toEqual({
     ...before.siteSettings,

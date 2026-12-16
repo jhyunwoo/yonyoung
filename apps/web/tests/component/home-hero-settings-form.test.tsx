@@ -18,12 +18,18 @@ vi.mock("@/features/dashboard/api/admin-api/resources", () => ({
 
 import HomeHeroSettingsForm from "@/app/(dashboard)/dashboard/settings/site/home-hero-settings-form";
 
+// 전시·활동 id 는 UUID 다(계약이 UUID 만 받는다).
+const EXH_2 = "6f1c2d3e-0000-4000-8000-000000000002";
+const EXH_1 = "6f1c2d3e-0000-4000-8000-000000000001";
+const ACT_1 = "7a2b3c4d-0000-4000-8000-000000000001";
+const ACT_DELETED = "7a2b3c4d-0000-4000-8000-0000000000ff";
+
 const exhibitions: HomeHeroTargetOption[] = [
-  { id: "exh-2", title: "2026 정기 사진전", dateLabel: "2026.11.01" },
-  { id: "exh-1", title: "2025 정기 사진전", dateLabel: "2025.11.01" },
+  { id: EXH_2, title: "2026 정기 사진전", dateLabel: "2026.11.01" },
+  { id: EXH_1, title: "2025 정기 사진전", dateLabel: "2025.11.01" },
 ];
 const activities: HomeHeroTargetOption[] = [
-  { id: "act-1", title: "가을 출사", dateLabel: "2026.10.03" },
+  { id: ACT_1, title: "가을 출사", dateLabel: "2026.10.03" },
 ];
 
 const renderForm = (
@@ -67,13 +73,13 @@ describe("HomeHeroSettingsForm", () => {
       "2025 정기 사진전 · 2025.11.01",
     ]);
 
-    await user.selectOptions(select, "exh-1");
+    await user.selectOptions(select, EXH_1);
     await user.click(screen.getByTestId("home-hero-save"));
 
     await waitFor(() =>
       expect(updateSiteSettingsMock).toHaveBeenCalledWith({
         homeHeroType: "exhibition",
-        homeHeroTargetId: "exh-1",
+        homeHeroTargetId: EXH_1,
       }),
     );
     expect(
@@ -97,9 +103,9 @@ describe("HomeHeroSettingsForm", () => {
 
   it("졸업스냅으로 바꾸면 고른 대상 없이 보낸다", async () => {
     const user = userEvent.setup();
-    renderForm("exhibition", "exh-2");
+    renderForm("exhibition", EXH_2);
 
-    expect(screen.getByTestId("home-hero-target")).toHaveValue("exh-2");
+    expect(screen.getByTestId("home-hero-target")).toHaveValue(EXH_2);
     await user.click(screen.getByTestId("home-hero-type-graduation-snap"));
     await user.click(screen.getByTestId("home-hero-save"));
 
@@ -113,7 +119,7 @@ describe("HomeHeroSettingsForm", () => {
 
   it("저장된 대상이 목록에 없으면 알려 주고 다시 고르게 한다", async () => {
     const user = userEvent.setup();
-    renderForm("activity", "act-deleted");
+    renderForm("activity", ACT_DELETED);
 
     expect(screen.getByTestId("home-hero-target-missing")).toBeInTheDocument();
     expect(screen.getByTestId("home-hero-target")).toHaveValue("");
@@ -124,7 +130,7 @@ describe("HomeHeroSettingsForm", () => {
     ).toBeInTheDocument();
     expect(updateSiteSettingsMock).not.toHaveBeenCalled();
 
-    await user.selectOptions(screen.getByTestId("home-hero-target"), "act-1");
+    await user.selectOptions(screen.getByTestId("home-hero-target"), ACT_1);
     expect(screen.queryByTestId("home-hero-target-missing")).not.toBeInTheDocument();
   });
 });
