@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import { apiVisitorInsightsSchema } from "@yonyoung/contracts/schemas";
-import { apiUpdateSiteSettingsInputSchema } from "@yonyoung/contracts/site-settings";
+import {
+  DEFAULT_SITE_SETTINGS,
+  apiSiteSettingsSchema,
+  apiUpdateSiteSettingsInputSchema,
+} from "@yonyoung/contracts/site-settings";
+
+const EXHIBITION_ID = "40000000-0000-4000-8000-000000000001";
+const ACTIVITY_ID = "20000000-0000-4000-8000-000000000001";
 
 describe("shared/contracts/api-schemas", () => {
   it("accepts donateAccountNumber with digits and dashes up to 50 chars", () => {
@@ -30,6 +37,45 @@ describe("shared/contracts/api-schemas", () => {
     });
 
     expect(parsed.success).toBe(false);
+  });
+
+  it("사이트 설정 부분 수정은 홈 히어로 기본값을 끼워 넣지 않는다", () => {
+    expect(
+      apiUpdateSiteSettingsInputSchema.parse({ footerPhone: "010-0000-0000" }),
+    ).toEqual({ footerPhone: "010-0000-0000" });
+  });
+
+  it("홈 히어로 필드가 없는 이전 응답은 최신 전시로 읽는다", () => {
+    const legacy: Record<string, unknown> = { ...DEFAULT_SITE_SETTINGS };
+    delete legacy.homeHeroType;
+    delete legacy.homeHeroTargetId;
+
+    expect(apiSiteSettingsSchema.parse(legacy)).toMatchObject({
+      homeHeroType: "latest_exhibition",
+      homeHeroTargetId: null,
+    });
+  });
+
+  it.each([
+    [{ homeHeroType: "latest_exhibition", homeHeroTargetId: null }, true],
+    [{ homeHeroType: "graduation_snap", homeHeroTargetId: null }, true],
+    [{ homeHeroType: "exhibition", homeHeroTargetId: EXHIBITION_ID }, true],
+    [{ homeHeroType: "activity", homeHeroTargetId: ACTIVITY_ID }, true],
+    [{ homeHeroType: "exhibition", homeHeroTargetId: "exhibition-1" }, false],
+    [{ homeHeroType: "activity", homeHeroTargetId: "act-1" }, false],
+    [{ homeHeroType: "exhibition", homeHeroTargetId: null }, false],
+    [{ homeHeroType: "activity", homeHeroTargetId: "" }, false],
+    [
+      { homeHeroType: "graduation_snap", homeHeroTargetId: EXHIBITION_ID },
+      false,
+    ],
+    [{ homeHeroType: "exhibition" }, false],
+    [{ homeHeroTargetId: null }, false],
+    [{ homeHeroType: "notice", homeHeroTargetId: null }, false],
+  ])("홈 히어로 입력 %j 의 검증 결과는 %s 이다", (input, expected) => {
+    expect(apiUpdateSiteSettingsInputSchema.safeParse(input).success).toBe(
+      expected,
+    );
   });
 
   it("방문자 인사이트 스키마는 코호트의 null 칸과 이탈 노드를 받는다", () => {

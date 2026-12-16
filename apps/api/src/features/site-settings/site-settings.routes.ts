@@ -39,6 +39,27 @@ const normalizeInstagramId = (value: string): string => {
   return value.trim().replace(/^@+/, "");
 };
 
+/** 고른 전시·활동이 지금 있는지 저장 전에 확인한다(지워진 뒤에는 웹이 최근 전시로 대신한다). */
+const assertHomeHeroTargetExists = async (
+  dataService: ReturnType<SiteSettingsRouteDependencies["getDataService"]>,
+  input: { homeHeroType?: string; homeHeroTargetId?: string | null },
+) => {
+  const { homeHeroType, homeHeroTargetId } = input;
+  if (!homeHeroTargetId) {
+    return;
+  }
+  if (homeHeroType === "exhibition") {
+    if (!(await dataService.getExhibitionById(homeHeroTargetId))) {
+      throw AppError.badRequest("홈 히어로로 고른 전시를 찾을 수 없습니다.");
+    }
+  }
+  if (homeHeroType === "activity") {
+    if (!(await dataService.getActivityById(homeHeroTargetId))) {
+      throw AppError.badRequest("홈 히어로로 고른 활동을 찾을 수 없습니다.");
+    }
+  }
+};
+
 const getSiteSettingsRoute = createRoute({
   method: "get",
   path: "/api/site-settings",
@@ -105,6 +126,7 @@ export const registerSiteSettingsRoutes = (
     };
 
     const dataService = dependencies.getDataService(c);
+    await assertHomeHeroTargetExists(dataService, normalized);
     // 웹 폼은 저장할 때 모든 항목을 보낸다. 요청 키가 아니라, 저장과 같은 트랜잭션에서
     // 실제로 값이 바뀐 항목만 기록한다(동시 저장 시에도 커밋된 전이와 일치).
     const { settings: data, changedFields } =

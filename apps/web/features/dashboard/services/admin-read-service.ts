@@ -1,6 +1,10 @@
 import "server-only";
 import { z, type ZodType } from "zod";
 import {
+  apiGraduationSnapSchema,
+  type ApiGraduationSnap,
+} from "@yonyoung/contracts/graduation-snap";
+import {
   apiMcpConnectionSchema,
   apiMcpOverviewSchema,
   type ApiMcpConnection,
@@ -195,6 +199,13 @@ export const getAdminLinktreeById = (
  */
 export const getAdminSiteSettings = (): Promise<AdminReadResult<ApiSiteSettings>> =>
   readAdminResource("/site-settings", apiSiteSettingsSchema);
+
+/**
+ * 편집 화면용 졸업스냅 페이지 내용. 저장한 적이 없으면 시안 기본 내용이 온다.
+ * 사이트 설정과 같은 이유로 실패를 기본값으로 바꾸지 않는다.
+ */
+export const getAdminGraduationSnap = (): Promise<AdminReadResult<ApiGraduationSnap>> =>
+  readAdminResource("/graduation-snap", apiGraduationSnapSchema);
 
 /** 현재 모집 계획. 아직 없으면 `data: null`이다(실패와 구분된다). */
 export const getAdminCurrentRecruitingPlan = (): Promise<

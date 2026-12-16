@@ -47,6 +47,8 @@ const REFERENCE_QUERIES = [
   "SELECT promotion_image_urls AS a, content AS b FROM recruiting_plans",
   "SELECT link AS a, deleted_at FROM linktree_items",
   "SELECT footer_open_chat_url AS a FROM site_settings",
+  "SELECT poster_image AS a, feature_image AS b, portfolio_images AS c FROM graduation_snap_content",
+  "SELECT notices AS a FROM graduation_snap_content",
   "SELECT object_key AS a FROM multipart_uploads",
 ] as const;
 

@@ -32,6 +32,7 @@ export type AuditRouteDependencies = Pick<
 const AUDIT_RESOURCES_REQUIRING_UPDATE: Partial<Record<string, Resource>> = {
   user: "user",
   site_settings: "site_setting",
+  graduation_snap: "site_setting",
 };
 
 const listAuditLogsRoute = createRoute({

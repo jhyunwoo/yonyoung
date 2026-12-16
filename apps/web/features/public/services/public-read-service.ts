@@ -24,6 +24,11 @@ import type {
   ApiSiteSettings,
 } from "@yonyoung/contracts";
 import { DEFAULT_SITE_SETTINGS } from "@yonyoung/contracts";
+import {
+  DEFAULT_GRADUATION_SNAP,
+  apiGraduationSnapSchema,
+  type ApiGraduationSnap,
+} from "@yonyoung/contracts/graduation-snap";
 import { HonoApiError, honoRequest } from "@/server/http/hono-client";
 import {
   freshPublicReadHeaders,
@@ -32,6 +37,10 @@ import {
 import { CACHE_TAGS, publicActivityTag, publicExhibitionTag } from "@/server/cache/tags";
 import { logger } from "@/server/observability/logger";
 import { pickFeaturedPublicExhibition } from "@/features/public/model/public-exhibition";
+import {
+  resolvePublicHomeHero,
+  type PublicHomeHero,
+} from "@/features/public/model/home-hero";
 
 const PUBLIC_CACHE_TAGS = CACHE_TAGS.public;
 
@@ -279,6 +288,65 @@ export const getPublicSiteSettings = async (): Promise<ApiSiteSettings> => {
     cacheLife(FAILURE_CACHE_PROFILE);
   }
   return result.data;
+};
+
+/** 졸업스냅 안내·포트폴리오 페이지 내용. 조회에 실패하면 시안 기본 내용으로 그린다. */
+export const getPublicGraduationSnap = async (): Promise<ApiGraduationSnap> => {
+  "use cache";
+
+  cacheTag(PUBLIC_CACHE_TAGS.graduationSnap);
+
+  const result = await readPublicWithFallback({
+    path: "/api/public/graduation-snap",
+    schema: apiGraduationSnapSchema,
+    fallback: DEFAULT_GRADUATION_SNAP,
+    event: "public.graduation-snap.read_fallback",
+  });
+  if (result.ok) {
+    cacheLife(SETTINGS_CACHE_PROFILE);
+  } else {
+    cacheLife(FAILURE_CACHE_PROFILE);
+  }
+  return result.data;
+};
+
+/**
+ * 홈 히어로에 그릴 것을 사이트 설정에 따라 고른다.
+ *
+ * 캐시된 읽기(사이트 설정·전시·활동·졸업스냅)를 조합만 하므로 자체 캐시를 두지 않는다.
+ * 고른 대상이 지워졌거나 읽지 못하면 가장 최근 전시로 대신한다(`resolvePublicHomeHero`).
+ */
+export const getPublicHomeHero = async (): Promise<PublicHomeHero> => {
+  const settings = await getPublicSiteSettings();
+  const { homeHeroType, homeHeroTargetId } = settings;
+  // 상세 읽기는 400/404 밖의 실패를 던진다. 히어로 하나 때문에 홈 전체가 깨지지 않게 대신한다.
+  const readTarget = async <T>(read: () => Promise<T | null>): Promise<T | null> => {
+    try {
+      return await read();
+    } catch {
+      return null;
+    }
+  };
+
+  const [latestExhibition, targetExhibition, targetActivity, graduationSnap] =
+    await Promise.all([
+      getFeaturedPublicExhibition(),
+      homeHeroType === "exhibition" && homeHeroTargetId
+        ? readTarget(() => getPublicExhibitionById(homeHeroTargetId))
+        : null,
+      homeHeroType === "activity" && homeHeroTargetId
+        ? readTarget(() => getPublicActivityById(homeHeroTargetId))
+        : null,
+      homeHeroType === "graduation_snap" ? getPublicGraduationSnap() : null,
+    ]);
+
+  return resolvePublicHomeHero({
+    settings,
+    latestExhibition,
+    targetExhibition,
+    targetActivity,
+    graduationSnap,
+  });
 };
 
 /**

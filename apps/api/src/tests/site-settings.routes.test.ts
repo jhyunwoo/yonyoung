@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   IDs,
+  createActivity,
   createActor,
   createDataServiceMock,
+  createExhibition,
   createSiteSettings,
   createTestApp,
   expectErrorCode,
@@ -262,6 +264,97 @@ describe("site settings routes", () => {
 
     expect(response.status).toBe(200);
     expect(createAuditLog).not.toHaveBeenCalled();
+  });
+
+  it("홈 히어로로 있는 전시·활동을 고르면 저장한다", async () => {
+    const getExhibitionById = fn(async () => createExhibition());
+    const getActivityById = fn(async () => createActivity());
+    const updateSiteSettings = fn(async () => ({
+      settings: createSiteSettings(),
+      changedFields: [],
+    }));
+    const app = createTestApp({
+      actor: createActor("president", IDs.president),
+      dataService: createDataServiceMock({
+        getExhibitionById,
+        getActivityById,
+        updateSiteSettings,
+      }),
+    });
+
+    for (const [homeHeroType, homeHeroTargetId] of [
+      ["exhibition", IDs.exhibition],
+      ["activity", IDs.activity],
+      ["graduation_snap", null],
+      ["latest_exhibition", null],
+    ] as const) {
+      const response = await app.request("/api/site-settings", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ homeHeroType, homeHeroTargetId }),
+      });
+      expect(response.status).toBe(200);
+      expect(updateSiteSettings).toHaveBeenLastCalledWith({
+        homeHeroType,
+        homeHeroTargetId,
+      });
+    }
+    expect(getExhibitionById).toHaveBeenCalledWith(IDs.exhibition);
+    expect(getActivityById).toHaveBeenCalledWith(IDs.activity);
+  });
+
+  it("홈 히어로로 고른 전시·활동이 없으면 400을 반환하고 저장하지 않는다", async () => {
+    const updateSiteSettings = fn(async () => ({
+      settings: createSiteSettings(),
+      changedFields: [],
+    }));
+    const app = createTestApp({
+      actor: createActor("president", IDs.president),
+      dataService: createDataServiceMock({
+        getExhibitionById: async () => null,
+        getActivityById: async () => null,
+        updateSiteSettings,
+      }),
+    });
+
+    for (const homeHeroType of ["exhibition", "activity"]) {
+      const response = await app.request("/api/site-settings", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ homeHeroType, homeHeroTargetId: IDs.otherUuid }),
+      });
+      expect(response.status).toBe(400);
+      await expectErrorCode(response, "BAD_REQUEST");
+    }
+    expect(updateSiteSettings).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["대상 없는 전시", { homeHeroType: "exhibition", homeHeroTargetId: null }],
+    ["대상이 붙은 졸업스냅", { homeHeroType: "graduation_snap", homeHeroTargetId: IDs.otherUuid }],
+    ["종류만 보냄", { homeHeroType: "latest_exhibition" }],
+    ["대상만 보냄", { homeHeroTargetId: IDs.otherUuid }],
+    ["모르는 종류", { homeHeroType: "notice", homeHeroTargetId: null }],
+    ["uuid가 아닌 대상", { homeHeroType: "activity", homeHeroTargetId: "activity-1" }],
+  ])("홈 히어로 입력이 %s이면 400을 반환한다", async (_label, body) => {
+    const updateSiteSettings = fn(async () => ({
+      settings: createSiteSettings(),
+      changedFields: [],
+    }));
+    const app = createTestApp({
+      actor: createActor("president", IDs.president),
+      dataService: createDataServiceMock({ updateSiteSettings }),
+    });
+
+    const response = await app.request("/api/site-settings", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+
+    expect(response.status).toBe(400);
+    await expectErrorCode(response, "BAD_REQUEST");
+    expect(updateSiteSettings).not.toHaveBeenCalled();
   });
 
   it("사이트 설정 감사 로그는 singleton id로만 조회할 수 있다", async () => {

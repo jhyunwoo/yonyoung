@@ -100,6 +100,11 @@ describe("upload presign routes",() => {
       role: "vice_president" as const,
       expected: { resource: "notices", slot: "image" as const },
     },
+    {
+      path: "/api/graduation-snap/presign/image",
+      role: "vice_president" as const,
+      expected: { resource: "graduation-snap", slot: "image" as const },
+    },
   ];
 
   describe("upload capacity reservations", () => {
@@ -1244,6 +1249,51 @@ async () => {
 
     expect(response.status).toBe(415);
     await expectErrorCode(response, "BAD_REQUEST");
+  });
+
+  it("/api/graduation-snap/presign/image는 manager에게 403을 반환한다", async () => {
+    const issuePresignedPutUrl = fn(async () => ({
+      uploadUrl: "https://upload.example.com/signed",
+      objectKey: "object-key",
+      publicUrl: "https://cdn.example.com/object-key",
+      requiredHeaders: { "Content-Type": "image/png" },
+    }));
+    const app = createTestApp({
+      actor: createActor("manager", IDs.manager),
+      presignService: createPresignServiceMock({ issuePresignedPutUrl }),
+    });
+
+    const response = await app.request("/api/graduation-snap/presign/image", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        fileName: "poster.png",
+        contentType: "image/png",
+        fileSize: 1024,
+      }),
+    });
+
+    expect(response.status).toBe(403);
+    await expectErrorCode(response, "FORBIDDEN");
+    expect(issuePresignedPutUrl).not.toHaveBeenCalled();
+  });
+
+  it("/api/graduation-snap/presign/image는 문서 형식을 거부한다", async () => {
+    const app = createTestApp({
+      actor: createActor("president", IDs.president),
+    });
+
+    const response = await app.request("/api/graduation-snap/presign/image", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        fileName: "poster.pdf",
+        contentType: "application/pdf",
+        fileSize: 1024,
+      }),
+    });
+
+    expect(response.status).toBe(415);
   });
 
   it("/api/recruiting/presign/image는 허용되지 않은 content-type 요청을 거부한다", async () => {

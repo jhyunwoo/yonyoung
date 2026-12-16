@@ -1,6 +1,7 @@
 import { expect, vi } from "vitest";
 import { createHmac } from "node:crypto";
 import { DEFAULT_SITE_SETTINGS } from "@yonyoung/contracts";
+import { DEFAULT_GRADUATION_SNAP } from "@yonyoung/contracts/graduation-snap";
 import { createApp } from "../app";
 import type { Actor, Role } from "../lib/authorization/types";
 import type {
@@ -11,6 +12,7 @@ import type {
   ExhibitionEntity,
   ExhibitionImageEntity,
   GenerationEntity,
+  GraduationSnapEntity,
   LinktreeEntity,
   LinktreeItemEntity,
   PresignService,
@@ -235,6 +237,13 @@ export const createRecruitingPlan = (
   ...overrides,
 });
 
+export const createGraduationSnap = (
+  overrides: Partial<GraduationSnapEntity> = {},
+): GraduationSnapEntity => ({
+  ...structuredClone(DEFAULT_GRADUATION_SNAP),
+  ...overrides,
+});
+
 export const createUser = (
   overrides: Partial<UserEntity> = {},
 ): UserEntity => ({
@@ -402,6 +411,7 @@ export const expectErrorCode = async (
     | "FORBIDDEN"
     | "NOT_FOUND"
     | "CONFLICT"
+    | "VERSION_CONFLICT"
     | "INTERNAL_ERROR",
 ) => {
   const body = await readJson<{

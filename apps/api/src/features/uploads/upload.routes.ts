@@ -488,6 +488,14 @@ export const registerUploadRoutes = (
     slot: "image",
   });
   registerResourcePresignRoute(app, dependencies, {
+    routePath: "/api/graduation-snap/presign/image",
+    operationId: "issueGraduationSnapImagePresign",
+    // 졸업스냅 페이지 관리(회장/부회장)와 동일한 권한을 요구한다
+    resource: "site_setting",
+    uploadResourcePath: "graduation-snap",
+    slot: "image",
+  });
+  registerResourcePresignRoute(app, dependencies, {
     routePath: "/api/activities/presign/file",
     operationId: "issueActivityFilePresign",
     resource: "activity",

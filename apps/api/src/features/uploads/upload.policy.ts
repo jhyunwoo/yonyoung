@@ -31,6 +31,8 @@ export const resourceByPath: Record<UploadResourcePath, Resource | "user"> = {
   // notices 경로는 모집(recruiting) 이미지와 레거시 공지 이미지가 사용한다
   notices: "site_setting",
   site: "site_setting",
+  // 졸업스냅 페이지는 사이트 설정과 같은 권한(회장단)으로 관리한다
+  "graduation-snap": "site_setting",
 };
 
 /**

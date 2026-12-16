@@ -5,6 +5,10 @@ import {
   urlField,
 } from "../../shared/openapi/field-builders";
 import { DEFAULT_SITE_SETTINGS } from "@yonyoung/contracts";
+import {
+  HOME_HERO_TYPES,
+  validateHomeHeroInput,
+} from "@yonyoung/contracts/site-settings";
 
 const ApiInstagramIdFieldSchema = z
   .string()
@@ -69,14 +73,34 @@ export const ApiSiteSettingsSchema = z
         description: "/donate 페이지 후원 계좌 예금주",
         example: DEFAULT_SITE_SETTINGS.donateAccountHolder,
       }),
+    homeHeroType: z.enum(HOME_HERO_TYPES).openapi({
+      description:
+        "홈 첫 화면(히어로)에 보여 줄 것. latest_exhibition=가장 최근 전시, exhibition/activity=고른 전시·활동, graduation_snap=졸업스냅 프로젝트",
+      example: DEFAULT_SITE_SETTINGS.homeHeroType,
+    }),
+    homeHeroTargetId: z.string().nullable().openapi({
+      description:
+        "homeHeroType 이 exhibition/activity 일 때 고른 전시·활동 id. 그 밖에는 null. 대상이 나중에 지워지면 웹은 최근 전시를 보여 준다",
+      example: null,
+    }),
   })
   .openapi("ApiSiteSettings");
 
+/**
+ * 바꿀 항목만 보낸다. 홈 히어로 종류와 대상은 함께 보내야 하고,
+ * exhibition/activity 이면 대상 id가 있어야 한다(실제로 있는지는 라우트가 확인한다).
+ */
 export const ApiUpdateSiteSettingsSchema = ApiSiteSettingsSchema.partial()
   .extend({
     footerOpenChatUrl: httpUrlInputField(
       "footer 오픈 카톡방 링크",
       DEFAULT_SITE_SETTINGS.footerOpenChatUrl,
     ).optional(),
+    homeHeroTargetId: z.string().uuid().nullable().optional().openapi({
+      description:
+        "homeHeroType 이 exhibition/activity 이면 전시·활동 id, 그 밖에는 null. homeHeroType 과 함께 보낸다",
+      example: null,
+    }),
   })
+  .superRefine(validateHomeHeroInput)
   .openapi("ApiUpdateSiteSettingsInput");

@@ -1,3 +1,5 @@
+import type { ApiGraduationSnap } from "@yonyoung/contracts/graduation-snap";
+import type { ApiHomeHeroType } from "@yonyoung/contracts/site-settings";
 import type { PageViewDevice, PageViewType } from "../views/page-view-target";
 
 export type GenerationEntity = {
@@ -19,7 +21,8 @@ export type AuditResourceType =
   | "linktree_item"
   | "user"
   | "attachment"
-  | "site_settings";
+  | "site_settings"
+  | "graduation_snap";
 
 export type AuditAction = "create" | "update" | "delete";
 
@@ -161,6 +164,9 @@ export type SiteSettingsEntity = {
   donateBankName: string;
   donateAccountNumber: string;
   donateAccountHolder: string;
+  homeHeroType: ApiHomeHeroType;
+  /** homeHeroType 이 exhibition/activity 일 때 고른 전시·활동 id, 아니면 null */
+  homeHeroTargetId: string | null;
 };
 
 export type RecruitingPlanEntity = {
@@ -173,6 +179,11 @@ export type RecruitingPlanEntity = {
   createdAt: Date;
   updatedAt: Date;
 };
+
+/** 졸업스냅 페이지 내용. 저장 형식은 응답 계약과 같다(행이 없으면 기본 문구). */
+export type GraduationSnapEntity = ApiGraduationSnap;
+/** 졸업스냅 수정에서 바꿀 수 있는 항목. version 은 저장소가 올린다. */
+export type GraduationSnapUpdate = Partial<Omit<GraduationSnapEntity, "version">>;
 
 export type UserEntity = {
   id: string;
@@ -598,6 +609,8 @@ export type DataService = {
       donateBankName: string;
       donateAccountNumber: string;
       donateAccountHolder: string;
+      homeHeroType: ApiHomeHeroType;
+      homeHeroTargetId: string | null;
     }>,
   ) => Promise<{
     /** 저장 직후 값 */
@@ -614,6 +627,27 @@ export type DataService = {
     recruitmentStartAt: Date;
     recruitmentEndAt: Date;
   }) => Promise<RecruitingPlanEntity>;
+
+  getGraduationSnap: () => Promise<GraduationSnapEntity>;
+  /**
+   * 저장된 version 이 expectedVersion 과 같을 때만 저장한다(0 = 아직 행이 없음).
+   * 다르면 아무것도 바꾸지 않고 `{ status: "conflict" }` 다.
+   */
+  updateGraduationSnap: (
+    input: GraduationSnapUpdate,
+    expectedVersion: number,
+  ) => Promise<
+    | {
+        status: "saved";
+        /** 저장 직후 값 */
+        content: GraduationSnapEntity;
+        /** 같은 트랜잭션에서 읽은 저장 직전 값 (지운 업로드 파일 정리용) */
+        previous: GraduationSnapEntity;
+        /** 같은 트랜잭션에서 실제로 값이 바뀐 항목 (감사 로그용) */
+        changedFields: (keyof GraduationSnapUpdate)[];
+      }
+    | { status: "conflict" }
+  >;
 
   listUsers: () => Promise<UserEntity[]>;
   listUsersByIds: (userIds: string[]) => Promise<UserEntity[]>;
@@ -684,7 +718,13 @@ export type DataService = {
 export type PresignService = {
   issuePresignedPutUrl: (input: {
     actorId: string;
-    resource: "activities" | "exhibitions" | "users" | "notices" | "site";
+    resource:
+      | "activities"
+      | "exhibitions"
+      | "users"
+      | "notices"
+      | "site"
+      | "graduation-snap";
     slot: "cover" | "detail" | "profile" | "image" | "file";
     fileName: string;
     contentType: string;
@@ -699,7 +739,13 @@ export type PresignService = {
   }>;
   initiateMultipartUpload: (input: {
     actorId: string;
-    resource: "activities" | "exhibitions" | "users" | "notices" | "site";
+    resource:
+      | "activities"
+      | "exhibitions"
+      | "users"
+      | "notices"
+      | "site"
+      | "graduation-snap";
     slot: "cover" | "detail" | "profile" | "image" | "file";
     fileName: string;
     contentType: string;

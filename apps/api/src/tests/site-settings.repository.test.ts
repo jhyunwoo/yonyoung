@@ -62,4 +62,30 @@ describe("site settings repository", () => {
 
     expect(result.changedFields).toEqual([]);
   });
+
+  it("홈 히어로 종류와 대상을 읽고, 모르는 종류는 최근 전시로 읽는다", async () => {
+    const target = "40000000-0000-4000-8000-000000000001";
+    const { db } = createDb([
+      [row()],
+      undefined,
+      [row({ homeHeroType: "activity", homeHeroTargetId: target })],
+    ]);
+    db.query.siteSettings.findFirst.mockResolvedValueOnce(
+      row({ homeHeroType: "removed_type", homeHeroTargetId: null }),
+    );
+    const repository = createSiteSettingsRepository(db as never);
+
+    const settings = await repository.getSiteSettings();
+    const result = await repository.updateSiteSettings({
+      homeHeroType: "activity",
+      homeHeroTargetId: target,
+    });
+
+    expect(settings.homeHeroType).toBe("latest_exhibition");
+    expect(result.settings).toMatchObject({
+      homeHeroType: "activity",
+      homeHeroTargetId: target,
+    });
+    expect(result.changedFields).toEqual(["homeHeroType", "homeHeroTargetId"]);
+  });
 });

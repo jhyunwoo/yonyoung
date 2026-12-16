@@ -15,6 +15,15 @@ import type {
   ApiUser,
   ApiUserResourceHistory,
 } from "@yonyoung/contracts";
+import { z } from "zod";
+import {
+  apiUpdateGraduationSnapInputSchema,
+  type ApiGraduationSnap,
+} from "@yonyoung/contracts/graduation-snap";
+import {
+  apiHomeHeroTypeSchema,
+  validateHomeHeroInput,
+} from "@yonyoung/contracts/site-settings";
 import type { MockRole, MockSessionUser, MockState } from "./contracts";
 import { createMockState, defaultRoleUserId } from "./seed";
 import { handleAttachmentRoutes } from "./attachments-handlers";
@@ -34,6 +43,7 @@ type ApiErrorCode =
   | "FORBIDDEN"
   | "NOT_FOUND"
   | "CONFLICT"
+  | "VERSION_CONFLICT"
   | "INTERNAL_ERROR";
 
 const statesByNamespace = new Map<string, MockState>();
@@ -283,6 +293,29 @@ const requireWritableRole = (response: ServerResponse, role: MockRole): boolean 
 
   return true;
 };
+
+/** 사이트 설정·졸업스냅처럼 회장/부회장만 읽고 쓰는 리소스. 실제 API와 같은 응답 코드를 낸다. */
+const requireLeadershipRole = (response: ServerResponse, role: MockRole): boolean => {
+  if (role === "guest") {
+    sendError(response, 401, "UNAUTHORIZED", "Authentication required.");
+    return false;
+  }
+
+  if (role !== "president" && role !== "vice_president") {
+    sendError(response, 403, "FORBIDDEN", "권한이 없습니다.");
+    return false;
+  }
+
+  return true;
+};
+
+// 실제 API처럼 홈 히어로 종류와 대상은 함께 보내야 하고, 전시·활동일 때만 대상이 있다.
+const homeHeroPatchSchema = z
+  .object({
+    homeHeroType: apiHomeHeroTypeSchema.optional(),
+    homeHeroTargetId: z.string().nullable().optional(),
+  })
+  .superRefine(validateHomeHeroInput);
 
 const withIncompleteProfileFields = (user: ApiUser): ApiUser => ({
   ...user,
@@ -787,6 +820,10 @@ const handleRequest = async (
       }
       if (pathname === "/api/public/site-settings" && method === "GET") {
         sendData(response, state.siteSettings);
+        return;
+      }
+      if (pathname === "/api/public/graduation-snap" && method === "GET") {
+        sendData(response, state.graduationSnap);
         return;
       }
       if (pathname === "/api/public/photographers" && method === "GET") {
@@ -1616,8 +1653,100 @@ const handleRequest = async (
       if (!requireWritableRole(response, role)) {
         return;
       }
+      const heroCheck = homeHeroPatchSchema.safeParse(body ?? {});
+      if (!heroCheck.success) {
+        sendError(
+          response,
+          400,
+          "BAD_REQUEST",
+          heroCheck.error.issues[0]?.message ?? "Invalid home hero input.",
+        );
+        return;
+      }
       Object.assign(state.siteSettings, body ?? {});
       sendData(response, state.siteSettings);
+      return;
+    }
+
+    // Graduation snap
+    if (pathname === "/api/graduation-snap" && method === "GET") {
+      if (!requireLeadershipRole(response, role)) {
+        return;
+      }
+      sendData(response, state.graduationSnap);
+      return;
+    }
+
+    if (pathname === "/api/graduation-snap" && method === "PATCH") {
+      if (!requireLeadershipRole(response, role)) {
+        return;
+      }
+      const parsed = apiUpdateGraduationSnapInputSchema.safeParse(body ?? {});
+      if (!parsed.success) {
+        sendError(
+          response,
+          400,
+          "BAD_REQUEST",
+          parsed.error.issues[0]?.message ?? "Invalid graduation snap input.",
+        );
+        return;
+      }
+      // 실제 API처럼 측정하지 못한 사진 크기와 빈 뱃지는 null로 저장한다.
+      const toImage = (image: {
+        imageUrl: string;
+        width?: number | null;
+        height?: number | null;
+      }) => ({
+        imageUrl: image.imageUrl,
+        width: image.width ?? null,
+        height: image.height ?? null,
+      });
+      const {
+        expectedVersion,
+        posterImage,
+        featureImage,
+        packages,
+        portfolioImages,
+        ...rest
+      } = parsed.data;
+      if (Object.keys(parsed.data).length === 1) {
+        sendError(
+          response,
+          400,
+          "BAD_REQUEST",
+          "수정할 필드를 하나 이상 전달해야 합니다.",
+        );
+        return;
+      }
+      // 실제 API처럼 편집을 시작한 뒤 다른 사람이 저장했으면 거절한다.
+      if (expectedVersion !== state.graduationSnap.version) {
+        sendError(
+          response,
+          409,
+          "VERSION_CONFLICT",
+          "다른 관리자가 먼저 저장했습니다. 새로고침한 뒤 다시 저장해 주세요.",
+        );
+        return;
+      }
+      const next: ApiGraduationSnap = {
+        ...state.graduationSnap,
+        ...rest,
+        version: expectedVersion + 1,
+      };
+      if (posterImage !== undefined) {
+        next.posterImage = posterImage ? toImage(posterImage) : null;
+      }
+      if (featureImage !== undefined) {
+        next.featureImage = featureImage ? toImage(featureImage) : null;
+      }
+      if (packages !== undefined) {
+        next.packages = packages.map((item) => ({ ...item, badge: item.badge || null }));
+      }
+      if (portfolioImages !== undefined) {
+        next.portfolioImages = portfolioImages.map(toImage);
+      }
+      state.graduationSnap = next;
+      sendData(response, next);
       return;
     }
 

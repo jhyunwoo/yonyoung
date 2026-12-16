@@ -82,6 +82,8 @@ import {
   updateLinktreeItemAction,
 } from "@/features/dashboard/actions/linktree";
 import { upsertCurrentRecruitingPlanAction } from "@/features/dashboard/actions/recruiting";
+import { updateGraduationSnapAction } from "@/features/dashboard/actions/graduation-snap";
+import { apiGraduationSnapSchema } from "@yonyoung/contracts/graduation-snap";
 import { updateSiteSettingsAction } from "@/features/dashboard/actions/site-settings";
 
 const lastRequest = (): CapturedWriteRequest => {
@@ -419,6 +421,29 @@ const actionContracts: ActionContract[] = [
     tags: ["admin:site-settings", "public:site-settings"],
     responseSchema: apiSiteSettingsSchema,
   },
+  {
+    name: "홈 히어로 설정",
+    invoke: () =>
+      updateSiteSettingsAction({
+        homeHeroType: "exhibition",
+        homeHeroTargetId: "40000000-0000-4000-8000-000000000001",
+      }),
+    path: "/site-settings",
+    method: "PATCH",
+    accessScope: "leadership",
+    tags: ["admin:site-settings", "public:site-settings"],
+    responseSchema: apiSiteSettingsSchema,
+  },
+  {
+    name: "졸업스냅 내용 수정",
+    invoke: () =>
+      updateGraduationSnapAction({ expectedVersion: 2, title: "2027 졸업스냅 프로젝트" }),
+    path: "/graduation-snap",
+    method: "PATCH",
+    accessScope: "leadership",
+    tags: ["admin:graduation-snap", "public:graduation-snap"],
+    responseSchema: apiGraduationSnapSchema,
+  },
 ];
 
 describe("dashboard domain action contracts", () => {
@@ -480,5 +505,53 @@ describe("dashboard domain action contracts", () => {
     ]);
     const updateRequest = lastRequest();
     expect(updateRequest.bodySchema?.safeParse(updateRequest.body).success).toBe(false);
+  });
+
+  it("졸업스냅·홈 히어로 입력 규칙을 어기면 API를 부르지 않고 계약의 문장을 돌려준다", async () => {
+    const graduationSnap = await updateGraduationSnapAction({
+      expectedVersion: 0,
+      shootStartDate: "2027-02-14",
+      shootEndDate: "2026-12-21",
+    });
+    const homeHero = await updateSiteSettingsAction({
+      homeHeroType: "activity",
+      homeHeroTargetId: null,
+    });
+
+    expect(writeRequestMock).not.toHaveBeenCalled();
+    expect(graduationSnap).toMatchObject({
+      ok: false,
+      status: 400,
+      errorMessage: "촬영 종료일은 시작일보다 빠를 수 없습니다.",
+    });
+    expect(homeHero).toMatchObject({
+      ok: false,
+      status: 400,
+      errorMessage: "홈 히어로로 보여 줄 전시나 활동을 골라야 합니다.",
+    });
+  });
+
+  it("졸업스냅 저장은 expectedVersion을 그대로 보내고, 버전 충돌(409)을 안내 문장으로 바꾼다", async () => {
+    writeRequestMock.mockResolvedValueOnce({
+      ok: false,
+      errorMessage: "server message",
+      status: 409,
+      code: "VERSION_CONFLICT",
+      requestId: "req-1",
+    } as never);
+
+    const result = await updateGraduationSnapAction({
+      expectedVersion: 4,
+      title: "새 제목",
+    });
+
+    expect(lastRequest().body).toEqual({ expectedVersion: 4, title: "새 제목" });
+    expect(result).toEqual({
+      ok: false,
+      errorMessage: "다른 관리자가 먼저 저장했습니다. 새로고침한 뒤 다시 저장해 주세요.",
+      status: 409,
+      code: "VERSION_CONFLICT",
+      requestId: "req-1",
+    });
   });
 });
