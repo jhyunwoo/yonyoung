@@ -78,7 +78,7 @@ function GraduationSnapHero({ snap }: { snap: ApiGraduationSnap }) {
       </figure>
 
       <div className="flex min-w-0 flex-col md:max-w-[36rem]">
-        <p className={eyebrowClass}>Graduation Snap</p>
+        <p className={eyebrowClass}>Yonyoung Graduation Snap</p>
         <h1 className="mt-4 text-[2.25rem] leading-[1.15] font-medium tracking-[-0.01em] text-(--text-primary) md:text-[3.25rem]">
           {snap.title}
         </h1>

@@ -37,6 +37,7 @@ test("안내 페이지가 저장된 내용으로 여섯 구역을 그린다", as
   await page.clock.setFixedTime(new Date("2026-12-20T12:00:00+09:00"));
   await page.goto("/about/graduation-snap");
 
+  await expect(page.getByText("Yonyoung Graduation Snap", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     DEFAULT_GRADUATION_SNAP.title,
   );
