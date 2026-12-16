@@ -96,30 +96,28 @@ function HeroFeaturePhoto({
         />
       </div>
       {/*
-        사진 위 글자는 밝은 사진에서도 읽혀야 해서 아래쪽만 어둡게 깐다. 글자 뒤는 검정 55~75%로
-        고정하고 그 위 8rem 에서만 투명해진다 — 제목이 몇 줄이든 작은 글자(분류 · 기간)가 흐려지는
-        구간에 걸리지 않는다. 흰 사진 위에서도 흰 글자 대비가 4.5:1 이상이다(55% 일 때 약 4.7:1).
+        사진 위 글자는 밝은 사진에서도 읽혀야 해서 아래쪽만 어둡게 깐다. 글자가 놓이는 자리(위
+        여백 8rem 아래)는 검정 55~75%로 고정하고 그 위 8rem 에서만 투명해진다 — 제목이 몇 줄이든
+        작은 글자(분류 · 기간)가 흐려지는 구간에 걸리지 않는다. 흰 사진 위에서도 흰 글자 대비가
+        4.5:1 이상이다(55% 일 때 약 4.7:1). 한 요소의 그라데이션이라 층 사이 이음선이 생기지 않는다.
       */}
-      <div className="absolute inset-x-0 bottom-0">
-        <div aria-hidden className="h-32 bg-gradient-to-t from-black/55 to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 bg-[linear-gradient(to_top,rgb(0_0_0/0.75),rgb(0_0_0/0.55)_calc(100%_-_8rem),transparent)] pt-32">
         <div
-          className="bg-gradient-to-t from-black/75 to-black/55"
+          className="public-container pb-10 text-white md:pb-16"
           data-testid={feature.testIds.meta}
         >
-          <div className="public-container pb-10 text-white md:pb-16">
-            <p className="text-xs font-medium uppercase tracking-[0.08em] text-white">
-              {feature.eyebrow}
+          <p className="text-xs font-medium uppercase tracking-[0.08em] text-white">
+            {feature.eyebrow}
+          </p>
+          <p className={`max-w-4xl text-white ${HERO_TITLE_CLASS}`}>{feature.title}</p>
+          {feature.meta ? (
+            <p className="mt-4 text-sm text-white wrap-anywhere md:text-base">
+              {feature.meta}
             </p>
-            <p className={`max-w-4xl text-white ${HERO_TITLE_CLASS}`}>{feature.title}</p>
-            {feature.meta ? (
-              <p className="mt-4 text-sm text-white wrap-anywhere md:text-base">
-                {feature.meta}
-              </p>
-            ) : null}
-            <span className="mt-6 inline-flex border-b border-white/70 pb-1 text-sm font-medium uppercase tracking-[0.04em] text-white transition-colors group-hover:border-white">
-              자세히 보기
-            </span>
-          </div>
+          ) : null}
+          <span className="mt-6 inline-flex border-b border-white/70 pb-1 text-sm font-medium uppercase tracking-[0.04em] text-white transition-colors group-hover:border-white">
+            자세히 보기
+          </span>
         </div>
       </div>
       <HeroFocusRing />
