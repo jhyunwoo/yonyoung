@@ -93,7 +93,7 @@ export default async function ArchiveRecordsPage() {
               ) : null}
 
               {otherActivities.length > 0 ? (
-                <div className="mt-20 grid gap-x-10 gap-y-14 sm:grid-cols-2 md:mt-28 md:gap-y-16 lg:grid-cols-3">
+                <div className="mt-20 grid grid-cols-1 gap-x-10 gap-y-14 sm:grid-cols-2 md:mt-28 md:gap-y-16 lg:grid-cols-3">
                   {otherActivities.map((activity) => (
                     <PhotoCaptionCard
                       key={activity.id}

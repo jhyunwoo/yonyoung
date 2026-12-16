@@ -359,7 +359,7 @@ var(--font-instrument-sans), "Pretendard Variable", "Pretendard",
 - **제목만 살짝 좁힌다**: −0.01em. 예전 −0.02em은 한글 획이 붙어 보여 줄였다. 한글에 그 이상 음수 자간을 주지 않는다.
 - **대문자 라벨은 벌린다**: 버튼·내비 +0.04em, eyebrow +0.08em.
 - **본문은 건드리지 않는다.**
-- **줄은 어절 단위로 바꾼다**: `body`에 `word-break: keep-all` + `overflow-wrap: break-word`. 공백 없는 긴 링크 이름은 해당 요소에서 `wrap-anywhere`로 따로 푼다.
+- **줄은 어절 단위로 바꾼다**: `body`에 `word-break: keep-all` + `overflow-wrap: break-word`. 공백 없는 긴 링크 이름과 사용자가 입력한 제목(카드 · 행 제목, 링크트리 그룹 이름)은 해당 요소에서 `wrap-anywhere`로 따로 푼다 — `break-word`는 최소 폭 계산에 들어가지 않아 격자 칸과 `items-start` 열이 가장 긴 어절만큼 넓어진다. 어절 사이에서는 그대로 `keep-all`로 끊긴다.
 - 숫자가 세로로 맞아야 하는 곳(계좌번호, 기수 연도, 사진가 기수)은 `tabular-nums`. 고정폭 글꼴(`font-mono`)은 쓰지 않는다.
 
 ### 대문자 사용 규칙
