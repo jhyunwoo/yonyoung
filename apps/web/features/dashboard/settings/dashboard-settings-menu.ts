@@ -29,6 +29,14 @@ const SETTINGS_MENU_ITEMS: DashboardSettingsMenuItem[] = [
     privilegedOnly: true,
   },
   {
+    key: "settings-graduation-snap",
+    label: "졸업스냅 프로젝트",
+    description:
+      "졸업스냅 안내·포트폴리오 페이지의 패키지, 기간, 신청 링크, 사진을 관리할 수 있습니다.",
+    href: "/dashboard/settings/graduation-snap",
+    privilegedOnly: true,
+  },
+  {
     key: "settings-recruiting",
     label: "모집 계획",
     description:

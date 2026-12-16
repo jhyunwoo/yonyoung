@@ -34,6 +34,7 @@ describe("features/dashboard/settings/dashboard-settings-menu", () => {
       "settings-profile",
       "settings-linktree",
       "settings-site",
+      "settings-graduation-snap",
       "settings-recruiting",
       "settings-members",
       "settings-generations",
