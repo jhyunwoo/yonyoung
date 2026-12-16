@@ -145,6 +145,11 @@ export const apiGraduationSnapSchema = z.object({
   portfolioDescription: z.string(),
   portfolioClosingTitle: z.string(),
   portfolioImages: z.array(apiGraduationSnapImageSchema),
+  /**
+   * 저장할 때마다 1씩 오르는 버전. 아직 저장한 적이 없으면(기본 내용) 0이다.
+   * 수정할 때 이 값을 `expectedVersion`으로 보내야 한다.
+   */
+  version: z.number().int().nonnegative(),
 });
 
 export type ApiGraduationSnap = z.infer<typeof apiGraduationSnapSchema>;
@@ -239,29 +244,36 @@ const GRADUATION_SNAP_DATE_RANGES = [
 /**
  * 바꿀 항목만 보낸다(목록 항목은 통째로 바꾼다).
  * 기간의 시작일과 종료일은 함께 보내야 한다 — 한쪽만 바꾸면 저장된 다른 쪽과 비교할 수 없다.
+ *
+ * `expectedVersion`에는 편집을 시작할 때 읽은 `version`을 그대로 보낸다. 그사이 다른 관리자가
+ * 저장했으면 API가 409 `VERSION_CONFLICT`로 거절한다. 옛 폼으로 덮어쓰면 상대가 새로 올린 사진이
+ * 지워질 수 있어서다.
  */
 export const apiUpdateGraduationSnapInputSchema =
-  graduationSnapInputObjectSchema.partial().superRefine((value, context) => {
-    for (const range of GRADUATION_SNAP_DATE_RANGES) {
-      const start = value[range.start];
-      const end = value[range.end];
-      if ((start === undefined) !== (end === undefined)) {
-        context.addIssue({
-          code: "custom",
-          path: [start === undefined ? range.start : range.end],
-          message: `${range.label} 시작일과 종료일은 함께 보내야 합니다.`,
-        });
-        continue;
+  graduationSnapInputObjectSchema
+    .partial()
+    .extend({ expectedVersion: z.number().int().nonnegative() })
+    .superRefine((value, context) => {
+      for (const range of GRADUATION_SNAP_DATE_RANGES) {
+        const start = value[range.start];
+        const end = value[range.end];
+        if ((start === undefined) !== (end === undefined)) {
+          context.addIssue({
+            code: "custom",
+            path: [start === undefined ? range.start : range.end],
+            message: `${range.label} 시작일과 종료일은 함께 보내야 합니다.`,
+          });
+          continue;
+        }
+        if (start !== undefined && end !== undefined && start > end) {
+          context.addIssue({
+            code: "custom",
+            path: [range.end],
+            message: `${range.label} 종료일은 시작일보다 빠를 수 없습니다.`,
+          });
+        }
       }
-      if (start !== undefined && end !== undefined && start > end) {
-        context.addIssue({
-          code: "custom",
-          path: [range.end],
-          message: `${range.label} 종료일은 시작일보다 빠를 수 없습니다.`,
-        });
-      }
-    }
-  });
+    });
 
 export type ApiUpdateGraduationSnapInput = z.infer<
   typeof apiUpdateGraduationSnapInputSchema
@@ -343,4 +355,5 @@ export const DEFAULT_GRADUATION_SNAP: ApiGraduationSnap = {
   portfolioDescription: "연영회 포트레이트 작가들의 인물사진 포트폴리오",
   portfolioClosingTitle: "졸업의 순간을 연영회와 함께 남겨보세요",
   portfolioImages: [],
+  version: 0,
 };

@@ -23,6 +23,7 @@ CREATE TABLE `graduation_snap_content` (
 	`portfolio_description` text NOT NULL,
 	`portfolio_closing_title` text NOT NULL,
 	`portfolio_images` text NOT NULL,
+	`version` integer DEFAULT 1 NOT NULL,
 	`created_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL,
 	`updated_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL
 );

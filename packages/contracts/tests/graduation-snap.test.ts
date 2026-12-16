@@ -12,9 +12,37 @@ describe("graduation snap contracts", () => {
     expect(apiGraduationSnapSchema.parse(DEFAULT_GRADUATION_SNAP)).toEqual(
       DEFAULT_GRADUATION_SNAP,
     );
+    const { version, ...fields } = DEFAULT_GRADUATION_SNAP;
     expect(
-      apiUpdateGraduationSnapInputSchema.safeParse(DEFAULT_GRADUATION_SNAP)
+      apiUpdateGraduationSnapInputSchema.safeParse({
+        ...fields,
+        expectedVersion: version,
+      }).success,
+    ).toBe(true);
+  });
+
+  it("수정 입력은 편집을 시작할 때 읽은 버전(expectedVersion)을 반드시 받는다", () => {
+    expect(
+      apiUpdateGraduationSnapInputSchema.safeParse({ title: "새 제목" })
         .success,
+    ).toBe(false);
+    expect(
+      apiUpdateGraduationSnapInputSchema.safeParse({
+        title: "새 제목",
+        expectedVersion: -1,
+      }).success,
+    ).toBe(false);
+    expect(
+      apiUpdateGraduationSnapInputSchema.safeParse({
+        title: "새 제목",
+        expectedVersion: 1.5,
+      }).success,
+    ).toBe(false);
+    expect(
+      apiUpdateGraduationSnapInputSchema.safeParse({
+        title: "새 제목",
+        expectedVersion: 0,
+      }).success,
     ).toBe(true);
   });
 
@@ -28,13 +56,16 @@ describe("graduation snap contracts", () => {
 
   it("기간은 시작일과 종료일을 함께 보내야 하고 종료일이 시작일보다 빠를 수 없다", () => {
     const onlyStart = apiUpdateGraduationSnapInputSchema.safeParse({
+      expectedVersion: 0,
       applyStartDate: "2026-12-15",
     });
     const reversed = apiUpdateGraduationSnapInputSchema.safeParse({
+      expectedVersion: 0,
       shootStartDate: "2027-02-14",
       shootEndDate: "2026-12-21",
     });
     const sameDay = apiUpdateGraduationSnapInputSchema.safeParse({
+      expectedVersion: 0,
       shootStartDate: "2027-02-14",
       shootEndDate: "2027-02-14",
     });
@@ -48,18 +79,23 @@ describe("graduation snap contracts", () => {
 
   it("부분 수정 입력에 기본값을 끼워 넣지 않는다", () => {
     expect(
-      apiUpdateGraduationSnapInputSchema.parse({ title: " 새 제목 " }),
-    ).toEqual({ title: "새 제목" });
+      apiUpdateGraduationSnapInputSchema.parse({
+        title: " 새 제목 ",
+        expectedVersion: 3,
+      }),
+    ).toEqual({ title: "새 제목", expectedVersion: 3 });
   });
 
   it("신청·문의 링크와 사진 주소는 http(s)만 받는다", () => {
     expect(
       apiUpdateGraduationSnapInputSchema.safeParse({
+        expectedVersion: 0,
         applyUrl: "javascript:alert(1)",
       }).success,
     ).toBe(false);
     expect(
       apiUpdateGraduationSnapInputSchema.safeParse({
+        expectedVersion: 0,
         posterImage: { imageUrl: "ftp://example.com/poster.jpg" },
       }).success,
     ).toBe(false);

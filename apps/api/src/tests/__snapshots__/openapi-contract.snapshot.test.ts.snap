@@ -4643,6 +4643,16 @@ exports[`openapi contract > 경로/메서드/operationId/스키마 구조가 리
           },
           "description": "역할 기반 권한 정책에 의해 요청이 거부되었습니다. 서버는 인증 이후 권한 검사(requirePermission/can)에서 접근 가능 여부를 판단하고 FORBIDDEN을 반환합니다. 클라이언트는 권한 범위 내 기능만 노출해야 합니다.",
         },
+        "409": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiErrorResponse",
+              },
+            },
+          },
+          "description": "리소스 제약 조건 충돌이 발생했습니다(예: generation.sortOrder UNIQUE 충돌). 서버는 데이터 무결성 위반을 감지하면 CONFLICT를 반환하며, 클라이언트는 중복 값을 조정한 뒤 재시도해야 합니다.",
+        },
       },
       "security": [
         {

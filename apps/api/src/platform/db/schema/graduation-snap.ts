@@ -35,6 +35,8 @@ export const graduationSnapContent = sqliteTable("graduation_snap_content", {
   portfolioDescription: text("portfolio_description").notNull(),
   portfolioClosingTitle: text("portfolio_closing_title").notNull(),
   portfolioImages: text("portfolio_images").notNull(),
+  // 낙관적 동시성 제어용. 처음 저장할 때 1, 저장할 때마다 1씩 오른다.
+  version: integer("version").default(1).notNull(),
   createdAt: integer("created_at", { mode: "timestamp_ms" })
     .default(nowTimestamp)
     .notNull(),

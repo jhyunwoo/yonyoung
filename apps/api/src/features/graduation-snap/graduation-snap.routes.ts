@@ -3,7 +3,10 @@ import type { z } from "zod";
 import type HonoAppType from "../../types/honoAppType";
 import { ok } from "../../lib/http/response";
 import type { AppDependencies } from "../../lib/services/dependencies";
-import type { GraduationSnapEntity } from "../../lib/services/types";
+import type {
+  GraduationSnapEntity,
+  GraduationSnapUpdate,
+} from "../../lib/services/types";
 import { scheduleRemovedUploadCleanup } from "../../lib/http/removed-upload-cleanup";
 import { requireAuthenticatedActor } from "../../shared/http/route-guards";
 import { readValidated } from "../../shared/http/validated-input";
@@ -27,6 +30,7 @@ import {
   ApiUpdateGraduationSnapSchema,
 } from "./graduation-snap.contract";
 import { AppError } from "../../shared/errors/AppError";
+import { ERROR_CODES } from "../../shared/errors/errorCodes";
 
 type App = OpenAPIHono<HonoAppType>;
 
@@ -83,8 +87,8 @@ const toStoredImage = (image: GraduationSnapImageInput) => ({
  * 빈 패키지 강조 문구는 null(표시 안 함)로 저장한다.
  */
 const toGraduationSnapUpdate = (
-  body: z.output<typeof ApiUpdateGraduationSnapSchema>,
-): Partial<GraduationSnapEntity> => {
+  body: Omit<z.output<typeof ApiUpdateGraduationSnapSchema>, "expectedVersion">,
+): GraduationSnapUpdate => {
   const {
     posterImage,
     featureImage,
@@ -93,7 +97,7 @@ const toGraduationSnapUpdate = (
     portfolioImages,
     ...rest
   } = body;
-  const update: Partial<GraduationSnapEntity> = { ...rest };
+  const update: GraduationSnapUpdate = { ...rest };
 
   if (posterImage !== undefined) {
     update.posterImage = posterImage ? toStoredImage(posterImage) : null;
@@ -159,6 +163,7 @@ const updateGraduationSnapRoute = createRoute({
     400: errorResponses[400],
     401: errorResponses[401],
     403: errorResponses[403],
+    409: errorResponses[409],
   },
 });
 
@@ -184,18 +189,35 @@ export const registerGraduationSnapRoutes = (
       throw AppError.forbidden();
     }
 
-    const body = readValidated(c, "json", ApiUpdateGraduationSnapSchema);
+    const { expectedVersion, ...fields } = readValidated(
+      c,
+      "json",
+      ApiUpdateGraduationSnapSchema,
+    );
 
-    if (Object.keys(body).length === 0) {
+    if (Object.keys(fields).length === 0) {
       throw AppError.badRequest("수정할 필드를 하나 이상 전달해야 합니다.");
     }
 
-    const update = toGraduationSnapUpdate(body);
+    const update = toGraduationSnapUpdate(fields);
 
     const dataService = dependencies.getDataService(c);
+    const result = await dataService.updateGraduationSnap(
+      update,
+      expectedVersion,
+    );
+    // 편집을 시작한 뒤 다른 관리자가 저장했다. 저장하지 않았으므로 파일 정리·감사 로그도 없다.
+    if (result.status === "conflict") {
+      throw new AppError({
+        httpStatus: 409,
+        code: ERROR_CODES.VERSION_CONFLICT,
+        message:
+          "다른 관리자가 먼저 저장했습니다. 새로고침한 뒤 다시 저장해 주세요.",
+      });
+    }
+
+    const { content, previous, changedFields } = result;
     // 지워진 파일은 저장과 같은 트랜잭션에서 읽은 직전 값과 비교해 찾는다.
-    const { content, previous, changedFields } =
-      await dataService.updateGraduationSnap(update);
     await scheduleRemovedUploadCleanup(
       c,
       dependencies,

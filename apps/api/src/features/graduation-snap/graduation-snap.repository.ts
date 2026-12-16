@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import {
   DEFAULT_GRADUATION_SNAP,
@@ -9,7 +9,11 @@ import {
 } from "@yonyoung/contracts/graduation-snap";
 import type createDB from "../../lib/db";
 import { graduationSnapContent } from "../../platform/db/schema";
-import type { GraduationSnapEntity } from "../../lib/services/types";
+import type {
+  DataService,
+  GraduationSnapEntity,
+  GraduationSnapUpdate,
+} from "../../lib/services/types";
 
 type Database = ReturnType<typeof createDB>;
 type GraduationSnapRow = typeof graduationSnapContent.$inferSelect;
@@ -99,10 +103,11 @@ const toGraduationSnapEntity = (
       z.array(apiGraduationSnapImageSchema),
       [],
     ),
+    version: row.version,
   };
 };
 
-/** 엔티티 필드 이름이 곧 컬럼 이름이다. 목록·이미지는 JSON 문자열로 바꾼다. */
+/** 엔티티 필드 이름이 곧 컬럼 이름이다. 목록·이미지는 JSON 문자열로 바꾼다(version 제외). */
 const toGraduationSnapColumns = (content: GraduationSnapEntity) => ({
   title: content.title,
   intro: content.intro,
@@ -168,20 +173,24 @@ export const createGraduationSnapRepository = (db: Database) => {
     getGraduationSnap,
 
     /**
-     * 전달된 항목만 저장하고, 같은 트랜잭션 안에서 읽은 직전·직후 값과 실제로 바뀐 항목을 돌려준다.
-     * 사이트 설정과 같은 방식이다 — 직전 조회 → upsert → 직후 조회를 D1 batch 하나로 묶어,
-     * 두 관리자가 동시에 저장해도 감사 로그와 지운 파일 정리가 커밋된 전이와 일치한다.
+     * 저장된 version 이 expectedVersion 과 같을 때만 전달된 항목을 저장하고 version 을 1 올린다.
+     *
+     * 직전 조회 → 조건부 쓰기 → 직후 조회를 D1 batch(한 트랜잭션) 하나로 묶는다. 같은 트랜잭션의
+     * 직전 version 이 expectedVersion 과 다르면 쓰기도 적용되지 않았으므로 충돌이다. 옛 폼으로
+     * 저장하면 그사이 다른 관리자가 올린 사진을 "지운 사진"으로 보고 R2에서 지우게 되므로,
+     * 충돌이면 아무것도 바꾸지 않고 알린다.
      */
-    async updateGraduationSnap(input: Partial<GraduationSnapEntity>): Promise<{
-      content: GraduationSnapEntity;
-      previous: GraduationSnapEntity;
-      changedFields: (keyof GraduationSnapEntity)[];
-    }> {
-      // 행이 아직 없을 때 삽입할 기본값을 만들기 위한 조회다(감사 기준으로는 쓰지 않는다).
-      const current = await getGraduationSnap();
-      const nextColumns = toGraduationSnapColumns({ ...current, ...input });
+    async updateGraduationSnap(
+      input: GraduationSnapUpdate,
+      expectedVersion: number,
+    ): ReturnType<DataService["updateGraduationSnap"]> {
+      // 행이 없을 때(expectedVersion 0) 편집자가 본 것은 기본 내용이므로 그 위에 입력을 얹어 넣는다.
+      const nextColumns = toGraduationSnapColumns({
+        ...structuredClone(DEFAULT_GRADUATION_SNAP),
+        ...input,
+      });
       const inputKeys = (
-        Object.keys(input) as (keyof GraduationSnapEntity)[]
+        Object.keys(input) as (keyof GraduationSnapUpdate)[]
       ).filter((key) => input[key] !== undefined);
       const changedColumns: Partial<GraduationSnapColumns> = Object.fromEntries(
         inputKeys.map((key) => [key, nextColumns[key]]),
@@ -194,27 +203,48 @@ export const createGraduationSnapRepository = (db: Database) => {
           .where(eq(graduationSnapContent.id, GRADUATION_SNAP_SINGLETON_ID))
           .limit(1);
 
+      const write =
+        expectedVersion === 0
+          ? db
+              .insert(graduationSnapContent)
+              .values({
+                id: GRADUATION_SNAP_SINGLETON_ID,
+                ...nextColumns,
+                version: 1,
+              })
+              // 이미 누가 저장했으면(행이 있으면) 넣지 않는다.
+              .onConflictDoNothing({ target: graduationSnapContent.id })
+          : db
+              .update(graduationSnapContent)
+              // 전달된 항목만 갱신한다. 읽은 값 전체를 되쓰면 다른 항목까지 옛 값으로 덮어쓴다.
+              .set({
+                ...changedColumns,
+                version: expectedVersion + 1,
+                updatedAt: new Date(),
+              })
+              .where(
+                and(
+                  eq(graduationSnapContent.id, GRADUATION_SNAP_SINGLETON_ID),
+                  eq(graduationSnapContent.version, expectedVersion),
+                ),
+              );
+
       const [beforeRows, , afterRows] = await db.batch([
         selectRow(),
-        db
-          .insert(graduationSnapContent)
-          .values({ id: GRADUATION_SNAP_SINGLETON_ID, ...nextColumns })
-          .onConflictDoUpdate({
-            target: graduationSnapContent.id,
-            // 전달된 항목만 갱신한다. 읽은 값 전체를 되쓰면 동시에 저장한 다른 항목을 옛 값으로 덮어쓴다.
-            set: {
-              ...changedColumns,
-              updatedAt: new Date(),
-            },
-          }),
+        write,
         selectRow(),
       ]);
 
       const previous = toGraduationSnapEntity(beforeRows[0] ?? null);
+      if (previous.version !== expectedVersion) {
+        return { status: "conflict" };
+      }
+
       const content = toGraduationSnapEntity(afterRows[0] ?? null);
       const previousColumns = toGraduationSnapColumns(previous);
       const contentColumns = toGraduationSnapColumns(content);
       return {
+        status: "saved",
         content,
         previous,
         changedFields: inputKeys.filter(

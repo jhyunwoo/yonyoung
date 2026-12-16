@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { DEFAULT_GRADUATION_SNAP } from "@yonyoung/contracts/graduation-snap";
-import type { GraduationSnapEntity } from "../lib/services/types";
+import type {
+  GraduationSnapEntity,
+  GraduationSnapUpdate,
+} from "../lib/services/types";
 import {
   IDs,
   createActor,
@@ -17,15 +20,21 @@ const LEGACY_NOTICE_HTML =
 
 const updated = (
   content: GraduationSnapEntity,
-  changedFields: (keyof GraduationSnapEntity)[] = [],
+  changedFields: (keyof GraduationSnapUpdate)[] = [],
   previous: GraduationSnapEntity = createGraduationSnap(),
-) => ({ content, previous, changedFields });
+) => ({ status: "saved" as const, content, previous, changedFields });
 
-const patch = (app: ReturnType<typeof createTestApp>, body: unknown) =>
+// 편집을 시작할 때 읽은 버전. 따로 적지 않은 요청은 모두 이 버전으로 보낸다.
+const EXPECTED_VERSION = 3;
+
+const patch = (
+  app: ReturnType<typeof createTestApp>,
+  body: Record<string, unknown>,
+) =>
   app.request("/api/graduation-snap", {
     method: "PATCH",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
+    body: JSON.stringify({ expectedVersion: EXPECTED_VERSION, ...body }),
   });
 
 const createPresidentApp = (
@@ -167,7 +176,7 @@ describe("graduation snap routes", () => {
         { imageUrl: "https://cdn.example.com/1.jpg", width: 1448, height: 1920 },
         { imageUrl: "https://cdn.example.com/2.jpg", width: null, height: null },
       ],
-    });
+    }, EXPECTED_VERSION);
   });
 
   it("저장 트랜잭션이 알려 준 실제로 바뀐 항목만 감사 로그로 남긴다", async () => {
@@ -210,7 +219,8 @@ describe("graduation snap routes", () => {
   });
 
   it.each([
-    ["빈 본문", {}],
+    ["버전 말고 바꿀 항목이 없는 본문", {}],
+    ["음수 버전", { title: "새 제목", expectedVersion: -1 }],
     ["모르는 항목", { unknownField: "x" }],
     ["빈 제목", { title: "   " }],
     ["너무 긴 제목", { title: "가".repeat(101) }],
@@ -272,6 +282,46 @@ describe("graduation snap routes", () => {
     expect(response.status).toBe(400);
     await expectErrorCode(response, "BAD_REQUEST");
     expect(updateGraduationSnap).not.toHaveBeenCalled();
+  });
+
+  it("편집을 시작할 때 읽은 버전(expectedVersion)이 없으면 400을 반환한다", async () => {
+    const updateGraduationSnap = fn(async () => updated(createGraduationSnap()));
+    const app = createPresidentApp({ updateGraduationSnap });
+
+    const response = await app.request("/api/graduation-snap", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ title: "새 제목" }),
+    });
+
+    expect(response.status).toBe(400);
+    expect(updateGraduationSnap).not.toHaveBeenCalled();
+  });
+
+  it("그사이 다른 관리자가 저장했으면 409 VERSION_CONFLICT이고 파일 정리·감사 로그가 없다", async () => {
+    const createAuditLog = fn(async () => undefined);
+    const deleteUnreferencedUploads = vi.fn(async () => undefined);
+    const app = createTestApp({
+      actor: createActor("president", IDs.president),
+      dataService: createDataServiceMock({
+        createAuditLog,
+        updateGraduationSnap: async () => ({ status: "conflict" as const }),
+      }),
+      overrides: { deleteUnreferencedUploads },
+    });
+
+    const response = await patch(app, {
+      posterImage: { imageUrl: "https://cdn.example.com/old-poster.jpg" },
+    });
+
+    expect(response.status).toBe(409);
+    await expectErrorCode(response.clone(), "VERSION_CONFLICT");
+    const body = await readJson<{ error: { message: string } }>(response);
+    expect(body.error.message).toBe(
+      "다른 관리자가 먼저 저장했습니다. 새로고침한 뒤 다시 저장해 주세요.",
+    );
+    expect(createAuditLog).not.toHaveBeenCalled();
+    expect(deleteUnreferencedUploads).not.toHaveBeenCalled();
   });
 
   it("졸업스냅 감사 로그는 singleton id로만 조회할 수 있고 회장단만 볼 수 있다", async () => {

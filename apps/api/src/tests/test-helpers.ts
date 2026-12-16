@@ -411,6 +411,7 @@ export const expectErrorCode = async (
     | "FORBIDDEN"
     | "NOT_FOUND"
     | "CONFLICT"
+    | "VERSION_CONFLICT"
     | "INTERNAL_ERROR",
 ) => {
   const body = await readJson<{

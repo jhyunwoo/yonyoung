@@ -183,6 +183,11 @@ export const ApiGraduationSnapSchema = z
     portfolioImages: z
       .array(ApiGraduationSnapImageSchema)
       .openapi({ description: "포트폴리오 사진 (순서대로 표시)" }),
+    version: z.number().int().nonnegative().openapi({
+      description:
+        "저장할 때마다 1씩 오르는 버전. 아직 저장한 적이 없으면 0. 수정할 때 expectedVersion 으로 보낸다",
+      example: 3,
+    }),
   })
   .openapi("ApiGraduationSnap");
 
@@ -391,9 +396,17 @@ const GRADUATION_SNAP_DATE_RANGES = [
 /**
  * 바꿀 항목만 보낸다. 목록(패키지·단계·안내·사진)은 항목 단위가 아니라 통째로 바꾼다.
  * 기간의 시작일과 종료일은 함께 보내야 한다 — 한쪽만 바꾸면 저장된 다른 쪽과 비교할 수 없다.
+ * `expectedVersion` 이 저장된 version 과 다르면 저장하지 않고 409 VERSION_CONFLICT 다.
  */
 export const ApiUpdateGraduationSnapSchema =
   GraduationSnapInputObjectSchema.partial()
+    .extend({
+      expectedVersion: z.number().int().nonnegative().openapi({
+        description:
+          "편집을 시작할 때 읽은 version. 아직 저장한 적이 없으면 0. 그사이 다른 사람이 저장했으면 409",
+        example: 3,
+      }),
+    })
     .strict()
     .superRefine((value, context) => {
       for (const range of GRADUATION_SNAP_DATE_RANGES) {

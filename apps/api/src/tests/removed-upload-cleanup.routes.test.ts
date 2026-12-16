@@ -247,6 +247,7 @@ describe("삭제·교체된 업로드 파일의 즉시 정리", () => {
     });
     const { app, cleanedKeys } = createCleanupApp("president", IDs.president, {
       updateGraduationSnap: async () => ({
+        status: "saved" as const,
         content: after,
         previous: before,
         changedFields: ["posterImage", "portfolioImages"],
@@ -257,6 +258,7 @@ describe("삭제·교체된 업로드 파일의 즉시 정리", () => {
       method: "PATCH",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
+        expectedVersion: before.version,
         posterImage: after.posterImage,
         portfolioImages: after.portfolioImages,
       }),
@@ -281,6 +283,7 @@ describe("삭제·교체된 업로드 파일의 즉시 정리", () => {
       IDs.president,
       {
         updateGraduationSnap: async () => ({
+          status: "saved" as const,
           content: { ...content, title: "새 제목" },
           previous: content,
           changedFields: ["title"],
@@ -291,10 +294,34 @@ describe("삭제·교체된 업로드 파일의 즉시 정리", () => {
     const response = await app.request("/api/graduation-snap", {
       method: "PATCH",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ title: "새 제목" }),
+      body: JSON.stringify({ expectedVersion: content.version, title: "새 제목" }),
     });
 
     expect(response.status).toBe(200);
+    expect(deleteUnreferencedUploads).not.toHaveBeenCalled();
+  });
+
+  it("옛 폼으로 저장하려다 버전 충돌이면 아무 파일도 정리하지 않는다", async () => {
+    const { app, deleteUnreferencedUploads } = createCleanupApp(
+      "president",
+      IDs.president,
+      {
+        updateGraduationSnap: async () => ({ status: "conflict" as const }),
+      },
+    );
+
+    const response = await app.request("/api/graduation-snap", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        expectedVersion: 1,
+        posterImage: {
+          imageUrl: signedUrl("graduation-snap/user-1/image/aaaa-poster.png"),
+        },
+      }),
+    });
+
+    expect(response.status).toBe(409);
     expect(deleteUnreferencedUploads).not.toHaveBeenCalled();
   });
 });

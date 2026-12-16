@@ -13,7 +13,14 @@ import {
   type ApiUpdateGraduationSnapInput,
 } from "@yonyoung/contracts/graduation-snap";
 
-/** 졸업스냅 페이지 내용 수정. 바꾼 항목만 보내도 되고, 목록은 통째로 바뀐다. */
+const VERSION_CONFLICT_MESSAGE =
+  "다른 관리자가 먼저 저장했습니다. 새로고침한 뒤 다시 저장해 주세요.";
+
+/**
+ * 졸업스냅 페이지 내용 수정. 바꾼 항목만 보내도 되고, 목록은 통째로 바뀐다.
+ * `expectedVersion`에는 편집을 시작할 때 읽은 `version`을 보낸다. 그사이 다른 관리자가
+ * 저장했으면 저장하지 않고 409로 실패한다.
+ */
 export const updateGraduationSnapAction = async (
   input: ApiUpdateGraduationSnapInput,
 ): Promise<AdminWriteActionResult<ApiGraduationSnap>> => {
@@ -33,7 +40,7 @@ export const updateGraduationSnapAction = async (
     };
   }
 
-  return writeRequest({
+  const result = await writeRequest({
     path: "/graduation-snap",
     method: "PATCH",
     body: parsedPayload.data,
@@ -41,4 +48,8 @@ export const updateGraduationSnapAction = async (
     accessScope: "leadership",
     tags: [CACHE_TAGS.admin.graduationSnap, CACHE_TAGS.public.graduationSnap],
   });
+  if (!result.ok && result.status === 409 && result.code === "VERSION_CONFLICT") {
+    return { ...result, errorMessage: VERSION_CONFLICT_MESSAGE };
+  }
+  return result;
 };

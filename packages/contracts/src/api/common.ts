@@ -8,6 +8,8 @@ export const API_ERROR_CODES = [
   "FORBIDDEN",
   "NOT_FOUND",
   "CONFLICT",
+  // 편집을 시작한 뒤 다른 사람이 먼저 저장했다(낙관적 동시성 제어). 새로 읽고 다시 저장해야 한다.
+  "VERSION_CONFLICT",
   "INTERNAL_ERROR",
 ] as const;
 

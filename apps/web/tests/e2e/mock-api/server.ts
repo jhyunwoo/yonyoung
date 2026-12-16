@@ -38,6 +38,7 @@ type ApiErrorCode =
   | "FORBIDDEN"
   | "NOT_FOUND"
   | "CONFLICT"
+  | "VERSION_CONFLICT"
   | "INTERNAL_ERROR";
 
 const statesByNamespace = new Map<string, MockState>();
@@ -1659,9 +1660,29 @@ const handleRequest = async (
         width: image.width ?? null,
         height: image.height ?? null,
       });
-      const { posterImage, featureImage, packages, portfolioImages, ...rest } =
-        parsed.data;
-      const next: ApiGraduationSnap = { ...state.graduationSnap, ...rest };
+      const {
+        expectedVersion,
+        posterImage,
+        featureImage,
+        packages,
+        portfolioImages,
+        ...rest
+      } = parsed.data;
+      // 실제 API처럼 편집을 시작한 뒤 다른 사람이 저장했으면 거절한다.
+      if (expectedVersion !== state.graduationSnap.version) {
+        sendError(
+          response,
+          409,
+          "VERSION_CONFLICT",
+          "다른 관리자가 먼저 저장했습니다. 새로고침한 뒤 다시 저장해 주세요.",
+        );
+        return;
+      }
+      const next: ApiGraduationSnap = {
+        ...state.graduationSnap,
+        ...rest,
+        version: expectedVersion + 1,
+      };
       if (posterImage !== undefined) {
         next.posterImage = posterImage ? toImage(posterImage) : null;
       }
