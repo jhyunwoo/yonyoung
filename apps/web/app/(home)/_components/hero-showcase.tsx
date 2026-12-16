@@ -42,6 +42,23 @@ const HERO_POSTER_HEIGHT_CLASS =
 const HERO_POSTER_SIZES = "(min-width: 768px) 512px, 360px";
 /** 원본 크기를 모르는 포스터(전시)의 프레임 비율 — DESIGN.md 의 전시 포스터 비율 */
 const DEFAULT_POSTER_ASPECT = 2 / 3;
+/** 히어로 제목 — 페이지의 h1(연영회)보다 먼저 나오므로 제목 요소가 아니라 문단으로 둔다 */
+const HERO_TITLE_CLASS =
+  "mt-3 text-[2.25rem] leading-[1.1] font-medium tracking-[-0.01em] wrap-anywhere md:text-[3.75rem]";
+
+/*
+  히어로 링크의 키보드 포커스 표시. 검정(안쪽 6px, 70%) 위에 흰 선(2~4px)을 겹친 두 색 띠라
+  밝은 사진 · 어두운 사진 · 포스터 띠(라이트/다크) 어디서든 보인다. 링크를 덮는 사진이 링크의
+  box-shadow 를 가리므로 링크 맨 위에 얹는 빈 요소에 그린다.
+*/
+function HeroFocusRing() {
+  return (
+    <span
+      aria-hidden
+      className="pointer-events-none absolute inset-0 group-focus-visible:ring-[6px] group-focus-visible:ring-black/70 group-focus-visible:ring-inset group-focus-visible:outline-2 group-focus-visible:-outline-offset-4 group-focus-visible:outline-white"
+    />
+  );
+}
 
 /** 가로 사진 — 헤더 아래 화면 전체를 덮는다. 패럴랙스로 사진만 천천히 내려간다. */
 function HeroFeaturePhoto({
@@ -54,7 +71,7 @@ function HeroFeaturePhoto({
   return (
     <Link
       href={feature.href}
-      className={`group relative block overflow-hidden bg-(--surface-muted) focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white ${HERO_PHOTO_HEIGHT_CLASS}`}
+      className={`group relative block overflow-hidden bg-(--surface-muted) focus-visible:outline-none ${HERO_PHOTO_HEIGHT_CLASS}`}
       data-testid={feature.testIds.link}
       data-hero-layout="cover"
       aria-label={`${feature.title} 상세 보기`}
@@ -78,26 +95,34 @@ function HeroFeaturePhoto({
           data-testid={feature.testIds.image}
         />
       </div>
-      {/* 사진 위 글자는 밝은 사진에서도 읽혀야 해서 아래쪽에만 어둡게 깐다. */}
-      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 via-black/25 to-transparent pt-32">
+      {/*
+        사진 위 글자는 밝은 사진에서도 읽혀야 해서 아래쪽만 어둡게 깐다. 글자 뒤는 검정 55~75%로
+        고정하고 그 위 8rem 에서만 투명해진다 — 제목이 몇 줄이든 작은 글자(분류 · 기간)가 흐려지는
+        구간에 걸리지 않는다. 흰 사진 위에서도 흰 글자 대비가 4.5:1 이상이다(55% 일 때 약 4.7:1).
+      */}
+      <div className="absolute inset-x-0 bottom-0">
+        <div aria-hidden className="h-32 bg-gradient-to-t from-black/55 to-transparent" />
         <div
-          className="public-container pb-10 text-white md:pb-16"
+          className="bg-gradient-to-t from-black/75 to-black/55"
           data-testid={feature.testIds.meta}
         >
-          <p className="text-xs font-medium uppercase tracking-[0.08em] text-white/80">
-            {feature.eyebrow}
-          </p>
-          <h2 className="mt-3 max-w-4xl text-[2.25rem] leading-[1.1] font-medium tracking-[-0.01em] text-white md:text-[3.75rem]">
-            {feature.title}
-          </h2>
-          {feature.meta ? (
-            <p className="mt-4 text-sm text-white/85 md:text-base">{feature.meta}</p>
-          ) : null}
-          <span className="mt-6 inline-flex border-b border-white/70 pb-1 text-sm font-medium uppercase tracking-[0.04em] text-white transition-colors group-hover:border-white">
-            자세히 보기
-          </span>
+          <div className="public-container pb-10 text-white md:pb-16">
+            <p className="text-xs font-medium uppercase tracking-[0.08em] text-white">
+              {feature.eyebrow}
+            </p>
+            <p className={`max-w-4xl text-white ${HERO_TITLE_CLASS}`}>{feature.title}</p>
+            {feature.meta ? (
+              <p className="mt-4 text-sm text-white wrap-anywhere md:text-base">
+                {feature.meta}
+              </p>
+            ) : null}
+            <span className="mt-6 inline-flex border-b border-white/70 pb-1 text-sm font-medium uppercase tracking-[0.04em] text-white transition-colors group-hover:border-white">
+              자세히 보기
+            </span>
+          </div>
         </div>
       </div>
+      <HeroFocusRing />
     </Link>
   );
 }
@@ -113,7 +138,7 @@ function HeroFeaturePoster({ feature }: { feature: HeroFeature }) {
   return (
     <Link
       href={feature.href}
-      className="group block bg-(--bg-secondary) focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-(--text-primary)"
+      className="group relative block bg-(--bg-secondary) focus-visible:outline-none"
       data-testid={feature.testIds.link}
       data-hero-layout="poster"
       aria-label={`${feature.title} 상세 보기`}
@@ -146,11 +171,9 @@ function HeroFeaturePoster({ feature }: { feature: HeroFeature }) {
         </div>
         <div className="w-full min-w-0 md:max-w-2xl" data-testid={feature.testIds.meta}>
           <p className={eyebrowClass}>{feature.eyebrow}</p>
-          <h2 className="mt-3 text-[2.25rem] leading-[1.1] font-medium tracking-[-0.01em] text-(--text-primary) md:text-[3.75rem]">
-            {feature.title}
-          </h2>
+          <p className={`text-(--text-primary) ${HERO_TITLE_CLASS}`}>{feature.title}</p>
           {feature.meta ? (
-            <p className="mt-4 text-sm tabular-nums text-(--text-muted) md:text-base">
+            <p className="mt-4 text-sm tabular-nums text-(--text-muted) wrap-anywhere md:text-base">
               {feature.meta}
             </p>
           ) : null}
@@ -159,6 +182,7 @@ function HeroFeaturePoster({ feature }: { feature: HeroFeature }) {
           </span>
         </div>
       </div>
+      <HeroFocusRing />
     </Link>
   );
 }
@@ -180,9 +204,7 @@ function HeroFeaturePlaceholder() {
         data-testid="home-hero-exhibition-meta"
       >
         <p className={eyebrowClass}>Exhibition</p>
-        <h2 className="mt-3 text-[2.25rem] leading-[1.1] font-medium tracking-[-0.01em] text-(--text-primary) md:text-[3.75rem]">
-          준비 중
-        </h2>
+        <p className={`text-(--text-primary) ${HERO_TITLE_CLASS}`}>준비 중</p>
       </div>
     </div>
   );
@@ -255,7 +277,7 @@ export default function HeroShowcase({ hero, recentActivities }: HeroShowcasePro
               className="group inline-flex min-h-11 items-baseline gap-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--text-primary)"
             >
               <span className={eyebrowClass}>Recent Activity</span>
-              <span className="text-base font-medium text-(--text-primary) underline decoration-1 underline-offset-[6px] group-hover:text-(--text-muted)">
+              <span className="min-w-0 text-base font-medium text-(--text-primary) wrap-anywhere underline decoration-1 underline-offset-[6px] group-hover:text-(--text-muted)">
                 {firstActivity.title}
               </span>
             </Link>

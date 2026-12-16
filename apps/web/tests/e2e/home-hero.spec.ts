@@ -54,6 +54,8 @@ test("기본 설정이면 가장 최근 전시의 포스터를 자르지 않고 
   await expect(image).toHaveAttribute("fetchpriority", "high");
   // 세로 포스터는 덮지 않고(cover) 전체를 담는다(contain).
   await expect(image).toHaveCSS("object-fit", "contain");
+  // 히어로 제목은 페이지 h1(연영회)보다 앞에 나오므로 제목 요소가 아니다.
+  await expect(page.getByRole("heading").first()).toHaveJSProperty("tagName", "H1");
 });
 
 test("대시보드에서 고른 전시가 홈 히어로가 된다", async ({ page, context }) => {
