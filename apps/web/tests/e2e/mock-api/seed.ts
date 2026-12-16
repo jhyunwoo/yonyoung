@@ -259,6 +259,21 @@ const activities = [
     updatedBy: actor("user-manager", "박부장", "manager", "박", "부장"),
     detailImages: [],
   },
+  // 띄어쓰기 없는 긴 한글 제목 — keep-all 때문에 한 어절이 되어 모바일 가로 깨짐 회귀를 잡는다.
+  // 맨 뒤라 홈 · 활동 기록의 캡션 격자에 들어간다.
+  {
+    id: "act-long-title",
+    title: "띄어쓰기없이아주길게입력한활동제목줄바꿈회귀확인용",
+    description: "<p>긴 제목 줄바꿈 확인용 활동입니다.</p>",
+    startDate: new Date("2024-11-02").getTime(),
+    endDate: new Date("2024-11-02").getTime(),
+    coverImageUrl: "https://images.mock.local/activities/act-long-title-cover.jpg",
+    generationId: "gen-58",
+    createdAt: now - 1000 * 60 * 60 * 120,
+    updatedAt: now - 1000 * 60 * 60 * 96,
+    updatedBy: actor("user-manager", "박부장", "manager", "박", "부장"),
+    detailImages: [],
+  },
 ];
 
 const exhibitions = [
@@ -308,6 +323,23 @@ const exhibitions = [
     updatedBy: actor("user-vice", "이부회장", "vice_president", "이", "부회장"),
     detailImages: [],
   },
+  // 띄어쓰기 없는 긴 한글 제목 — 전시 목록의 사진 · 글 행 제목 가로 깨짐 회귀용.
+  // exh-1 보다 먼저 끝나 홈 히어로의 노출 전시는 그대로 exh-1 이다.
+  {
+    id: "exh-long-title",
+    title: "띄어쓰기없이아주길게입력한전시제목줄바꿈회귀확인용",
+    startDate: new Date("2024-11-20").getTime(),
+    endDate: new Date("2024-11-24").getTime(),
+    generationId: "gen-58",
+    place: "연세대학교 학생회관",
+    placeAddress: "서울특별시 서대문구 연세로 50",
+    coverImageUrl: "https://images.mock.local/exhibitions/exh-long-title-cover.jpg",
+    description: "<p>긴 제목 줄바꿈 확인용 전시입니다.</p>",
+    createdAt: now - 1000 * 60 * 60 * 200,
+    updatedAt: now - 1000 * 60 * 60 * 150,
+    updatedBy: actor("user-vice", "이부회장", "vice_president", "이", "부회장"),
+    detailImages: [],
+  },
 ];
 
 const linktrees = [
@@ -338,6 +370,15 @@ const linktrees = [
         updatedBy: actor("user-manager", "박부장", "manager", "박", "부장"),
       },
     ],
+  },
+  // 공백 없는 긴 라틴 그룹 이름 — 링크트리 그룹 제목 가로 깨짐 회귀용. 항목이 없어 홈 바로가기에는 나오지 않는다.
+  {
+    id: "linktree-long-name",
+    name: "YonyoungPhotographyClubOfficialCommunityChannelsWithoutAnySpaces",
+    createdAt: now - 1000 * 60 * 60 * 90,
+    updatedAt: now - 1000 * 60 * 60 * 18,
+    updatedBy: actor("user-manager", "박부장", "manager", "박", "부장"),
+    items: [],
   },
 ];
 

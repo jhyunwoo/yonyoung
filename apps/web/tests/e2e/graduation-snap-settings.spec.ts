@@ -216,9 +216,11 @@ test("홈 첫 화면을 졸업스냅, 특정 전시로 바꾸고 다시 최근 �
   // 특정 전시를 고르면 공개 전시 목록이 최근 것부터 제목과 날짜로 나온다. 대상은 UUID 여야 해서
   // 모의 API 의 exh-1 대신 히어로용 전시(UUID)를 고른다.
   await page.getByTestId("home-hero-type-exhibition").check();
-  const options = page.getByTestId("home-hero-target").locator("option");
-  await expect(options.nth(1)).toHaveText("정기 사진전 · 2025.08.10");
-  await expect(options.nth(2)).toHaveText("가을 소전시 · 2024.11.05");
+  const target = page.getByTestId("home-hero-target");
+  await expect(target.locator("option").nth(1)).toHaveText("정기 사진전 · 2025.08.10");
+  await expect(target.locator(`option[value="${HERO_EXHIBITION_ID}"]`)).toHaveText(
+    "가을 소전시 · 2024.11.05",
+  );
   await page.getByTestId("home-hero-target").selectOption(HERO_EXHIBITION_ID);
   await page.getByTestId("home-hero-save").click();
   await expect(hero.getByText("홈 첫 화면 설정을 저장했습니다.")).toBeVisible();

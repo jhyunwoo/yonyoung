@@ -210,7 +210,7 @@ export default async function HomePage() {
                 ))}
               </div>
               {gridActivities.length > 0 ? (
-                <div className="mt-20 grid gap-x-10 gap-y-14 sm:grid-cols-2 md:mt-28 md:gap-y-16">
+                <div className="mt-20 grid grid-cols-1 gap-x-10 gap-y-14 sm:grid-cols-2 md:mt-28 md:gap-y-16">
                   {gridActivities.map((activity, index) => (
                     <Reveal key={activity.id} delay={index * 0.04}>
                       <PhotoCaptionCard

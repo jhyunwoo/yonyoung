@@ -126,7 +126,7 @@ export function ImageWithTextRow({
         {subtitle ? (
           <p className="mb-3 text-sm font-medium text-(--text-muted)">{subtitle}</p>
         ) : null}
-        <Title className="text-[1.75rem] leading-[1.2] font-medium tracking-[-0.01em] text-(--text-primary) md:text-[2.25rem]">
+        <Title className="text-[1.75rem] leading-[1.2] font-medium tracking-[-0.01em] text-(--text-primary) wrap-anywhere md:text-[2.25rem]">
           {title}
         </Title>
         {meta ? (
@@ -183,7 +183,7 @@ export function PhotoCaptionCard({
           {meta}
         </div>
       ) : null}
-      <h3 className="mt-2 text-[1.25rem] leading-[1.3] font-medium tracking-[-0.01em] text-(--text-primary) underline-offset-4 group-hover:underline md:text-[1.375rem]">
+      <h3 className="mt-2 text-[1.25rem] leading-[1.3] font-medium tracking-[-0.01em] text-(--text-primary) wrap-anywhere underline-offset-4 group-hover:underline md:text-[1.375rem]">
         {title}
       </h3>
       {summary ? (

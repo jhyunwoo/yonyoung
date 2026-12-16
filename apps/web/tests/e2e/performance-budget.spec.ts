@@ -101,8 +101,13 @@ test("아카이브 목록의 프리페치가 카드 수만큼 늘어나지 않�
   await page.mouse.wheel(0, 4000);
   await expect(page.getByTestId("archive-records-grid")).toBeVisible();
 
-  const cardCount = await page.getByTestId("archive-records-grid").locator("> a").count();
-  expect(cardCount).toBeGreaterThan(0);
+  // 첫 카드는 사진 행, 나머지는 안쪽 격자에 있어 직계 자식만 세면 1장으로 보인다.
+  const cardCount = await page
+    .getByTestId("archive-records-grid")
+    .locator("[data-testid^='archive-record-card-']")
+    .count();
+  // 카드가 여러 장이어야 "프리페치가 카드 수를 따라가지 않는다"를 볼 수 있다.
+  expect(cardCount).toBeGreaterThan(1);
 
   /*
     상한이 **절대값**인 것이 요점이다. Partial Prefetching 이 켜져 있으면 카드들은
