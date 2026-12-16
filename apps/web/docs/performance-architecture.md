@@ -17,10 +17,11 @@ Next.js 16.3 / React 19.2 기준. 이 문서는 "무엇이 왜 그렇게 되어 
 
 ## 2. Instant Navigation
 
-공개 라우트 10개가 `export const instant = true` 를 선언한다.
+공개 라우트 12개가 `export const instant = true` 를 선언한다.
 
 ```
 /  /about  /about/photographers  /about/recruiting
+/about/graduation-snap  /about/graduation-snap/portfolio
 /archive/records  /archive/records/[id]
 /archive/exhibitions  /archive/exhibitions/[id]
 /linktree  /donate
