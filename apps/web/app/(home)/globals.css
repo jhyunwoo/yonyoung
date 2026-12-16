@@ -17,6 +17,31 @@
 */
 @custom-variant parent-hovered (&:is(:where(.group):hover *));
 
+/*
+  공개 페이지 폭. 매그넘 갤러리 테마의 page-width(최대 1396px, 좌우 25px → 50px)를
+  Tailwind 브레이크포인트로 옮겼다. 사진이 주인공이라 예전 1200px 보다 넓다.
+
+  콘텐츠 폭(= next/image sizes 계산의 기준):
+    < 768px      : 100vw - 40px
+    768 ~ 1279px : 100vw - 80px
+    1280 ~ 1439px: 100vw - 128px
+    ≥ 1440px     : 1312px
+*/
+@utility public-container {
+  width: 100%;
+  max-width: 90rem;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+
+  @media (width >= 48rem) {
+    padding-inline: 2.5rem;
+  }
+
+  @media (width >= 80rem) {
+    padding-inline: 4rem;
+  }
+}
+
 :root {
   --public-header-height-mobile: 72px;
   --public-header-height-desktop: 80px;
@@ -79,6 +104,12 @@ body {
   background-color: var(--bg-primary);
   color: var(--text-primary);
   line-height: 1.6;
+  /*
+   * 한글은 기본값이면 어절 중간에서도 줄이 바뀐다. 편집 디자인처럼 크게 쓰는 제목에서
+   * 특히 눈에 띄어 어절 단위로만 끊는다. 공백 없는 긴 URL 은 break-word 가 받는다.
+   */
+  word-break: keep-all;
+  overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }

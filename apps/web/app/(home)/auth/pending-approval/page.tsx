@@ -9,6 +9,11 @@ import {
 import { createPageMetadata } from "@/features/seo/metadata/seo";
 import { PAGE_SEO } from "@/features/seo/metadata/page-seo";
 import { toEditableUserProfile } from "@/features/dashboard/members/user-profile";
+import {
+  buttonOutlineClass,
+  buttonPrimaryClass,
+  eyebrowClass,
+} from "@/app/(home)/_components/public-ui";
 
 export const metadata: Metadata = {
   ...createPageMetadata(PAGE_SEO.pendingApproval),
@@ -51,22 +56,20 @@ export default async function PendingApprovalPage() {
 
   return (
     <section
-      className="flex min-h-[calc(100dvh-var(--public-header-height-mobile))] flex-col justify-center px-4 md:min-h-[calc(100dvh-var(--public-header-height-desktop))] md:px-8"
+      className="public-container flex min-h-[calc(100dvh-var(--public-header-height-mobile))] flex-col justify-center py-16 md:min-h-[calc(100dvh-var(--public-header-height-desktop))]"
       data-testid="auth-pending-approval-page"
     >
-      <div className="mx-auto w-full max-w-[1200px] border border-(--surface-border) p-7 md:p-10">
-        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-(--text-muted)">
-          Approval Pending
-        </p>
-        <h1 className="mt-3 text-[2.2rem] leading-tight font-semibold text-(--text-primary) md:text-[2.8rem]">
+      <div className="max-w-3xl">
+        <p className={eyebrowClass}>Approval Pending</p>
+        <h1 className="mt-4 text-[2.25rem] leading-[1.15] font-medium tracking-[-0.01em] text-(--text-primary) md:text-[3.25rem]">
           기본 정보 입력이 완료되었습니다.
         </h1>
-        <p className="mt-4 text-sm leading-relaxed text-(--text-muted) md:text-base">
+        <p className="mt-5 text-base leading-[1.75] text-(--text-muted)">
           기본 정보 입력이 완료되었습니다. 관리자가 계정 권한을 변경하면 Dashboard에
           접근할 수 있습니다.
         </p>
 
-        <div className="mt-8 border border-(--surface-border) bg-(--surface-muted) p-4 text-sm text-(--text-muted)">
+        <div className="mt-8 bg-(--surface-muted) px-5 py-4 text-sm text-(--text-muted)">
           {/* 긴 이메일이 좁은 화면을 밀어내지 않도록 임의 위치에서 줄바꿈한다. */}
           계정:{" "}
           <span className="font-medium text-(--text-primary) wrap-anywhere">
@@ -74,17 +77,11 @@ export default async function PendingApprovalPage() {
           </span>
         </div>
 
-        <div className="mt-8 flex flex-wrap gap-3">
-          <Link
-            href="/"
-            className="pressable inline-flex border border-(--surface-strong-border) px-4 py-2 text-sm font-semibold text-(--text-primary) transition hover:bg-(--surface-muted)"
-          >
+        <div className="mt-10 flex flex-wrap gap-3">
+          <Link href="/" className={buttonOutlineClass}>
             홈으로 이동
           </Link>
-          <Link
-            href="/auth/pending-approval"
-            className="pressable inline-flex border border-(--surface-strong-border) bg-(--accent) px-4 py-2 text-sm font-semibold text-(--accent-foreground) transition hover:opacity-90"
-          >
+          <Link href="/auth/pending-approval" className={buttonPrimaryClass}>
             상태 새로고침
           </Link>
         </div>
