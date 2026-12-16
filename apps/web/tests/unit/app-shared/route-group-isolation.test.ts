@@ -22,6 +22,13 @@ const DASHBOARD_ONLY_MARKERS: readonly RegExp[] = [
   /fonts\/pretendard/,
 ];
 
+/**
+ * 위 표식 검사에서 빼는 파일과 그 이유.
+ * 공개 사이트는 한글을 Pretendard 로 그린다. 선언은 대시보드 CSS 를 끌어오지 않고
+ * `pnpm fonts:sync` 가 그룹마다 한 벌씩 생성한 자기 파일로 받는다.
+ */
+const MARKER_EXEMPT_FILES = new Set([path.join(HOME_DIR, "pretendard-font.css")]);
+
 const listSourceFiles = (root: string): string[] => {
   const files: string[] = [];
   const walk = (targetPath: string): void => {
@@ -40,12 +47,14 @@ const listSourceFiles = (root: string): string[] => {
 
 describe("route group style isolation", () => {
   it("(home) 은 대시보드 전용 토큰이나 폰트를 쓰지 않는다", () => {
-    const violations = listSourceFiles(HOME_DIR).flatMap((file) => {
-      const source = fs.readFileSync(file, "utf8");
-      return DASHBOARD_ONLY_MARKERS.filter((marker) => marker.test(source)).map(
-        (marker) => `${file}: ${marker.source}`,
-      );
-    });
+    const violations = listSourceFiles(HOME_DIR)
+      .filter((file) => !MARKER_EXEMPT_FILES.has(file))
+      .flatMap((file) => {
+        const source = fs.readFileSync(file, "utf8");
+        return DASHBOARD_ONLY_MARKERS.filter((marker) => marker.test(source)).map(
+          (marker) => `${file}: ${marker.source}`,
+        );
+      });
 
     expect(violations).toEqual([]);
   });

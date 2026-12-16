@@ -1,4 +1,8 @@
 @import "tailwindcss";
+/* Pretendard 동적 서브셋의 @font-face 선언(92개 유니코드 범위) — 한글 담당.
+ * 생성 파일이며 `pnpm fonts:sync` 로 갱신한다(woff2 는 대시보드와 같은 public 사본을 쓴다).
+ * 라틴은 layout.tsx 의 Instrument Sans(next/font/local)가 맡는다. */
+@import "./pretendard-font.css";
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*

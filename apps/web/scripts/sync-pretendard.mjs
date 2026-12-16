@@ -28,8 +28,16 @@ const SOURCE_WOFF2_DIR = path.join(SOURCE_DIR, "woff2-dynamic-subset");
 // woff2 는 정적 자산이므로 public/ 에, @font-face 선언은 소스 CSS 로 들어간다.
 // globals.css 가 이 파일을 @import 하면 번들 CSS 에 인라인되어, 폰트 선언을
 // 받아오기 위한 렌더 블로킹 요청이 한 번 줄어든다.
+//
+// 두 라우트 그룹은 root layout 과 globals.css 를 따로 가지므로(서로 import 하지 않는다 —
+// tests/unit/app-shared/route-group-isolation.test.ts) 같은 선언을 그룹마다 한 벌씩 쓴다.
+// 공개 사이트는 라틴을 Instrument Sans 로 그리고 한글만 Pretendard 로 떨어뜨리므로,
+// unicode-range 서브셋 덕분에 라틴 청크는 받지 않는다.
 const TARGET_WOFF2_DIR = path.join(PROJECT_ROOT, "public", "fonts", "pretendard");
-const TARGET_CSS = path.join(PROJECT_ROOT, "app", "(dashboard)", "pretendard-font.css");
+const TARGET_CSS_FILES = [
+  path.join(PROJECT_ROOT, "app", "(dashboard)", "pretendard-font.css"),
+  path.join(PROJECT_ROOT, "app", "(home)", "pretendard-font.css"),
+];
 
 const PUBLIC_WOFF2_URL = "/fonts/pretendard/";
 
@@ -71,12 +79,16 @@ const main = async () => {
   }
 
   if (isCheckMode) {
-    const currentCss = await readFile(TARGET_CSS, "utf8").catch(() => null);
+    const currentCssFiles = await Promise.all(
+      TARGET_CSS_FILES.map((file) => readFile(file, "utf8").catch(() => null)),
+    );
     const currentFiles = (await readDirSafe(TARGET_WOFF2_DIR)).filter((name) =>
       name.endsWith(".woff2"),
     );
 
-    const drifted = currentCss !== nextCss || currentFiles.length !== sourceFiles.length;
+    const drifted =
+      currentCssFiles.some((css) => css !== nextCss) ||
+      currentFiles.length !== sourceFiles.length;
 
     if (drifted) {
       console.error(
@@ -99,10 +111,10 @@ const main = async () => {
     await writeFile(path.join(TARGET_WOFF2_DIR, name), buffer);
   }
 
-  await writeFile(TARGET_CSS, nextCss, "utf8");
+  await Promise.all(TARGET_CSS_FILES.map((file) => writeFile(file, nextCss, "utf8")));
 
   console.log(
-    `[sync-pretendard] 서브셋 ${sourceFiles.length}개(${(totalBytes / 1024 / 1024).toFixed(1)}MB) → public/fonts/pretendard, @font-face CSS(${hashBuffer(Buffer.from(nextCss)).slice(0, 8)}) → app/(dashboard)/pretendard-font.css`,
+    `[sync-pretendard] 서브셋 ${sourceFiles.length}개(${(totalBytes / 1024 / 1024).toFixed(1)}MB) → public/fonts/pretendard, @font-face CSS(${hashBuffer(Buffer.from(nextCss)).slice(0, 8)}) → ${TARGET_CSS_FILES.map((file) => path.relative(PROJECT_ROOT, file)).join(", ")}`,
   );
 };
 
