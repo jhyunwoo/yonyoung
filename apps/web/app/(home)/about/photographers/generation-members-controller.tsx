@@ -104,16 +104,17 @@ export function GenerationMembersController({
     setIsModalOpen(false);
   };
 
+  // 상태는 무채색으로 구분한다(모집 상태 칩과 같은 규칙). 원시 팔레트는 다크 모드에서 깨진다.
   const collaborationStatus = displayedMember?.collaborationAvailable
     ? {
         label: "가능",
-        badgeClassName: "border-emerald-200 bg-emerald-50 text-emerald-700",
-        dotClassName: "bg-emerald-500",
+        badgeClassName: "border-(--text-primary) text-(--text-primary)",
+        dotClassName: "bg-(--text-primary)",
       }
     : {
         label: "불가",
-        badgeClassName: "border-rose-200 bg-rose-50 text-rose-700",
-        dotClassName: "bg-rose-500",
+        badgeClassName: "border-(--surface-border) text-(--text-muted)",
+        dotClassName: "bg-(--text-muted)",
       };
 
   return (
@@ -142,17 +143,13 @@ export function GenerationMembersController({
             aria-label="사용자 정보 모달 닫기"
           />
           <div
-            className="photographer-modal-card relative z-10 flex max-h-[calc(100dvh-1.5rem)] w-full max-w-[620px] flex-col overflow-hidden rounded-2xl border border-(--surface-border) bg-(--surface-elevated) shadow-[0_30px_80px_rgba(8,10,19,0.34)] ring-1 ring-black/5 will-change-transform sm:max-h-[calc(100dvh-4rem)]"
+            className="photographer-modal-card relative z-10 flex max-h-[calc(100dvh-1.5rem)] w-full max-w-[620px] flex-col overflow-hidden bg-(--surface-elevated) shadow-[0_4px_15px_var(--shadow-strong)] will-change-transform sm:max-h-[calc(100dvh-4rem)]"
             data-testid="about-photographers-member-modal-card"
             data-state={modalState}
           >
-            <div
-              className="pointer-events-none absolute inset-x-16 top-2 -z-10 h-12 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(122,132,148,0.2),rgba(122,132,148,0))] blur-xl"
-              aria-hidden="true"
-            />
-            <div className="flex shrink-0 justify-center bg-(--surface-muted) px-6 pt-8 pb-2">
+            <div className="flex shrink-0 justify-center bg-(--surface-muted) px-6 pt-8 pb-8">
               <div
-                className="relative aspect-square w-40 overflow-hidden rounded-2xl border border-(--surface-border) bg-(--surface-border) md:w-56"
+                className="relative aspect-square w-40 overflow-hidden bg-(--surface-border) md:w-56"
                 data-image-skeleton={displayedMember.image ? "" : undefined}
                 suppressHydrationWarning
               >
@@ -181,17 +178,17 @@ export function GenerationMembersController({
                 <div>
                   <h3
                     id="about-photographers-member-modal-title"
-                    className="text-xl font-semibold text-(--text-primary) sm:text-2xl"
+                    className="text-[1.5rem] leading-[1.2] font-medium tracking-[-0.01em] text-(--text-primary) sm:text-[1.75rem]"
                   >
                     {displayedMember.displayName}
                   </h3>
-                  <p className="mt-2 text-base text-(--text-secondary) sm:text-xl">
+                  <p className="mt-2 text-base text-(--text-secondary) sm:text-lg">
                     {generationDisplayName} · {displayedMember.roleLabel}
                   </p>
                 </div>
                 <button
                   type="button"
-                  className="rounded-lg border border-(--surface-border) px-3 py-1.5 text-sm text-(--text-primary)"
+                  className="inline-flex min-h-11 items-center border-2 border-(--text-primary) px-4 text-sm font-medium text-(--text-primary) transition-colors hover:bg-(--text-primary) hover:text-(--bg-primary)"
                   onClick={closeModal}
                   data-testid="about-photographers-member-modal-close"
                 >
@@ -217,7 +214,7 @@ export function GenerationMembersController({
                   <dd className="font-medium text-(--text-primary)">
                     <span
                       className={[
-                        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold",
+                        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium",
                         collaborationStatus.badgeClassName,
                       ]
                         .join(" ")

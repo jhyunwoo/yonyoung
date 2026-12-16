@@ -25,6 +25,11 @@ import {
   toDetailGalleryItems,
 } from "@/app/(home)/_components/photo-gallery";
 import { AttachmentList } from "@/app/(home)/_components/attachment-list";
+import {
+  backLinkClass,
+  eyebrowClass,
+  sectionHeadingClass,
+} from "@/app/(home)/_components/public-ui";
 
 // 공개된 활동 전부를 빌드 시점에 굽는다. 목록에 없는 id는 App Shell을 받은 뒤
 // 첫 방문에서 백그라운드로 채워져 캐시에 올라간다.
@@ -125,16 +130,17 @@ async function RecordDetailContent({ params }: RecordDetailPageProps) {
       <PageViewTracker pageType="activity" resourceId={id} />
       <JsonLd data={activityJsonLd} />
       <JsonLd data={breadcrumbJsonLd} />
-      <header className="mb-8">
-        <h1 className="m-0 text-[1.7rem] font-bold text-(--text-primary) md:text-[2rem]">
+      <header className="mb-12 md:mb-16">
+        <p className={eyebrowClass}>Activity Record</p>
+        <h1 className="mt-4 max-w-4xl text-[2.25rem] leading-[1.15] font-medium tracking-[-0.01em] text-(--text-primary) md:text-[3.25rem]">
           {activity.title}
         </h1>
-        <p className="mb-0 mt-3 text-[0.95rem] text-(--text-muted)">
+        <p className="mt-5 mb-0 text-base text-(--text-muted)">
           {formatKoreanDateRange(activity.startDate, activity.endDate)}
         </p>
         <RichTextContent
           html={activity.description}
-          className="record-description mb-0 mt-3 leading-[1.6]"
+          className="record-description mt-8 mb-0 max-w-3xl text-base leading-[1.8]"
         />
       </header>
 
@@ -146,10 +152,9 @@ async function RecordDetailContent({ params }: RecordDetailPageProps) {
       />
 
       {attachments.length > 0 ? (
-        <section className="mt-10">
-          <h2 className="mb-4 text-[1.2rem] font-bold text-(--text-primary)">
-            첨부 자료
-          </h2>
+        <section className="mt-16 max-w-3xl md:mt-24">
+          <p className={eyebrowClass}>Attachments</p>
+          <h2 className={`mt-3 mb-6 ${sectionHeadingClass}`}>첨부 자료</h2>
           <AttachmentList
             attachments={attachments}
             data-testid="record-attachment-list"
@@ -172,12 +177,10 @@ export const instant = true;
 
 export default function RecordDetailPage({ params }: RecordDetailPageProps) {
   return (
-    <div className="min-h-screen bg-(--bg-primary) pb-9 pt-3 md:pb-12 md:pt-4">
-      <div className="mx-auto max-w-[1200px] px-4 md:px-8">
-        <Link
-          href="/archive/records"
-          className="mb-4 inline-flex min-h-11 items-center text-[0.9rem] text-(--text-primary) no-underline hover:underline"
-        >
+    <div className="min-h-screen bg-(--bg-primary) pt-6 pb-16 md:pt-10 md:pb-24">
+      <div className="public-container">
+        <Link href="/archive/records" className={`mb-8 md:mb-12 ${backLinkClass}`}>
+          <span aria-hidden="true">←</span>
           활동 기록으로 돌아가기
         </Link>
 

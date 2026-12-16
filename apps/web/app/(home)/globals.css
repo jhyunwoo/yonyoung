@@ -1,4 +1,8 @@
 @import "tailwindcss";
+/* Pretendard 동적 서브셋의 @font-face 선언(92개 유니코드 범위) — 한글 담당.
+ * 생성 파일이며 `pnpm fonts:sync` 로 갱신한다(woff2 는 대시보드와 같은 public 사본을 쓴다).
+ * 라틴은 layout.tsx 의 Instrument Sans(next/font/local)가 맡는다. */
+@import "./pretendard-font.css";
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
@@ -12,6 +16,31 @@
   hover 없이는 아예 도달할 수 없는 콘텐츠(헤더 드롭다운 등)에만 이 변형을 쓴다.
 */
 @custom-variant parent-hovered (&:is(:where(.group):hover *));
+
+/*
+  공개 페이지 폭. 매그넘 갤러리 테마의 page-width(최대 1396px, 좌우 25px → 50px)를
+  Tailwind 브레이크포인트로 옮겼다. 사진이 주인공이라 예전 1200px 보다 넓다.
+
+  콘텐츠 폭(= next/image sizes 계산의 기준):
+    < 768px      : 100vw - 40px
+    768 ~ 1279px : 100vw - 80px
+    1280 ~ 1439px: 100vw - 128px
+    ≥ 1440px     : 1312px
+*/
+@utility public-container {
+  width: 100%;
+  max-width: 90rem;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+
+  @media (width >= 48rem) {
+    padding-inline: 2.5rem;
+  }
+
+  @media (width >= 80rem) {
+    padding-inline: 4rem;
+  }
+}
 
 :root {
   --public-header-height-mobile: 72px;
@@ -75,6 +104,12 @@ body {
   background-color: var(--bg-primary);
   color: var(--text-primary);
   line-height: 1.6;
+  /*
+   * 한글은 기본값이면 어절 중간에서도 줄이 바뀐다. 편집 디자인처럼 크게 쓰는 제목에서
+   * 특히 눈에 띄어 어절 단위로만 끊는다. 공백 없는 긴 URL 은 break-word 가 받는다.
+   */
+  word-break: keep-all;
+  overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -182,49 +217,17 @@ body {
  * 클라이언트 아일랜드가 rAF 로 --hero-progress (0~1) 에만 써 넣고, 실제 이동량
  * 계산과 페인팅은 CSS 가 한다. 감소 모드에서는 아일랜드가 리스너를 걸지 않고
  * 아래 규칙이 이동을 0 으로 못 박는다.
+ *
+ * 전면 사진 히어로는 사진만 천천히 내려간다. 사진 프레임은 위로 110px 더 크게
+ * 잡혀 있어(hero-showcase.tsx) 끝까지 내려가도 위쪽에 빈 띠가 생기지 않는다.
  */
-.hero-parallax-text {
-  translate: 0 calc(var(--hero-progress, 0) * -80px);
-}
-
 .hero-parallax-image {
   translate: 0 calc(var(--hero-progress, 0) * 110px);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-parallax-text,
   .hero-parallax-image {
     translate: none;
-  }
-}
-
-/*
- * 히어로 카드 호버 리프트.
- * framer 의 spring(stiffness 260, damping 20)을 살짝 오버슈트하는
- * cubic-bezier 로 재현한다. 터치 기기의 sticky hover 를 피하려고
- * hover: hover 로 가둔다 — framer 의 whileHover 도 마우스에서만 걸렸다.
- */
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .hero-lift {
-    transition:
-      translate 340ms cubic-bezier(0.34, 1.56, 0.64, 1),
-      scale 340ms cubic-bezier(0.34, 1.56, 0.64, 1);
-  }
-
-  .hero-lift-card:hover .hero-lift {
-    translate: 0 -4px;
-    scale: 1.01;
-  }
-
-  .hero-lift-tile {
-    transition:
-      translate 340ms cubic-bezier(0.34, 1.56, 0.64, 1),
-      border-color 200ms ease,
-      background-color 200ms ease;
-  }
-
-  .hero-lift-tile:hover {
-    translate: 0 -4px;
   }
 }
 

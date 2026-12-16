@@ -12,8 +12,8 @@ type HeroParallaxProps = {
  * 홈 히어로의 스크롤 패럴랙스 — framer-motion `useScroll`/`useTransform` 대체.
  *
  * 여기서 하는 일은 스크롤 진행도(0~1)를 `--hero-progress` 에 써 넣는 것뿐이고,
- * 실제 이동량과 페인팅은 globals.css 의 `.hero-parallax-text` /
- * `.hero-parallax-image` 가 맡는다. 서버가 그린 자식은 그대로 서버 컴포넌트로
+ * 실제 이동량과 페인팅은 globals.css 의 `.hero-parallax-image` 가 맡는다(전면 사진만
+ * 천천히 내려간다). 서버가 그린 자식은 그대로 서버 컴포넌트로
  * 남는다 — 이 아일랜드는 `<section>` 껍데기 하나뿐이다.
  *
  * 진행도 정의는 framer 의 `offset: ["start start", "end start"]` 와 같다.
@@ -53,7 +53,7 @@ export default function HeroParallax({
       frame = null;
       const raw = (window.scrollY - sectionTop) / sectionHeight;
       const progress = raw < 0 ? 0 : raw > 1 ? 1 : raw;
-      // 소수 3자리면 80px/110px 이동에서 0.1px 미만 차이라 눈에 보이지 않는다.
+      // 소수 3자리면 110px 이동에서 0.1px 남짓한 차이라 눈에 보이지 않는다.
       const rounded = Math.round(progress * 1000) / 1000;
       if (rounded === lastProgress) {
         return;
