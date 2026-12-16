@@ -28,7 +28,11 @@ export const GRADUATION_SNAP_LIMITS = {
   noticeTitleMaxLength: 100,
   noticesMaxItems: 10,
   noticeItemTitleMaxLength: 50,
+  // 저장되는(sanitize를 거친) 안내 본문의 최대 길이. sanitizer는 rel 등을 고쳐 쓰며 길이를 늘릴 수 있어
+  // 서버가 sanitize한 결과로 검사한다. 그래야 저장된 본문을 그대로 다시 보내도 통과한다.
   noticeBodyHtmlMaxLength: 10_000,
+  // 보낸(sanitize 전) 안내 본문의 상한. 비정상적으로 큰 요청만 막는 넉넉한 값이다.
+  noticeBodyHtmlInputMaxLength: 30_000,
   closingTitleMaxLength: 200,
   closingTextMaxLength: 500,
   portfolioDescriptionMaxLength: 200,
@@ -218,7 +222,7 @@ const graduationSnapInputObjectSchema = z.object({
     .array(
       z.object({
         title: requiredText(L.noticeItemTitleMaxLength),
-        bodyHtml: requiredText(L.noticeBodyHtmlMaxLength),
+        bodyHtml: requiredText(L.noticeBodyHtmlInputMaxLength),
       }),
     )
     .max(L.noticesMaxItems),

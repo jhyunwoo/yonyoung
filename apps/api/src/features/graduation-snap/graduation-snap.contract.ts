@@ -341,10 +341,11 @@ const GraduationSnapInputObjectSchema = z.object({
             "학위복 대여 안내",
             L.noticeItemTitleMaxLength,
           ),
+          // 저장 한도(noticeBodyHtmlMaxLength)는 라우트가 sanitize한 결과로 검사한다.
           bodyHtml: requiredTextInput(
             "안내 카드 본문 리치텍스트 HTML",
             "<ul><li>시간 준수 부탁드립니다!</li></ul>",
-            L.noticeBodyHtmlMaxLength,
+            L.noticeBodyHtmlInputMaxLength,
           ),
         })
         .strict(),

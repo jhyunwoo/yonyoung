@@ -29,6 +29,7 @@ import {
   ApiGraduationSnapSchema,
   ApiUpdateGraduationSnapSchema,
 } from "./graduation-snap.contract";
+import { GRADUATION_SNAP_LIMITS } from "@yonyoung/contracts/graduation-snap";
 import { AppError } from "../../shared/errors/AppError";
 import { ERROR_CODES } from "../../shared/errors/errorCodes";
 
@@ -116,6 +117,13 @@ const toGraduationSnapUpdate = (
       const bodyHtml = sanitizeRichTextHtml(notice.bodyHtml);
       if (!hasMeaningfulRichTextHtml(bodyHtml)) {
         throw AppError.badRequest("안내 카드 본문은 비워둘 수 없습니다.");
+      }
+      // 길이는 저장할 값(sanitize 결과)으로 잰다. 보낸 값으로 재면 sanitize가 늘린 본문이 저장된 뒤
+      // 그대로 다시 보낼 때 한도에 걸린다.
+      if (bodyHtml.length > GRADUATION_SNAP_LIMITS.noticeBodyHtmlMaxLength) {
+        throw AppError.badRequest(
+          `안내 카드 본문은 ${GRADUATION_SNAP_LIMITS.noticeBodyHtmlMaxLength}자 이하여야 합니다.`,
+        );
       }
       return { title: notice.title, bodyHtml };
     });

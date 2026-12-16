@@ -14,6 +14,7 @@ import {
   fn,
   readJson,
 } from "./test-helpers";
+import { sanitizeRichTextHtml } from "../lib/content/rich-text";
 
 const LEGACY_NOTICE_HTML =
   '<ul><li>안내</li></ul><a href="https://apply.example" data-validation-marker="present">신청</a>';
@@ -282,6 +283,57 @@ describe("graduation snap routes", () => {
     expect(response.status).toBe(400);
     await expectErrorCode(response, "BAD_REQUEST");
     expect(updateGraduationSnap).not.toHaveBeenCalled();
+  });
+
+  it("안내 본문 길이는 sanitize한 결과로 잰다", async () => {
+    const updateGraduationSnap = fn(async () => updated(createGraduationSnap()));
+    const app = createPresidentApp({ updateGraduationSnap });
+    // sanitizer가 rel을 고쳐 써서 길어지는 본문: 보낸 길이는 한도 안, 저장할 길이는 한도 밖
+    const growing = '<a href="https://a.example" rel="x">x</a>'.repeat(240);
+    // sanitizer가 속성을 지워 짧아지는 본문: 보낸 길이는 한도 밖, 저장할 길이는 한도 안
+    const shrinking = `<p data-note="${"a".repeat(10_000)}">안내</p>`;
+    expect(growing.length).toBeLessThanOrEqual(10_000);
+    expect(sanitizeRichTextHtml(growing).length).toBeGreaterThan(10_000);
+    expect(shrinking.length).toBeGreaterThan(10_000);
+
+    const tooLongAfterSanitize = await patch(app, {
+      notices: [{ title: "안내", bodyHtml: growing }],
+    });
+    const fineAfterSanitize = await patch(app, {
+      notices: [{ title: "안내", bodyHtml: shrinking }],
+    });
+    const tooLongRaw = await patch(app, {
+      notices: [{ title: "안내", bodyHtml: `<p>${"가".repeat(30_000)}</p>` }],
+    });
+
+    expect(tooLongAfterSanitize.status).toBe(400);
+    await expectErrorCode(tooLongAfterSanitize, "BAD_REQUEST");
+    expect(fineAfterSanitize.status).toBe(200);
+    expect(tooLongRaw.status).toBe(400);
+    expect(updateGraduationSnap).toHaveBeenCalledTimes(1);
+    expect(updateGraduationSnap).toHaveBeenCalledWith(
+      { notices: [{ title: "안내", bodyHtml: "<p>안내</p>" }] },
+      EXPECTED_VERSION,
+    );
+  });
+
+  it("저장된 안내 본문을 그대로 다시 보내도 통과한다", async () => {
+    const updateGraduationSnap = fn(async () => updated(createGraduationSnap()));
+    const app = createPresidentApp({ updateGraduationSnap });
+    const stored = sanitizeRichTextHtml(
+      '<a href="https://a.example" rel="x">x</a>'.repeat(100),
+    );
+    expect(stored.length).toBeLessThanOrEqual(10_000);
+
+    const response = await patch(app, {
+      notices: [{ title: "안내", bodyHtml: stored }],
+    });
+
+    expect(response.status).toBe(200);
+    expect(updateGraduationSnap).toHaveBeenCalledWith(
+      { notices: [{ title: "안내", bodyHtml: stored }] },
+      EXPECTED_VERSION,
+    );
   });
 
   it("편집을 시작할 때 읽은 버전(expectedVersion)이 없으면 400을 반환한다", async () => {

@@ -100,4 +100,18 @@ describe("graduation snap contracts", () => {
       }).success,
     ).toBe(false);
   });
+
+  it("안내 본문의 보낸 길이는 넉넉한 상한만 본다(저장 한도는 서버가 sanitize 뒤에 잰다)", () => {
+    const notice = (length: number) => ({
+      expectedVersion: 0,
+      notices: [{ title: "안내", bodyHtml: "가".repeat(length) }],
+    });
+
+    expect(
+      apiUpdateGraduationSnapInputSchema.safeParse(notice(20_000)).success,
+    ).toBe(true);
+    expect(
+      apiUpdateGraduationSnapInputSchema.safeParse(notice(30_001)).success,
+    ).toBe(false);
+  });
 });
