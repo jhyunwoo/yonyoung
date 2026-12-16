@@ -243,7 +243,7 @@ export default async function RecruitingPage() {
               </div>
 
               <p className="flex flex-wrap items-baseline gap-x-3 text-sm text-(--text-muted)">
-                <span className={eyebrowClass}>Period</span>
+                <span>모집 기간</span>
                 <span className="tabular-nums">
                   {formatKoreanDateTime(currentRecruitingPlan.recruitmentStartAt)} ~{" "}
                   {formatKoreanDateTime(currentRecruitingPlan.recruitmentEndAt)}

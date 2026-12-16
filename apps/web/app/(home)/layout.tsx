@@ -19,8 +19,16 @@ import ImageSkeletonObserver from "@/app/(home)/_components/image-skeleton-obser
   라틴만 이 서체로 그려지고 한글은 다음 후보인 Pretendard 로 자연스럽게 떨어진다.
   Pretendard 의 라틴은 Inter 라서, 이 순서를 뒤집으면 화면이 예전과 똑같아 보인다.
 
-  next/font/local 을 쓰는 이유: 세 파일(400·500·700)을 <link rel="preload"> 로 미리 받고,
-  로딩 중에는 Arial 을 같은 폭으로 맞춘 대체 서체를 써서 글꼴이 바뀔 때 줄이 밀리지 않는다.
+  next/font/local 을 쓰는 이유: 본문(400)과 제목·라벨(500)을 <link rel="preload"> 로 미리
+  받고, 로딩 중에는 Arial 을 같은 폭으로 맞춘 대체 서체를 써서 글꼴이 바뀔 때 줄이 밀리지 않는다.
+  700 은 로고 글자와 리치 텍스트의 굵은 글씨에만 쓰여 미리 받지 않는다(preload: false).
+  preload 는 호출 단위라 700 을 따로 부르고, declarations 로 첫 호출과 같은 font-family 를
+  쓰게 맞춘다 — 이름이 다르면 굵은 글씨가 Bold 파일이 아니라 Medium 을 합성한 모양이 된다.
+  next/font 는 font-family 와 --font-instrument-sans 값을 const 이름(instrumentSans)으로 짓는다.
+  첫 호출의 이름을 declarations 로 바꾸면 Turbopack 은 @font-face 이름만 바꾸고 변수는
+  옛 이름을 가리켜 글꼴이 아예 안 걸린다. 그래서 첫 호출은 그대로 두고 700 쪽만 이름을
+  맞춘다. **const 이름을 바꾸면 아래 declarations 값도 같이 바꿔야 한다.**
+  대체 서체 메트릭은 첫 호출(Regular 기준) 것 하나만 만든다.
   이탤릭은 넣지 않았다 — 한글에는 이탤릭이 없고, 리치 텍스트의 <em> 정도만 쓰므로
   파일 세 개를 더 미리 받을 이유가 없다(브라우저가 기울임을 합성한다).
 */
@@ -36,6 +44,14 @@ const instrumentSans = localFont({
       weight: "500",
       style: "normal",
     },
+  ],
+  display: "swap",
+  variable: "--font-instrument-sans",
+  adjustFontFallback: "Arial",
+});
+
+const instrumentSansBold = localFont({
+  src: [
     {
       path: "./_fonts/instrument-sans/InstrumentSans-Bold.woff2",
       weight: "700",
@@ -43,8 +59,11 @@ const instrumentSans = localFont({
     },
   ],
   display: "swap",
-  variable: "--font-instrument-sans",
-  adjustFontFallback: "Arial",
+  preload: false,
+  // 이 변수는 쓰지 않는다. <html> 클래스에 붙여 이 @font-face 가 공개 라우트 CSS 에 실리게 할 뿐이다.
+  variable: "--font-instrument-sans-bold",
+  adjustFontFallback: false,
+  declarations: [{ prop: "font-family", value: "instrumentSans" }],
 });
 
 const ROOT_FONT_FAMILY =
@@ -66,7 +85,11 @@ export default function RootLayout({
   children: ReactNode;
 }>) {
   return (
-    <html lang="ko" className={instrumentSans.variable} suppressHydrationWarning>
+    <html
+      lang="ko"
+      className={`${instrumentSans.variable} ${instrumentSansBold.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         {IMAGE_CDN_BASE_URL ? (
           <>

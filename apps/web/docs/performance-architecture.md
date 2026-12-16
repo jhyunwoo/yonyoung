@@ -237,13 +237,49 @@ HTTP 리다이렉트 대신 **200 + 스켈레톤 깜빡임**을 보고 클라이
 
 ## 8. 폰트
 
-공개 라우트는 폰트 요청이 **0건**이다. `@font-face` 선언은 `(dashboard)` 그룹에만
-있고, 공개 그룹은 시스템 폰트 스택으로 렌더된다. 렌더 블로킹 폰트 CSS 도, 폰트
-다운로드도 없으므로 LCP 관점에서는 이미 최선이다.
+공개 라우트는 웹 폰트를 **의도적으로** 싣는다. 2026-12 공개 사이트 개편 때 고객이 요청한
+타이포그래피라서다 — 라틴·숫자는 Instrument Sans, 한글은 Pretendard
+(`app/(home)/DESIGN.md` 의 Typography). 예전의 "공개 라우트 폰트 요청 0건(시스템 폰트
+스택)"은 더 이상 사실이 아니다.
 
-`(home)/layout.tsx` 의 `font-family` 는 `"Pretendard Variable"` 을 첫 후보로 적고 있어
-의도가 모호하다. 공개 사이트에 Pretendard 를 실제로 싣는 것은 **타이포그래피 변경**이지
-성능 개선이 아니므로 이번 작업 범위에서 제외했다. 판단이 필요한 항목이다.
+| 글꼴                          | 파일                                                                   | 로딩                                                                                                                              |
+| ----------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Instrument Sans (라틴 서브셋) | `app/(home)/_fonts/instrument-sans/` 400 · 500 · 700 woff2, 각 약 30KB | `next/font/local`. **400 · 500 만 preload**, 700 은 `preload: false` 로 따로 부르고 같은 font-family 로 묶었다(`layout.tsx` 주석) |
+| Pretendard (한글)             | `public/fonts/pretendard` 다이내믹 서브셋 92개 + `unicode-range`       | `pretendard-font.css`. 화면에 나온 글자가 든 서브셋만 받는다. preload 하지 않는다. 대시보드와 같은 파일이라 캐시를 같이 쓴다      |
+
+측정값 — 2026-12-16, `pnpm build && pnpm start` + mock API(e2e 시드), Chromium 첫 방문(캐시 없음).
+Desktop Chrome 과 Pixel 7 이 같은 값이었다. 바이트는 응답 본문 크기(woff2 라 압축 전후 같음).
+
+| 라우트                 | 폰트 요청 | 합계    | Instrument Sans | Pretendard     |
+| ---------------------- | --------- | ------- | --------------- | -------------- |
+| `/`                    | 14        | 366.0KB | 3건 · 90.5KB    | 11건 · 275.5KB |
+| `/archive/records`     | 13        | 346.4KB | 3건 · 90.5KB    | 10건 · 255.9KB |
+| `/archive/exhibitions` | 12        | 320.1KB | 3건 · 90.5KB    | 9건 · 229.6KB  |
+| `/about`               | 13        | 337.9KB | 3건 · 90.5KB    | 10건 · 247.4KB |
+| `/linktree`            | 12        | 318.9KB | 3건 · 90.5KB    | 9건 · 228.4KB  |
+| `/donate`              | 12        | 317.9KB | 3건 · 90.5KB    | 9건 · 227.4KB  |
+
+Pretendard 건수는 화면에 나온 한글 글자 범위에 따라 달라진다. 실제 게시물은 시드보다 글자가
+다양하므로 서브셋이 몇 개 더 붙을 수 있다.
+
+**preload 는 2건 · 60.1KB 다.** 처음에는 700 까지 3건 · 90.5KB 를 preload 했는데, 700 은 로고
+글자와 리치 텍스트의 굵은 글씨에만 쓰여 preload 에서 뺐다. 그래도 Bold 는 지금 모든 공개 페이지에서
+받는다 — 헤더 · 푸터 로고 글자가 `font-bold` 이고, Instrument Sans `@font-face` 에 `unicode-range`
+가 없어 한글뿐인 굵은 글자에도 브라우저가 그 파일을 받아 본다. 그래서 위 요청 수 · 바이트는 preload
+를 빼기 전과 같고, 달라진 것은 Bold 가 HTML 의 `<link rel="preload">` 가 아니라 CSS 가 적용된 뒤
+(`initiatorType=css`) 요청된다는 점이다. 첫 화면의 이미지와 대역폭을 다투는 고우선 요청이 1건 ·
+30KB 줄었다.
+
+받아들인 이유:
+
+- 고객이 요청한 글꼴 위계다. 시스템 폰트나 Pretendard 라틴(Inter)으로는 그 모양이 나오지 않는다.
+- 렌더를 막지 않는다. 두 글꼴 모두 `font-display: swap` 이고, Instrument Sans 는 Arial 을 같은
+  폭으로 맞춘 대체 서체(`adjustFontFallback`)로 먼저 그려 교체 때 줄 밀림이 작다.
+- Pretendard 는 `unicode-range` 서브셋이라 페이지당 9~11건 · 약 230~280KB 로 끝나고, 한 번 받은
+  서브셋은 다른 공개 페이지와 대시보드가 같이 쓴다.
+
+다시 볼 것: Instrument Sans `@font-face` 에 라틴 `unicode-range` 를 주면 라틴 굵은 글씨가 없는
+페이지에서 Bold 요청(약 30KB)이 사라진다. 이번에는 preload 만 뺐다.
 
 대시보드는 92개 동적 서브셋 + `unicode-range` 라 실제 쓰이는 범위만 받는다. 이미 최적이다.
 
