@@ -5,7 +5,6 @@ import { PAGE_SEO } from "@/features/seo/metadata/page-seo";
 import JsonLd from "@/features/seo/structured-data/json-ld";
 import { buildSectionPageJsonLd } from "@/features/seo/structured-data/schema-builders";
 import PageTitleHero from "@/app/(home)/_components/page-title-hero";
-import { eyebrowClass } from "@/app/(home)/_components/public-ui";
 
 export const metadata: Metadata = createPageMetadata(PAGE_SEO.linktree);
 
@@ -19,7 +18,9 @@ export const metadata: Metadata = createPageMetadata(PAGE_SEO.linktree);
  */
 export const instant = true;
 
-const groupHeadingClass = `mb-4 ${eyebrowClass}`;
+// 그룹 이름은 관리자가 입력한 값이라 eyebrow 의 대문자 · 넓은 자간을 쓰지 않는다
+// (DESIGN.md 대문자 사용 규칙). 작은 muted 라벨이라는 위계만 유지한다.
+const groupHeadingClass = "mb-4 text-sm font-medium text-(--text-muted)";
 
 export default async function LinktreePage() {
   const linktrees = await listPublicLinktrees();
