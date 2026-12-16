@@ -39,15 +39,16 @@ describe("toGraduationSnapDraft", () => {
 });
 
 describe("buildGraduationSnapTextInput", () => {
-  it("기본 내용은 key 만 빠지고 그대로 돌아간다", () => {
-    const input = buildGraduationSnapTextInput(draftOf());
-    const { posterImage, featureImage, portfolioImages, ...text } =
+  it("기본 내용은 key 만 빠지고 그대로 돌아가며, 읽은 버전을 expectedVersion 으로 보낸다", () => {
+    const input = buildGraduationSnapTextInput(draftOf({ version: 3 }));
+    const { posterImage, featureImage, portfolioImages, version, ...text } =
       DEFAULT_GRADUATION_SNAP;
     void posterImage;
     void featureImage;
     void portfolioImages;
+    void version;
 
-    expect(input).toEqual(text);
+    expect(input).toEqual({ ...text, expectedVersion: 3 });
   });
 
   it("앞뒤 공백을 지우고 빈 뱃지는 null 로 보낸다", () => {

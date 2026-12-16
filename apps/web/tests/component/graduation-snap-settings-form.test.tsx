@@ -82,7 +82,14 @@ describe("GraduationSnapSettingsForm", () => {
   beforeEach(() => {
     refreshMock.mockReset();
     updateGraduationSnapMock.mockReset();
-    updateGraduationSnapMock.mockImplementation(async (input) => ({ ...snap, ...input }));
+    // 실제 API처럼 저장할 때마다 버전을 하나 올려 돌려준다.
+    updateGraduationSnapMock.mockImplementation(
+      async ({ expectedVersion, ...input }: { expectedVersion: number }) => ({
+        ...snap,
+        ...input,
+        version: expectedVersion + 1,
+      }),
+    );
     listAuditLogsMock.mockReset();
     listAuditLogsMock.mockResolvedValue([]);
     uploadWithPresignMock.mockReset();
@@ -184,9 +191,12 @@ describe("GraduationSnapSettingsForm", () => {
       DEFAULT_GRADUATION_SNAP.deliverySteps[0],
       ...DEFAULT_GRADUATION_SNAP.deliverySteps.slice(2),
     ]);
-    // 웹 폼은 모든 항목을 보낸다. 사진은 저장된 크기를 그대로 돌려보낸다.
+    // 웹 폼은 모든 항목과 읽은 버전을 보낸다. 사진은 저장된 크기를 그대로 돌려보낸다.
     expect(Object.keys(input).sort()).toEqual(
-      Object.keys(DEFAULT_GRADUATION_SNAP).sort(),
+      [
+        ...Object.keys(DEFAULT_GRADUATION_SNAP).filter((key) => key !== "version"),
+        "expectedVersion",
+      ].sort(),
     );
     expect(input.posterImage).toBeNull();
     expect(input.portfolioImages).toEqual([EXISTING_IMAGE, LEGACY_IMAGE]);
@@ -281,6 +291,20 @@ describe("GraduationSnapSettingsForm", () => {
         height: 1000,
       },
     ]);
+  });
+
+  it("읽은 버전으로 저장하고, 다시 저장할 때는 방금 받은 버전을 보낸다", async () => {
+    const user = userEvent.setup();
+    renderForm({ ...snap, version: 4 });
+
+    await user.click(screen.getByTestId("graduation-snap-save"));
+    await waitFor(() => expect(updateGraduationSnapMock).toHaveBeenCalledTimes(1));
+    expect(lastSavedInput().expectedVersion).toBe(4);
+    expect(await screen.findByText("졸업스냅 내용을 저장했습니다")).toBeInTheDocument();
+
+    await user.click(screen.getByTestId("graduation-snap-save"));
+    await waitFor(() => expect(updateGraduationSnapMock).toHaveBeenCalledTimes(2));
+    expect(lastSavedInput().expectedVersion).toBe(5);
   });
 
   it("저장된 포스터를 비우면 null 로 보낸다", async () => {

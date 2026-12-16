@@ -37,6 +37,8 @@ export type GraduationSnapDeliveryStepDraft = {
 export type GraduationSnapNoticeDraft = { key: string; title: string; bodyHtml: string };
 
 export type GraduationSnapDraft = {
+  /** 편집을 시작할 때 읽은 버전. 저장할 때 expectedVersion 으로 보내 다른 관리자의 저장을 덮어쓰지 않는다. */
+  version: number;
   title: string;
   intro: string;
   applyStartDate: string;
@@ -70,6 +72,7 @@ export type GraduationSnapTextInput = Omit<
  * 새로 추가하는 항목의 key 는 폼이 브라우저에서 만든다.
  */
 export const toGraduationSnapDraft = (snap: ApiGraduationSnap): GraduationSnapDraft => ({
+  version: snap.version,
   title: snap.title,
   intro: snap.intro,
   applyStartDate: snap.applyStartDate,
@@ -114,6 +117,7 @@ export const toGraduationSnapDraft = (snap: ApiGraduationSnap): GraduationSnapDr
 export const buildGraduationSnapTextInput = (
   draft: GraduationSnapDraft,
 ): GraduationSnapTextInput => ({
+  expectedVersion: draft.version,
   title: draft.title.trim(),
   intro: draft.intro.trim(),
   applyStartDate: draft.applyStartDate,
@@ -150,7 +154,10 @@ export const buildGraduationSnapTextInput = (
   portfolioClosingTitle: draft.portfolioClosingTitle.trim(),
 });
 
-const FIELD_LABELS: Record<keyof ApiUpdateGraduationSnapInput, string> = {
+const FIELD_LABELS: Record<
+  Exclude<keyof ApiUpdateGraduationSnapInput, "expectedVersion">,
+  string
+> = {
   title: "페이지 제목",
   intro: "인사말",
   applyStartDate: "신청 시작일",
@@ -198,7 +205,7 @@ const DATE_FIELDS = new Set<PropertyKey>([
 /** `["packages", 1, "details", 0, "label"]` → `패키지 2 · 구성 항목 1 · 항목 이름` */
 export const describeGraduationSnapField = (path: readonly PropertyKey[]): string => {
   const [field, ...rest] = path;
-  const parts = [FIELD_LABELS[field as keyof ApiUpdateGraduationSnapInput] ?? "입력값"];
+  const parts = [FIELD_LABELS[field as keyof typeof FIELD_LABELS] ?? "입력값"];
   for (const segment of rest) {
     if (typeof segment === "number") {
       parts[parts.length - 1] = `${parts[parts.length - 1]} ${segment + 1}`;
