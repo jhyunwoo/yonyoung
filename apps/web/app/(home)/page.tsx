@@ -12,7 +12,7 @@ import { buttonOutlineClass, eyebrowClass } from "@/app/(home)/_components/publi
 import PageViewTracker from "@/app/_components/page-view-tracker";
 import {
   flattenLinktreeItems,
-  getFeaturedPublicExhibition,
+  getPublicHomeHero,
   listPublicActivities,
   listPublicLinktrees,
 } from "@/features/public/services/public-read-service";
@@ -29,9 +29,10 @@ import { formatKoreanDateRange } from "@/shared/utils/date-formatters";
 const getHomePrimaryData = async () => {
   return Promise.all([
     listPublicActivities(),
-    // 히어로에 띄울 전시는 "지금" 기준으로 골라야 해서 서버 캐시 안에서 결정한다.
-    // 예전에는 클라이언트가 하이드레이션 후 다시 골라 LCP 이미지를 두 번 받았다.
-    getFeaturedPublicExhibition(),
+    // 히어로는 사이트 설정(최근 전시 · 고른 전시 · 고른 활동 · 졸업스냅)에 따라 서버에서 정한다.
+    // 캐시된 읽기만 조합하므로 instant 계약을 깨지 않는다. 예전에는 클라이언트가 하이드레이션 후
+    // 전시를 다시 골라 LCP 이미지를 두 번 받았다.
+    getPublicHomeHero(),
   ]);
 };
 
@@ -114,7 +115,7 @@ const HomeQuickLinksSection = async () => {
 export const instant = true;
 
 export default async function HomePage() {
-  const [activities, featuredExhibition] = await getHomePrimaryData();
+  const [activities, hero] = await getHomePrimaryData();
 
   const recentActivities = activities.slice(0, 6);
   const featuredActivities = recentActivities.slice(0, FEATURED_ACTIVITY_COUNT);
@@ -171,10 +172,7 @@ export default async function HomePage() {
       <PageViewTracker pageType="home" />
       <JsonLd data={organizationJsonLd} />
       <JsonLd data={websiteJsonLd} />
-      <HeroShowcase
-        featuredExhibition={featuredExhibition}
-        recentActivities={recentActivities}
-      />
+      <HeroShowcase hero={hero} recentActivities={recentActivities} />
 
       <SectionShell
         id="recent-activities"
