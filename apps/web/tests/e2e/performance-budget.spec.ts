@@ -18,6 +18,8 @@ const PUBLIC_ROUTES = [
   "/",
   "/about",
   "/about/photographers",
+  "/about/graduation-snap",
+  "/about/graduation-snap/portfolio",
   "/archive/records",
   "/archive/records/act-1",
   "/archive/exhibitions",

@@ -380,6 +380,31 @@ export const defaultRoleUserId: Record<Exclude<MockRole, "guest">, string> = {
   unverified: "user-unverified",
 };
 
+/*
+  졸업스냅은 시안 기본 내용에 포트폴리오 사진만 더한다. 크기를 모르는 사진(레거시·HEIC)도 한 장 둔다.
+  포스터·대표 사진은 비워 두어 자리 표시가 그려지는지 볼 수 있게 한다.
+*/
+const graduationSnap = {
+  ...DEFAULT_GRADUATION_SNAP,
+  portfolioImages: [
+    {
+      imageUrl: "https://images.mock.local/graduation-snap/1.jpg",
+      width: 1448,
+      height: 1920,
+    },
+    {
+      imageUrl: "https://images.mock.local/graduation-snap/2.jpg",
+      width: 1080,
+      height: 1920,
+    },
+    {
+      imageUrl: "https://images.mock.local/graduation-snap/3.jpg",
+      width: null,
+      height: null,
+    },
+  ],
+};
+
 export const createMockState = (): MockState => ({
   users: users.map((user) => ({ ...user })),
   generations: generations.map((generation) => ({ ...generation })),
@@ -398,7 +423,7 @@ export const createMockState = (): MockState => ({
   })),
   recruitingPlan: { ...recruitingPlan },
   siteSettings: { ...DEFAULT_SITE_SETTINGS },
-  graduationSnap: structuredClone(DEFAULT_GRADUATION_SNAP),
+  graduationSnap: structuredClone(graduationSnap),
   uploads: {},
   auditLogs: auditLogs.map((log) => ({ ...log, changedFields: [...log.changedFields] })),
 });

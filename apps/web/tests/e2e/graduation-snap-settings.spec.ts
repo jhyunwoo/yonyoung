@@ -1,0 +1,195 @@
+import { expect, test, type Page } from "@playwright/test";
+import { DEFAULT_GRADUATION_SNAP } from "@yonyoung/contracts/graduation-snap";
+
+import { setMockSession } from "./support/session";
+import { getMockState, resetMockState } from "./support/state-assert";
+
+/*
+  졸업스냅 편집기와 홈 첫 화면 선택(대시보드).
+  테스트마다 mock API 의 namespace 를 따로 써서 공개 페이지가 읽는 기본 상태를 건드리지 않는다.
+
+  CSP connect-src 는 동일 출처와 R2 만 허용하므로, admin-uploads.spec.ts 처럼 presign 응답의
+  업로드 URL 을 같은 출처의 가짜 경로로 바꾸고 그 PUT 을 브라우저 단에서 200 으로 응답한다.
+*/
+
+// 1×1 PNG
+const PNG_BYTES = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+const pngFile = (name: string) => ({ name, mimeType: "image/png", buffer: PNG_BYTES });
+
+const routeUploadsToSameOrigin = async (page: Page) => {
+  await page.route("**/api/*/presign/**", async (route) => {
+    const upstream = await route.fetch();
+    if (!upstream.ok()) {
+      await route.fulfill({ response: upstream });
+      return;
+    }
+
+    const json = (await upstream.json()) as {
+      data: { uploadUrl: string; objectKey: string };
+    };
+    json.data.uploadUrl = new URL(
+      `/__e2e-upload/${encodeURIComponent(json.data.objectKey)}`,
+      page.url(),
+    ).toString();
+    await route.fulfill({ response: upstream, json });
+  });
+  await page.route("**/__e2e-upload/**", (route) => route.fulfill({ status: 200 }));
+};
+
+test("설정 목록에서 졸업스냅 편집기로 간다", async ({ page, context }) => {
+  await setMockSession(context, { role: "president" });
+
+  await page.goto("/dashboard/settings", { waitUntil: "domcontentloaded" });
+  await page
+    .getByRole("link", { name: /졸업스냅 프로젝트/ })
+    .first()
+    .click();
+
+  await expect(page).toHaveURL(/\/dashboard\/settings\/graduation-snap$/);
+  await expect(page.getByLabel("페이지 제목")).toHaveValue(DEFAULT_GRADUATION_SNAP.title);
+});
+
+test("졸업스냅 내용을 고치고 사진을 올려 저장한다", async ({
+  page,
+  context,
+  request,
+}, testInfo) => {
+  const namespace = `${testInfo.project.name}-w${testInfo.parallelIndex}-graduation-snap`;
+  await resetMockState(request, namespace);
+  await setMockSession(context, { role: "president", namespace });
+
+  await page.goto("/dashboard/settings/graduation-snap", {
+    waitUntil: "domcontentloaded",
+  });
+  await routeUploadsToSameOrigin(page);
+
+  const before = await getMockState(request, namespace);
+  // 입력은 하이드레이션이 끝날 때까지 막혀 있다. fill 은 풀릴 때까지 기다린다.
+  await page.getByLabel("페이지 제목").fill("2027 연영회 졸업스냅");
+  await page.getByLabel("신청 버튼 문구").fill("지금 신청하기");
+  await expect(page.getByTestId("graduation-snap-public-link")).toHaveAttribute(
+    "href",
+    "/about/graduation-snap",
+  );
+
+  await page.getByTestId("graduation-snap-package-add").click();
+  const packages = page.getByTestId("graduation-snap-packages-editor");
+  await packages.getByLabel("이름", { exact: true }).last().fill("단체");
+  await packages.getByLabel("가격", { exact: true }).last().fill("120,000원");
+  await page.getByTestId("graduation-snap-package-3-detail-add").click();
+  await packages.getByLabel("항목 이름", { exact: true }).last().fill("인원");
+  await packages.getByLabel("내용", { exact: true }).last().fill("4인까지");
+  await page.getByTestId("graduation-snap-step-4-remove").click();
+
+  await page
+    .getByTestId("graduation-snap-poster-cover-select")
+    .locator("xpath=following-sibling::input[@type='file']")
+    .setInputFiles(pngFile("poster.png"));
+  await page
+    .getByTestId("graduation-snap-portfolio-input")
+    .setInputFiles([pngFile("p1.png"), pngFile("p2.png")]);
+
+  await page.getByTestId("graduation-snap-save").click();
+  await expect(page.getByText("졸업스냅 내용을 저장했습니다")).toBeVisible();
+
+  const { graduationSnap } = await getMockState(request, namespace);
+  expect(graduationSnap.title).toBe("2027 연영회 졸업스냅");
+  expect(graduationSnap.applyButtonLabel).toBe("지금 신청하기");
+  expect(graduationSnap.packages).toHaveLength(3);
+  expect(graduationSnap.packages[2]).toEqual({
+    name: "단체",
+    badge: null,
+    price: "120,000원",
+    details: [{ label: "인원", value: "4인까지" }],
+  });
+  expect(graduationSnap.deliverySteps).toEqual(
+    before.graduationSnap.deliverySteps.slice(0, 3),
+  );
+  expect(graduationSnap.posterImage).toEqual({
+    imageUrl: expect.stringContaining("poster.png"),
+    width: 1,
+    height: 1,
+  });
+  expect(graduationSnap.featureImage).toBeNull();
+  // 기존 사진은 순서와 크기를 그대로 두고 새 사진이 뒤에 붙는다
+  expect(graduationSnap.portfolioImages.slice(0, 3)).toEqual(
+    before.graduationSnap.portfolioImages,
+  );
+  expect(graduationSnap.portfolioImages.slice(3).map((image) => image.width)).toEqual([
+    1, 1,
+  ]);
+  // 손대지 않은 항목도 남는다. 안내 본문은 리치 텍스트 에디터가 불러오면서 Tiptap 모양
+  // (<li><p>…</p></li>)으로 다시 쓰므로 HTML 대신 제목과 글자만 비교한다.
+  const readNotices = (notices: typeof graduationSnap.notices) =>
+    notices.map((notice) => ({
+      title: notice.title,
+      text: notice.bodyHtml.replace(/<[^>]+>/g, ""),
+    }));
+  expect(readNotices(graduationSnap.notices)).toEqual(
+    readNotices(before.graduationSnap.notices),
+  );
+});
+
+test("필수 칸을 비우면 저장하지 않는다", async ({ page, context, request }, testInfo) => {
+  const namespace = `${testInfo.project.name}-w${testInfo.parallelIndex}-graduation-snap-invalid`;
+  await resetMockState(request, namespace);
+  await setMockSession(context, { role: "president", namespace });
+
+  await page.goto("/dashboard/settings/graduation-snap", {
+    waitUntil: "domcontentloaded",
+  });
+  await page.getByLabel("신청 링크").fill("forms.gle/abc");
+  await page.getByTestId("graduation-snap-save").click();
+
+  await expect(
+    page.getByText("신청 링크은(는) http:// 또는 https:// 로 시작하는 주소여야 합니다."),
+  ).toBeVisible();
+  const { graduationSnap } = await getMockState(request, namespace);
+  expect(graduationSnap.applyUrl).toBe(DEFAULT_GRADUATION_SNAP.applyUrl);
+});
+
+test("홈 첫 화면을 졸업스냅이나 특정 전시로 바꾼다", async ({
+  page,
+  context,
+  request,
+}, testInfo) => {
+  const namespace = `${testInfo.project.name}-w${testInfo.parallelIndex}-home-hero`;
+  await resetMockState(request, namespace);
+  await setMockSession(context, { role: "president", namespace });
+  const before = await getMockState(request, namespace);
+
+  await page.goto("/dashboard/settings/site", { waitUntil: "domcontentloaded" });
+  const hero = page.getByTestId("home-hero-settings");
+  await expect(page.getByTestId("home-hero-type-latest-exhibition")).toBeChecked();
+
+  await page.getByTestId("home-hero-type-graduation-snap").check();
+  await page.getByTestId("home-hero-save").click();
+  await expect(hero.getByText("홈 첫 화면 설정을 저장했습니다.")).toBeVisible();
+  let state = await getMockState(request, namespace);
+  expect(state.siteSettings.homeHeroType).toBe("graduation_snap");
+  expect(state.siteSettings.homeHeroTargetId).toBeNull();
+
+  // 공개 전시 목록에서 고른다. 공개 읽기는 기본 상태를 쓰므로 그 전시 id 가 그대로 저장된다.
+  await page.getByTestId("home-hero-type-exhibition").check();
+  const select = page.getByTestId("home-hero-target");
+  const firstOption = select.locator("option").nth(1);
+  const exhibitionId = await firstOption.getAttribute("value");
+  expect(exhibitionId).toBeTruthy();
+  await select.selectOption(exhibitionId!);
+  await page.getByTestId("home-hero-save").click();
+  await expect(hero.getByText("홈 첫 화면 설정을 저장했습니다.")).toBeVisible();
+
+  state = await getMockState(request, namespace);
+  expect(state.siteSettings.homeHeroType).toBe("exhibition");
+  expect(state.siteSettings.homeHeroTargetId).toBe(exhibitionId);
+  // 기본 설정 칸은 건드리지 않는다
+  expect({ ...state.siteSettings, homeHeroType: null, homeHeroTargetId: null }).toEqual({
+    ...before.siteSettings,
+    homeHeroType: null,
+    homeHeroTargetId: null,
+  });
+});
