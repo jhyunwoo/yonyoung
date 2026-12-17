@@ -98,8 +98,8 @@ html {
 body {
   margin: 0;
   font-family:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR",
-    "Helvetica Neue", Arial, sans-serif;
+    "IBM Plex Sans KR", "IBM Plex Sans KR Fallback", "Apple SD Gothic Neo",
+    "Malgun Gothic", sans-serif;
   background-color: var(--bg-primary);
   color: var(--text-primary);
   line-height: 1.6;
