@@ -31,6 +31,7 @@ export const navItems: NavItem[] = [
       { href: "/about", label: "소개" },
       { href: "/about/photographers", label: "PHOTOGRAPHERS" },
       { href: "/about/recruiting", label: "RECRUITING" },
+      { href: "/about/graduation-snap", label: "졸업스냅 프로젝트" },
     ],
   },
   {

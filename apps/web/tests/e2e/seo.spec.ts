@@ -48,7 +48,13 @@ test("search crawlers can discover public pages", async ({ request, baseURL }) =
   const sitemap = await request.get("/sitemap.xml");
   expect(sitemap.ok()).toBe(true);
   const xml = await sitemap.text();
-  for (const path of ["/", "/about", "/about/recruiting"]) {
+  for (const path of [
+    "/",
+    "/about",
+    "/about/recruiting",
+    "/about/graduation-snap",
+    "/about/graduation-snap/portfolio",
+  ]) {
     expect(xml).toContain(`<loc>${baseURL}${path}</loc>`);
   }
   expect(xml).not.toContain("/dashboard");

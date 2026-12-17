@@ -8,11 +8,11 @@ import {
   PhotoCaptionCard,
   ROW_LANDSCAPE_SIZES,
 } from "@/app/(home)/_components/editorial-media";
-import { buttonOutlineClass, eyebrowClass } from "@/app/(home)/_components/public-ui";
+import { buttonOutlineClass } from "@/app/(home)/_components/public-ui";
 import PageViewTracker from "@/app/_components/page-view-tracker";
 import {
   flattenLinktreeItems,
-  getFeaturedPublicExhibition,
+  getPublicHomeHero,
   listPublicActivities,
   listPublicLinktrees,
 } from "@/features/public/services/public-read-service";
@@ -29,9 +29,10 @@ import { formatKoreanDateRange } from "@/shared/utils/date-formatters";
 const getHomePrimaryData = async () => {
   return Promise.all([
     listPublicActivities(),
-    // 히어로에 띄울 전시는 "지금" 기준으로 골라야 해서 서버 캐시 안에서 결정한다.
-    // 예전에는 클라이언트가 하이드레이션 후 다시 골라 LCP 이미지를 두 번 받았다.
-    getFeaturedPublicExhibition(),
+    // 히어로는 사이트 설정(최근 전시 · 고른 전시 · 고른 활동 · 졸업스냅)에 따라 서버에서 정한다.
+    // 캐시된 읽기만 조합하므로 instant 계약을 깨지 않는다. 예전에는 클라이언트가 하이드레이션 후
+    // 전시를 다시 골라 LCP 이미지를 두 번 받았다.
+    getPublicHomeHero(),
   ]);
 };
 
@@ -74,7 +75,11 @@ const HomeQuickLinksSection = async () => {
                 data-testid={`home-quicklink-card-${item.id}`}
                 className="group flex h-full min-w-0 flex-col border-t border-(--surface-border) py-5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--text-primary)"
               >
-                <p className={eyebrowClass}>{item.groupName}</p>
+                {/* 그룹 이름은 관리자가 입력한 값이라 eyebrow 의 대문자 · 넓은 자간을 쓰지 않는다
+                    (링크트리 페이지와 같은 작은 muted 라벨). */}
+                <p className="text-sm font-medium text-(--text-muted) wrap-anywhere">
+                  {item.groupName}
+                </p>
                 {/* 공백 없는 긴 링크 이름이 좁은 화면에서 칸을 밀어내지
                     않도록 임의 위치에서 줄바꿈한다. */}
                 <p className="mt-2 text-lg font-medium text-(--text-primary) wrap-anywhere underline-offset-4 group-hover:underline">
@@ -114,7 +119,7 @@ const HomeQuickLinksSection = async () => {
 export const instant = true;
 
 export default async function HomePage() {
-  const [activities, featuredExhibition] = await getHomePrimaryData();
+  const [activities, hero] = await getHomePrimaryData();
 
   const recentActivities = activities.slice(0, 6);
   const featuredActivities = recentActivities.slice(0, FEATURED_ACTIVITY_COUNT);
@@ -171,10 +176,7 @@ export default async function HomePage() {
       <PageViewTracker pageType="home" />
       <JsonLd data={organizationJsonLd} />
       <JsonLd data={websiteJsonLd} />
-      <HeroShowcase
-        featuredExhibition={featuredExhibition}
-        recentActivities={recentActivities}
-      />
+      <HeroShowcase hero={hero} recentActivities={recentActivities} />
 
       <SectionShell
         id="recent-activities"

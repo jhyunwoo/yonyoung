@@ -145,6 +145,10 @@ const generations = [
   },
 ];
 
+/** 홈 히어로 e2e 가 고르는 전시·활동 id. 계약이 히어로 대상으로 UUID 만 받는다. */
+export const HERO_EXHIBITION_ID = "8d2f4b6a-1c3e-4a5b-8f7d-9e0a1b2c3d4e";
+export const HERO_ACTIVITY_ID = "3f6c8a2e-5b1d-4c7e-9a4f-2d8e6b1c0a71";
+
 const activities = [
   {
     id: "act-1",
@@ -238,6 +242,23 @@ const activities = [
     updatedBy: actor("user-manager", "박부장", "manager", "박", "부장"),
     detailImages: [],
   },
+  /*
+    홈 히어로로 고를 수 있는 활동. 계약이 히어로 대상 id 로 UUID 만 받아서 위의 act-* 는 고를 수
+    없다. 가장 오래된 활동이라 최근 활동 목록의 앞쪽 순서는 바뀌지 않는다.
+  */
+  {
+    id: HERO_ACTIVITY_ID,
+    title: "신입생 환영 출사",
+    description: "<p>가을 학기 신입생과 함께한 출사입니다.</p>",
+    startDate: new Date("2024-09-14").getTime(),
+    endDate: new Date("2024-09-14").getTime(),
+    coverImageUrl: "https://images.mock.local/activities/hero-activity-cover.jpg",
+    generationId: "gen-58",
+    createdAt: now - 1000 * 60 * 60 * 120,
+    updatedAt: now - 1000 * 60 * 60 * 120,
+    updatedBy: actor("user-manager", "박부장", "manager", "박", "부장"),
+    detailImages: [],
+  },
   // 띄어쓰기 없는 긴 한글 제목 — keep-all 때문에 한 어절이 되어 모바일 가로 깨짐 회귀를 잡는다.
   // 맨 뒤라 홈 · 활동 기록의 캡션 격자에 들어간다.
   {
@@ -282,6 +303,25 @@ const exhibitions = [
         updatedAt: now - 1000 * 60 * 60 * 96,
       },
     ],
+  },
+  /*
+    홈 히어로로 고를 수 있는 전시(UUID). exh-1 보다 오래되어 "최근 전시"(기본 히어로)는 그대로
+    exh-1 이다.
+  */
+  {
+    id: HERO_EXHIBITION_ID,
+    title: "가을 소전시",
+    startDate: new Date("2024-11-05").getTime(),
+    endDate: new Date("2024-11-10").getTime(),
+    generationId: "gen-58",
+    place: "연세대학교 백양관",
+    placeAddress: "서울특별시 서대문구 연세로 50",
+    coverImageUrl: "https://images.mock.local/exhibitions/hero-exhibition-cover.jpg",
+    description: "<p>58기 가을 소전시입니다.</p>",
+    createdAt: now - 1000 * 60 * 60 * 144,
+    updatedAt: now - 1000 * 60 * 60 * 144,
+    updatedBy: actor("user-vice", "이부회장", "vice_president", "이", "부회장"),
+    detailImages: [],
   },
   // 띄어쓰기 없는 긴 한글 제목 — 전시 목록의 사진 · 글 행 제목 가로 깨짐 회귀용.
   // exh-1 보다 먼저 끝나 홈 히어로의 노출 전시는 그대로 exh-1 이다.
@@ -421,6 +461,31 @@ export const defaultRoleUserId: Record<Exclude<MockRole, "guest">, string> = {
   unverified: "user-unverified",
 };
 
+/*
+  졸업스냅은 시안 기본 내용에 포트폴리오 사진만 더한다. 크기를 모르는 사진(레거시·HEIC)도 한 장 둔다.
+  포스터·대표 사진은 비워 두어 자리 표시가 그려지는지 볼 수 있게 한다.
+*/
+const graduationSnap = {
+  ...DEFAULT_GRADUATION_SNAP,
+  portfolioImages: [
+    {
+      imageUrl: "https://images.mock.local/graduation-snap/1.jpg",
+      width: 1448,
+      height: 1920,
+    },
+    {
+      imageUrl: "https://images.mock.local/graduation-snap/2.jpg",
+      width: 1080,
+      height: 1920,
+    },
+    {
+      imageUrl: "https://images.mock.local/graduation-snap/3.jpg",
+      width: null,
+      height: null,
+    },
+  ],
+};
+
 export const createMockState = (): MockState => ({
   users: users.map((user) => ({ ...user })),
   generations: generations.map((generation) => ({ ...generation })),
@@ -439,7 +504,7 @@ export const createMockState = (): MockState => ({
   })),
   recruitingPlan: { ...recruitingPlan },
   siteSettings: { ...DEFAULT_SITE_SETTINGS },
-  graduationSnap: structuredClone(DEFAULT_GRADUATION_SNAP),
+  graduationSnap: structuredClone(graduationSnap),
   uploads: {},
   auditLogs: auditLogs.map((log) => ({ ...log, changedFields: [...log.changedFields] })),
 });

@@ -20,6 +20,11 @@ type PhotoGalleryControllerProps = {
   fallbackAspect: number;
   refAspect: number;
   "data-testid"?: string;
+  /**
+   * 목록의 배치 클래스. 기본은 justified rows(`.photo-gallery`)이고, 졸업스냅 포트폴리오처럼
+   * 다른 배치로 그린 타일에 같은 라이트박스를 붙일 때만 바꾼다.
+   */
+  className?: string;
   /** 서버에서 그린 `<li>` 타일들 */
   children: ReactNode;
 };
@@ -58,6 +63,7 @@ export function PhotoGalleryController({
   fallbackAspect,
   refAspect,
   "data-testid": dataTestId,
+  className = "photo-gallery",
   children,
 }: PhotoGalleryControllerProps) {
   const listRef = useRef<HTMLUListElement | null>(null);
@@ -202,7 +208,7 @@ export function PhotoGalleryController({
       <ul
         ref={listRef}
         onClick={onClick}
-        className="photo-gallery"
+        className={className}
         style={{ "--gallery-ref-aspect": String(refAspect) } as CSSProperties}
         data-testid={dataTestId}
       >

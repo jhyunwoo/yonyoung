@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { PUBLIC_CACHE_WRITE } from "./support/public-cache-write";
 import { setMockSession } from "./support/session";
 import {
   expectCollectionDelta,
@@ -12,7 +13,8 @@ const MOCK_API_BASE_URL = "http://127.0.0.1:4010";
 const makeNamespace = (projectName: string, parallelIndex: number, key: string): string =>
   `${projectName}-w${parallelIndex}-${key}`;
 
-test.describe("domain CRUD journeys", () => {
+// 저장이 공개 캐시 태그를 버리므로 home-hero 프로젝트에서 따로 돈다(support/public-cache-write.ts).
+test.describe("domain CRUD journeys", { tag: PUBLIC_CACHE_WRITE }, () => {
   test("linktree create and delete mutate state", async ({
     page,
     context,

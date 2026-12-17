@@ -52,6 +52,10 @@ export const useSelectedImageFile = (initialImageUrl = "") => {
       setImageUrl(nextImageUrl);
       clearPreview();
       setSelectedFile(null);
+      // input 이 고른 파일을 쥐고 있으면 같은 파일을 다시 골라도 change 가 나지 않는다.
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
     },
   };
 };

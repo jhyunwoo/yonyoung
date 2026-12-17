@@ -33,6 +33,16 @@ const STATIC_ROUTES: StaticSitemapRoute[] = [
     priority: 0.7,
   },
   {
+    path: "/about/graduation-snap",
+    changeFrequency: "monthly",
+    priority: 0.7,
+  },
+  {
+    path: "/about/graduation-snap/portfolio",
+    changeFrequency: "monthly",
+    priority: 0.6,
+  },
+  {
     path: "/archive/records",
     changeFrequency: "daily",
     priority: 0.9,

@@ -16,14 +16,20 @@ type CoverImageFieldProps = {
   disabled: boolean;
   /** 수정 폼에서 지금 등록된 대표 사진. 있으면 "교체(선택)" 형태로 그린다. */
   currentImage?: { url: string; alt: string };
+  /** 칸 이름. 기본은 활동·전시의 "대표 이미지"다. 뒤에 "를"이 붙으므로 받침 없는 이름을 쓴다. */
+  label?: string;
+  /** 비워 둘 수 있는 사진이면 등록된 사진이 없을 때 "(필수)" 대신 "(선택)"을 붙인다. */
+  optional?: boolean;
 };
 
-/** 활동·전시 폼의 대표 사진 선택 칸. */
+/** 활동·전시 폼의 대표 사진 선택 칸. 졸업스냅 포스터·대표 사진도 이름만 바꿔 쓴다. */
 export default function CoverImageField({
   testIdPrefix,
   cover,
   disabled,
   currentImage,
+  label = "대표 이미지",
+  optional = false,
 }: CoverImageFieldProps) {
   const { selectedFile, fileInputRef, previewUrl, selectFile, openFilePicker } = cover;
   const controls = (
@@ -51,7 +57,9 @@ export default function CoverImageField({
   if (!currentImage) {
     return (
       <label className="block space-y-1">
-        <span className="text-sm font-semibold text-ink">대표 이미지 (필수)</span>
+        <span className="text-sm font-semibold text-ink">
+          {label} ({optional ? "선택" : "필수"})
+        </span>
         {controls}
         <p className="text-xs text-ink-muted">
           {selectedFile
@@ -63,7 +71,7 @@ export default function CoverImageField({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={previewUrl}
-              alt="대표 이미지 미리보기"
+              alt={`${label} 미리보기`}
               className="h-full w-full object-cover"
             />
           </div>
@@ -74,7 +82,7 @@ export default function CoverImageField({
 
   return (
     <div className="space-y-2 rounded-lg border border-hairline p-4">
-      <p className="text-sm font-semibold text-ink">대표 이미지 교체 (선택)</p>
+      <p className="text-sm font-semibold text-ink">{label} 교체 (선택)</p>
       <div className="relative aspect-[4/3] w-full max-w-md overflow-hidden rounded-lg border border-hairline bg-canvas-soft">
         <Image
           src={currentImage.url}
@@ -89,14 +97,14 @@ export default function CoverImageField({
       <p className="text-xs text-ink-muted">
         {selectedFile
           ? `선택됨: ${selectedFile.name}`
-          : "대표 이미지를 교체하지 않으려면 비워 두세요."}
+          : `${label}를 교체하지 않으려면 비워 두세요.`}
       </p>
       {previewUrl ? (
         <div className="relative aspect-[4/3] w-full max-w-md overflow-hidden rounded-lg border border-success-hairline bg-success-soft">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={previewUrl}
-            alt="새 대표 이미지 미리보기"
+            alt={`새 ${label} 미리보기`}
             className="h-full w-full object-cover"
           />
         </div>

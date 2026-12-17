@@ -164,9 +164,11 @@ components:
     columns: "4 / 8" # lg 이상, 그 아래는 위아래로 쌓음
     headingTypography: "{typography.section-heading}"
   hero-feature:
-    height: "calc(82svh - 72px)" # md: calc(100svh - 80px)
-    overlayGradient: "linear-gradient(to top, rgba(0,0,0,0.6), rgba(0,0,0,0.25), transparent)"
-    titleTypography: "{typography.hero-title}"
+    layouts: "cover | poster" # 가로 사진은 화면을 덮고, 세로 포스터는 자르지 않고 글 옆에 둔다
+    height: "calc(82svh - 72px)" # cover. md: calc(100svh - 80px)
+    overlayGradient: "linear-gradient(to top, rgba(0,0,0,0.75), rgba(0,0,0,0.55) calc(100% - 8rem), transparent)" # cover
+    posterHeight: "min(56svh, 28rem)" # poster. md: min(100svh - 80px - 8rem, 40rem)
+    titleTypography: "{typography.hero-title}" # <p>
   image-with-text-row:
     mediaWidth: "58%" # portrait(포스터): 38% → lg 34%
     mediaAspectRatio: "3 / 2" # portrait: 2 / 3
@@ -339,7 +341,7 @@ var(--font-instrument-sans), "Pretendard Variable", "Pretendard",
 | 토큰                           | 크기 (모바일 → md) | 굵기 | 행간 | 자간    | 쓰는 곳                                            |
 | ------------------------------ | ------------------ | ---- | ---- | ------- | -------------------------------------------------- |
 | `{typography.display}`         | 52px → 72px        | 500  | 1.05 | −0.01em | 홈 h1 "연영회" — **홈에서 단 1회**                 |
-| `{typography.hero-title}`      | 36px → 60px        | 500  | 1.1  | −0.01em | 전면 사진 위 제목 (h2)                             |
+| `{typography.hero-title}`      | 36px → 60px        | 500  | 1.1  | −0.01em | 홈 히어로 제목 (`<p>`, 전면 사진 위 · 포스터 옆)   |
 | `{typography.page-title}`      | 36px → 52px        | 500  | 1.15 | −0.01em | `PageTitleHero` · 상세 · 사진가 · 오류 페이지의 h1 |
 | `{typography.headline}`        | 32px → 44px        | 500  | 1.15 | −0.01em | `SectionShell` 가운데 제목 (h2)                    |
 | `{typography.row-title}`       | 28px → 36px        | 500  | 1.2  | −0.01em | `ImageWithTextRow` 제목                            |
@@ -395,13 +397,13 @@ PageTitleHero               : pt-12 pb-14 md:pt-20 md:pb-20
 
 ### 사진 배치 패턴
 
-| 패턴                 | 구성                                                                                        | 쓰는 곳                                                     |
-| -------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| **전면 사진 히어로** | 헤더 아래 화면 전체(모바일 82svh)를 덮는 사진 + 아래쪽 그라디언트 위 eyebrow·제목·메타·링크 | 홈 첫 화면                                                  |
-| **사진 · 글 행**     | 사진 58%(3:2) 또는 포스터 38→34%(2:3) + 글. 행마다 좌우를 바꾼다. 모바일은 사진 위·글 아래  | 홈 최근 활동 앞 2건, 활동 기록 첫 건, 전시 목록             |
-| **캡션 격자**        | 테두리 없는 3:2 사진 + 아래 메타 · 제목 · 요약                                              | 홈 최근 활동 3건째부터(2열), 활동 기록(3열)                 |
-| **원본 비율 갤러리** | justified rows, 크롭 없음, 테두리 없음                                                      | 활동·전시 상세                                              |
-| **가는 선 목록**     | 머리선(`text-primary`) + 행 구분선(`surface-border`)                                        | 연간 활동 · 연혁 · 계좌 · 사용처 · 첨부 · 링크트리 · 퀵링크 |
+| 패턴                 | 구성                                                                                        | 쓰는 곳                                                        |
+| -------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| **전면 사진 히어로** | 헤더 아래 화면 전체(모바일 82svh)를 덮는 사진 + 아래쪽 그라디언트 위 eyebrow·제목·메타·링크 | 홈 첫 화면(가로 사진). 세로 포스터는 포스터 띠(`hero-feature`) |
+| **사진 · 글 행**     | 사진 58%(3:2) 또는 포스터 38→34%(2:3) + 글. 행마다 좌우를 바꾼다. 모바일은 사진 위·글 아래  | 홈 최근 활동 앞 2건, 활동 기록 첫 건, 전시 목록                |
+| **캡션 격자**        | 테두리 없는 3:2 사진 + 아래 메타 · 제목 · 요약                                              | 홈 최근 활동 3건째부터(2열), 활동 기록(3열)                    |
+| **원본 비율 갤러리** | justified rows, 크롭 없음, 테두리 없음                                                      | 활동·전시 상세                                                 |
+| **가는 선 목록**     | 머리선(`text-primary`) + 행 구분선(`surface-border`)                                        | 연간 활동 · 연혁 · 계좌 · 사용처 · 첨부 · 링크트리 · 퀵링크    |
 
 ### 브레이크포인트
 
@@ -464,7 +466,7 @@ PageTitleHero               : pt-12 pb-14 md:pt-20 md:pb-20
 
 ### 사진 위 글자
 
-사진 위에 글자를 얹는 곳은 **홈 전면 사진 하나뿐**이다. 아래쪽에만 `bg-gradient-to-t from-black/60 via-black/25 to-transparent`를 깔아 밝은 사진에서도 흰 글자가 읽히게 한다. 목록의 사진에는 글자를 얹지 않는다 — 캡션은 사진 **아래**에 두어 hover 없는 기기에서도 항상 보인다.
+사진 위에 글자를 얹는 곳은 **홈 전면 사진 하나뿐**이다. 글 뒤에는 아래 75%에서 글 위 55%까지 검정을 깔고, 그 위 8rem 에서 투명으로 흐리게 한 그라디언트 한 장을 둔다. 사진이 아무리 밝아도 흰 글자가 4.5:1 이상이다(흰 바탕에서 작은 eyebrow 4.7:1). 목록의 사진에는 글자를 얹지 않는다 — 캡션은 사진 **아래**에 두어 hover 없는 기기에서도 항상 보인다.
 
 ## Components
 
@@ -509,18 +511,39 @@ PageTitleHero               : pt-12 pb-14 md:pt-20 md:pb-20
 
 `EditorialSection({ eyebrow?, title, headingId?, children })` — `lg` 이상에서 왼쪽 4칸에 eyebrow·제목, 오른쪽 8칸에 본문. 그 아래 폭에서는 위아래로 쌓는다. 소개·모집·후원처럼 **글이 주인공인 페이지**의 기본 단위다.
 
-### `hero-feature` — 홈 전면 사진
+### `hero-feature` — 홈 히어로
 
-`HeroShowcase` 안의 `HeroFeaturePhoto`. 레이아웃은 아래 모양만 안다.
+`HeroShowcase` 안의 `HeroFeatureView`. 레이아웃은 아래 모양만 안다(`features/public/model/home-hero-feature.ts`).
 
 ```ts
-type HeroFeature = { href; imageUrl; imageAlt; eyebrow; title; meta; testId };
+type HeroFeature = {
+  href;
+  imageUrl; // null 이면 사진 자리에 "포스터 준비 중"
+  imageAlt;
+  eyebrow;
+  title;
+  meta;
+  layout: "cover" | "poster";
+  aspectRatio; // poster 프레임 비율(가로/세로). 모르면 null → 2:3
+  testIds: { link; image; meta };
+};
 ```
 
-지금은 노출 중인 전시(`featuredExhibition`)를 `toExhibitionFeature()`로 바꿔 넣는다. 다른 대상을 히어로에 올리려면 이 모양으로 바꾸는 함수 하나만 추가한다. 전시가 없으면 같은 높이의 빈 면에 "준비 중"을 둔다(링크 아님).
+대시보드 사이트 설정의 "홈 첫 화면"에서 고른 대상을 `toHeroFeature()`가 이 모양으로 바꾼다. 기본은 진행 중이거나 다가오는 전시 중 가장 이른 것, 없으면 가장 최근에 끝난 전시다. 특정 전시 · 활동 · 졸업스냅을 고를 수도 있다. 다른 대상을 올리려면 이 모양으로 바꾸는 함수 하나만 추가한다. 보여 줄 전시가 하나도 없으면 전면 사진과 같은 높이의 빈 면에 "준비 중"을 둔다(링크 아님).
 
-- 사진: `priority` + `fetchPriority="high"`(LCP), `sizes="100vw"`, 패럴랙스로 최대 110px 내려가므로 프레임 위로 110px 더 잡는다
-- 글: 아래쪽 그라디언트 위에 흰색 eyebrow · `{typography.hero-title}` · 메타 · "자세히 보기"
+| 대상     | `layout`                                                                     | eyebrow           | `testIds` (link · image · meta)                                                                    |
+| -------- | ---------------------------------------------------------------------------- | ----------------- | -------------------------------------------------------------------------------------------------- |
+| 전시     | `poster`                                                                     | `Exhibition`      | `home-hero-exhibition-card-<id>` · `home-hero-exhibition-image` · `home-hero-exhibition-meta`      |
+| 활동     | `cover`                                                                      | `Activity`        | `home-hero-activity-feature-<id>` · `home-hero-activity-image` · `home-hero-activity-meta`         |
+| 졸업스냅 | 저장된 사진이 가로로 넓으면 `cover`, 그 밖(세로·정사각·크기 모름)은 `poster` | `Graduation Snap` | `home-hero-graduation-snap` · `home-hero-graduation-snap-image` · `home-hero-graduation-snap-meta` |
+
+링크에는 `data-hero-layout="cover"` 또는 `"poster"`가 붙는다.
+
+- **`cover` — 전면 사진**: 가로 사진이 헤더 아래부터 화면 끝까지(모바일 82svh) 덮는다(`object-cover`, `sizes="100vw"`). 패럴랙스로 최대 110px 내려가므로 프레임 위로 110px 더 잡는다. 글은 아래쪽 그라디언트 한 장(위 "사진 위 글자") 위에 흰색 eyebrow · 제목 · 메타 · "자세히 보기".
+- **`poster` — 포스터 띠**: 세로 포스터를 자르지 않고(`object-contain`) `bg-secondary` 띠 위 글 옆에 둔다. 포스터 높이는 모바일 `min(56svh, 28rem)`, 데스크톱은 헤더와 위아래 여백을 뺀 화면 높이(최대 40rem)이고 폭은 비율이 정한다. 모바일은 포스터 위 · 글 아래로 쌓는다. 글은 잉크 색.
+- 제목은 `{typography.hero-title}` 크기의 `<p>`다. 히어로가 페이지 h1("연영회")보다 앞에 나오므로 제목 요소로 두지 않는다.
+- 사진은 두 모양 모두 `priority` + `fetchPriority="high"`(LCP).
+- 키보드 포커스: 링크를 덮는 사진이 링크의 box-shadow 를 가리므로 링크 맨 위의 빈 요소에 두 색 띠를 그린다(안쪽 6px 검정 70%, 가장자리에서 2~4px 흰 선). 밝은 사진 · 어두운 사진 · 포스터 띠(라이트/다크) 어디서든 보인다.
 - 사진 아래 소개 블록: eyebrow · h1 "연영회" + "연세대학교 사진 동아리" · 소개문 · CTA 3개 · `Since 1966` / `Recent Activity` 한 줄
 
 ### `image-with-text-row` — 사진 · 글 행
@@ -639,17 +662,18 @@ type HeroFeature = { href; imageUrl; imageAlt; eyebrow; title; meta; testId };
 - `(home)`의 모든 `<Image>`는 `data-image-skeleton` 프레임 안에 두고 `suppressHydrationWarning`을 붙인다(`public-image-skeleton-contract` 테스트).
 - **`sizes` 필수.** 기준 폭은 `public-container`의 콘텐츠 폭(위 Layout 표)이고, ≥1440px 에서는 vw 대신 실제 px 를 적는다.
 
-| 자리                      | `sizes`                                                                                            | 계산                               |
-| ------------------------- | -------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| 홈 전면 사진              | `100vw`                                                                                            | 화면 폭 전체                       |
-| 사진 · 글 행 (가로)       | `(min-width: 1440px) 761px, (min-width: 768px) 56vw, calc(100vw - 40px)`                           | 1312 × 0.58                        |
-| 사진 · 글 행 (포스터)     | `(min-width: 1440px) 446px, (min-width: 1024px) 34vw, (min-width: 768px) 38vw, calc(100vw - 40px)` | 1312 × 0.34                        |
-| 홈 캡션 격자 (2열)        | `(min-width: 1440px) 636px, (min-width: 640px) 46vw, calc(100vw - 40px)`                           | (1312 − 40) / 2                    |
-| 활동 기록 캡션 격자 (3열) | `(min-width: 1440px) 411px, (min-width: 1024px) 30vw, (min-width: 640px) 46vw, calc(100vw - 40px)` | (1312 − 80) / 3                    |
-| 상세 갤러리 타일          | `(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1440px) 38vw, 548px`              | 1312 / 3 × 1.25 (커지는 타일 여유) |
-| 모집 홍보 이미지          | `(min-width: 1440px) 419px, (min-width: 1024px) 30vw, (min-width: 640px) 50vw, 100vw`              | 12칸 중 8칸(861px)을 2열로         |
+| 자리                      | `sizes`                                                                                            | 계산                                |
+| ------------------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| 홈 전면 사진              | `100vw`                                                                                            | 화면 폭 전체                        |
+| 홈 포스터 히어로          | `(min-width: 768px) 512px, 360px`                                                                  | 높이 최대 40rem(모바일 28rem) × 0.8 |
+| 사진 · 글 행 (가로)       | `(min-width: 1440px) 761px, (min-width: 768px) 56vw, calc(100vw - 40px)`                           | 1312 × 0.58                         |
+| 사진 · 글 행 (포스터)     | `(min-width: 1440px) 446px, (min-width: 1024px) 34vw, (min-width: 768px) 38vw, calc(100vw - 40px)` | 1312 × 0.34                         |
+| 홈 캡션 격자 (2열)        | `(min-width: 1440px) 636px, (min-width: 640px) 46vw, calc(100vw - 40px)`                           | (1312 − 40) / 2                     |
+| 활동 기록 캡션 격자 (3열) | `(min-width: 1440px) 411px, (min-width: 1024px) 30vw, (min-width: 640px) 46vw, calc(100vw - 40px)` | (1312 − 80) / 3                     |
+| 상세 갤러리 타일          | `(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1440px) 38vw, 548px`              | 1312 / 3 × 1.25 (커지는 타일 여유)  |
+| 모집 홍보 이미지          | `(min-width: 1440px) 419px, (min-width: 1024px) 30vw, (min-width: 640px) 50vw, 100vw`              | 12칸 중 8칸(861px)을 2열로          |
 
-- **`priority` / `fetchPriority="high"`는 페이지의 LCP 사진 한 장에만.** 홈 전면 사진, 활동 기록 첫 사진, 전시 목록 첫 포스터, 상세 갤러리 첫 장.
+- **`priority` / `fetchPriority="high"`는 페이지의 LCP 사진 한 장에만.** 홈 히어로 사진(전면 · 포스터), 활동 기록 첫 사진, 전시 목록 첫 포스터, 상세 갤러리 첫 장.
 - 변환 대상이 아닌 자산(로컬 `/public`, 구글 프로필)은 `shouldUseUnoptimizedImage()`로 판정해 `unoptimized`를 넘긴다.
 - `images.deviceSizes` / `imageSizes`는 Cloudflare 무료 한도(월 5,000 변환)를 위해 줄여 둔 값이다. 늘리지 말 것.
 

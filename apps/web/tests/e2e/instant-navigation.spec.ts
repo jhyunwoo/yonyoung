@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { instant } from "@next/playwright";
+import { DEFAULT_GRADUATION_SNAP } from "@yonyoung/contracts/graduation-snap";
 
 /*
   Instant Navigation 회귀 테스트 (Next.js 16.3).
@@ -204,6 +205,43 @@ test.describe("Instant Navigation", () => {
       await expect(page.getByTestId("about-annual-activities")).toBeVisible();
       await expectSharedShell(page);
     });
+  });
+
+  test("홈 → 졸업스냅 안내: 본문까지 즉시 보인다", async ({ page }) => {
+    await page.goto("/");
+    await settle(page);
+    await openHeaderMenu(page, "about");
+
+    await instant(page, async () => {
+      await clickHeaderLink(page, "졸업스냅 프로젝트");
+
+      await expect(
+        page.getByRole("heading", { name: DEFAULT_GRADUATION_SNAP.title, level: 1 }),
+      ).toBeVisible();
+      // 안내는 전부 캐시된 읽기라 포스터 자리와 패키지까지 셸에 들어 있어야 한다.
+      await expect(page.getByTestId("graduation-snap-poster")).toBeVisible();
+      await expect(page.getByTestId("graduation-snap-packages")).toBeVisible();
+      await expectSharedShell(page);
+    });
+
+    await expect(page).toHaveURL(/\/about\/graduation-snap$/);
+  });
+
+  test("졸업스냅 안내 → 포트폴리오: 사진 목록까지 즉시 보인다", async ({ page }) => {
+    await page.goto("/about/graduation-snap");
+    await settle(page);
+
+    await instant(page, async () => {
+      await page.getByTestId("graduation-snap-portfolio-link").click();
+
+      await expect(
+        page.getByRole("heading", { name: "졸업스냅 포트폴리오", level: 1 }),
+      ).toBeVisible();
+      await expect(page.getByTestId("graduation-snap-portfolio-gallery")).toBeVisible();
+      await expectSharedShell(page);
+    });
+
+    await expect(page).toHaveURL(/\/about\/graduation-snap\/portfolio$/);
   });
 
   test("홈 → 링크트리: 목록까지 즉시 보인다", async ({ page }) => {

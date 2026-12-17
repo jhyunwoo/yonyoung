@@ -24,8 +24,17 @@ const SETTINGS_MENU_ITEMS: DashboardSettingsMenuItem[] = [
   {
     key: "settings-site",
     label: "기본 설정",
-    description: "하단 연락처와 후원 계좌 같은 사이트 기본 정보를 바꿀 수 있습니다.",
+    description:
+      "홈 첫 화면, 하단 연락처, 후원 계좌 같은 사이트 기본 정보를 바꿀 수 있습니다.",
     href: "/dashboard/settings/site",
+    privilegedOnly: true,
+  },
+  {
+    key: "settings-graduation-snap",
+    label: "졸업스냅 프로젝트",
+    description:
+      "졸업스냅 안내·포트폴리오 페이지의 패키지, 기간, 신청 링크, 사진을 관리할 수 있습니다.",
+    href: "/dashboard/settings/graduation-snap",
     privilegedOnly: true,
   },
   {
