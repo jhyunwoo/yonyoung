@@ -63,7 +63,9 @@ prefetches=1  cards=2  urls=["/archive/records?_rsc=..."]
 
 카드별 URL 프리페치는 **0건**이다. Partial Prefetching 이 카드 링크들을 라우트 공용
 App Shell 하나로 접고 있다는 뜻이다. `tests/e2e/performance-budget.spec.ts` 가
-**절대 상한 4** 로 고정한다(시드가 커져도 이 숫자를 올리면 안 된다).
+세그먼트 데이터 프리페치를 받는 카드 주소가 **하나**인지로 고정한다(시드가 커져도
+이 숫자를 올리면 안 된다). 라우트 트리(`/_tree`) 요청은 타이밍에 따라 카드 수만큼
+나갈 수 있어 세지 않는다.
 
 ## 4. 대시보드 인증 왕복
 

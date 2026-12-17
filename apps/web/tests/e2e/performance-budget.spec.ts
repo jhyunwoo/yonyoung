@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Request } from "@playwright/test";
 
 /*
   성능 예산 회귀 테스트.
@@ -86,43 +86,78 @@ test("공개 라우트에 콘솔 에러와 런타임 예외가 없다", async ({
 });
 
 test("아카이브 목록의 프리페치가 카드 수만큼 늘어나지 않는다", async ({ page }) => {
-  const prefetches: string[] = [];
-  page.on("request", (request) => {
-    const url = new URL(request.url());
-    const isPrefetch =
-      request.headers()["next-router-prefetch"] !== undefined ||
-      url.searchParams.has("_rsc");
-    if (isPrefetch && url.pathname.startsWith("/archive/records")) {
-      prefetches.push(`${url.pathname}${url.search}`);
-    }
-  });
-
-  await page.goto("/archive/records", { waitUntil: "load" });
-  await page.mouse.wheel(0, 4000);
-  await expect(page.getByTestId("archive-records-grid")).toBeVisible();
-
-  // 첫 카드는 사진 행, 나머지는 안쪽 격자에 있어 직계 자식만 세면 1장으로 보인다.
-  const cardCount = await page
-    .getByTestId("archive-records-grid")
-    .locator("[data-testid^='archive-record-card-']")
-    .count();
-  // 카드가 여러 장이어야 "프리페치가 카드 수를 따라가지 않는다"를 볼 수 있다.
-  expect(cardCount).toBeGreaterThan(1);
-
   /*
-    상한이 **절대값**인 것이 요점이다. Partial Prefetching 이 켜져 있으면 카드들은
-    라우트당 App Shell 을 공유하므로 프리페치 수가 카드 수를 따라 늘지 않는다.
-    누군가 카드에 `prefetch={true}` 를 붙이면 URL 별 프리페치가 카드 수만큼 살아나고,
-    시드가 조금만 커져도 이 상한을 넘는다. 그래서 시드가 늘어나도 이 숫자는
+    카드 상세(/archive/records/<id>)로 가는 RSC 프리페치를 두 가지로 나눠 본다.
+
+    - 라우트 트리(`next-router-segment-prefetch: /_tree`): 링크가 어느 라우트인지 알아내는
+      작은 요청이다. 한 카드의 트리가 먼저 돌아오면 나머지 카드는 같은 라우트 패턴으로
+      짐작해 건너뛰므로 몇 건이 나가는지는 타이밍에 달렸다(빠른 맥 1~2건, CI 는 카드마다).
+      자동 프리페치에서도 카드 수만큼 나갈 수 있어 세지 않는다.
+    - 그 밖의 요청(세그먼트 데이터): Partial Prefetching 의 자동 프리페치는 라우트당 App Shell
+      하나를 받아 모든 카드가 공유하므로, 카드가 몇 장이든 한 카드 주소로만 나간다.
+      카드에 `prefetch={true}` 를 붙이면 같은 세그먼트를 카드 id 마다 따로 받아 카드 주소마다
+      생긴다(Partial Prefetching 을 끄면 카드마다 전체 동적 프리페치가 된다).
+
+    그래서 세그먼트 데이터를 받는 카드 주소가 **하나**인지를 본다. 시드가 늘어도 이 1 은
     **올리면 안 된다** — 올리는 순간 이 테스트는 아무것도 지키지 못한다.
 
     소스 레벨 가드(`tests/unit/app-shared/public-bundle-policy.test.ts`)가
     `prefetch={true}` 자체를 막고, 이 테스트는 런타임에서 그 결과를 확인한다.
   */
-  const distinct = [...new Set(prefetches)];
+  const isRecordRsc = (request: Request) =>
+    request.headers()["rsc"] !== undefined &&
+    new URL(request.url()).pathname.startsWith("/archive/records/");
+  const dataTargets = new Set<string>();
+  let treeRequests = 0;
+  let inFlight = 0;
+  let lastActivityAt = Date.now();
+  page.on("request", (request) => {
+    if (!isRecordRsc(request)) return;
+    inFlight += 1;
+    lastActivityAt = Date.now();
+    if (request.headers()["next-router-segment-prefetch"] === "/_tree") {
+      treeRequests += 1;
+    } else {
+      dataTargets.add(new URL(request.url()).pathname);
+    }
+  });
+  const onSettled = (request: Request) => {
+    if (!isRecordRsc(request)) return;
+    inFlight -= 1;
+    lastActivityAt = Date.now();
+  };
+  page.on("requestfinished", onSettled);
+  page.on("requestfailed", onSettled);
+
+  await page.goto("/archive/records", { waitUntil: "load" });
+  await expect(page.getByTestId("archive-records-grid")).toBeVisible();
+
+  // 첫 카드는 사진 행, 나머지는 안쪽 격자에 있어 직계 자식만 세면 1장으로 보인다.
+  const cards = page
+    .getByTestId("archive-records-grid")
+    .locator("[data-testid^='archive-record-card-']");
+  const cardCount = await cards.count();
+  // 카드가 여러 장이어야 "프리페치가 카드 수를 따라가지 않는다"를 볼 수 있다.
+  expect(cardCount).toBeGreaterThan(1);
+
+  // 화면에 들어온 링크만 프리페치하므로 카드를 하나씩 화면에 들인다.
+  for (const card of await cards.all()) {
+    await card.scrollIntoViewIfNeeded();
+  }
+  /*
+    카드 프리페치가 다 끝날 때까지 기다린다. 끝나지 않는 조회수 요청이 있어
+    networkidle 은 쓸 수 없으므로, 카드 주소로 가는 RSC 요청이 2초 동안 없을 때를 본다.
+  */
+  await expect
+    .poll(
+      () => dataTargets.size > 0 && inFlight === 0 && Date.now() - lastActivityAt > 2_000,
+      { message: "카드 프리페치가 나가고 끝나야 한다", timeout: 15_000 },
+    )
+    .toBe(true);
+
   // 회귀 조사 시 실제 요청 목록이 로그에 남아야 한다.
   console.log(
-    `[perf] archive prefetches=${distinct.length} cards=${cardCount} urls=${JSON.stringify(distinct)}`,
+    `[perf] archive cards=${cardCount} tree-prefetches=${treeRequests} data-prefetch-urls=${JSON.stringify([...dataTargets])}`,
   );
-  expect(distinct.length).toBeLessThanOrEqual(4);
+  expect([...dataTargets]).toHaveLength(1);
 });
