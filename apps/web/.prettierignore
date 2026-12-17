@@ -6,5 +6,5 @@ playwright-report
 test-results
 pnpm-lock.yaml
 public/fonts
-app/(dashboard)/pretendard-font.css
-app/(home)/pretendard-font.css
+app/(dashboard)/font-faces.css
+app/(home)/font-faces.css

@@ -1,13 +1,13 @@
 @import "tailwindcss";
 
-/* Pretendard 동적 서브셋의 @font-face 선언(92개 유니코드 범위).
- * 생성 파일이며 `pnpm fonts:sync` 로 갱신한다. woff2 는 public/fonts/pretendard 에 있다.
+/* IBM Plex Sans KR 의 @font-face 선언(굵기마다 94개 유니코드 범위).
+ * 생성 파일이며 `pnpm fonts:sync` 로 갱신한다. woff2 는 public/fonts/ibm-plex-sans-kr 에 있다.
  *
  * 자체 호스팅하는 이유: next.config.ts 의 CSP 가 `font-src 'self' data:` 라
- * 외부 폰트 CDN 을 쓸 수 없다. 동적 서브셋이므로 브라우저는 실제로 쓰인
- * 유니코드 범위의 청크만 내려받는다(한글 화면 기준 대략 8~15개).
+ * 외부 폰트 CDN 을 쓸 수 없다. 유니코드 범위로 나뉜 청크라 브라우저는 실제로 쓰인
+ * 범위의 청크만 내려받는다(한글 화면 기준 굵기마다 대략 8~15개).
  * (home) 그룹은 이 스타일시트를 import 하지 않으므로 영향이 없다. */
-@import "./pretendard-font.css";
+@import "./font-faces.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -310,8 +310,8 @@
   --text-eyebrow--font-weight: 600;
 
   --font-sans:
-    "Pretendard Variable", Pretendard, Inter, -apple-system, system-ui, "Segoe UI",
-    "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", Helvetica, Arial, sans-serif;
+    "IBM Plex Sans KR", "IBM Plex Sans KR Fallback", "Apple SD Gothic Neo",
+    "Malgun Gothic", sans-serif;
 
   --color-chart-label: var(--chart-label);
   --color-chart-tooltip-background: var(--chart-tooltip-background);
