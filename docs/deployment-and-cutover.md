@@ -119,6 +119,37 @@ version that contains the graduation snap page and the home hero setting.
   `wrangler d1 migrations list yonyoung-db --remote` (from `apps/api`) no
   longer lists 0018 as pending.
 
+### Demo environment (dev.yonyoung.moveto.kr)
+
+The `demo` environment in `apps/api/wrangler.jsonc` deploys the Worker
+`yonyoung-api-demo` (https://yonyoung-api-demo.moveto.workers.dev) for the
+client demo at https://dev.yonyoung.moveto.kr. It never touches production
+data:
+
+- D1 `yonyoung-db-dev` is a copy of production `yonyoung-db`, refreshed by hand.
+  To refresh: `wrangler d1 export yonyoung-db --remote --output=prod.sql`, then
+  re-create `yonyoung-db-dev` and import a dump that creates every table and
+  index before any row and inserts parents before children (the raw export
+  creates some tables after rows that reference them, which D1 rejects), then
+  `wrangler d1 migrations apply yonyoung-db-dev --remote --env demo`.
+- R2 `yonyoung-storage-dev` is its own bucket, so deleting or replacing a photo
+  in the demo never deletes a production file. Existing photos still load,
+  because the web rewrites media URLs to the production CDN
+  (`NEXT_PUBLIC_IMAGE_CDN_BASE_URL`).
+- KV `PUBLIC_API_CACHE` uses its own namespace; cache keys have no host part.
+- Secrets `BETTER_AUTH_SECRET` and `R2_PUBLIC_URL_SIGNING_SECRET` are the
+  demo's own. Google sign-in and photo uploads need `GOOGLE_CLIENT_ID`,
+  `GOOGLE_CLIENT_SECRET` (with the redirect URI
+  `https://dev.yonyoung.moveto.kr/api/auth/callback/google`) and R2 S3
+  credentials for `yonyoung-storage-dev`, set with
+  `wrangler secret put <NAME> --env demo`.
+- Deploy: `pnpm --filter @yonyoung/api exec wrangler deploy --env demo --minify`.
+  The web is the Dokploy application in the Website project's `dev`
+  environment, built from the `dev` branch with
+  `API_BASE_URL=https://yonyoung-api-demo.moveto.workers.dev`.
+
+`env.dev` stays the local development configuration (`pnpm dev`).
+
 ### Optional operational settings
 
 These are off by default; the service behaves as before until they are set.

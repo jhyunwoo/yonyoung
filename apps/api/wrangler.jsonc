@@ -204,6 +204,97 @@
         },
       ],
     },
+    "demo": {
+      // demo는 dev.yonyoung.moveto.kr 데모용이다. 운영 D1을 복사한 yonyoung-db-dev와 비어 있는
+      // yonyoung-storage-dev를 써서 운영 데이터·파일을 바꾸거나 지우지 않는다. 기존 사진은 웹이
+      // 운영 CDN(storage.yonyoung.moveto.kr)에서 읽는다. 정리 cron은 돌리지 않는다.
+      "triggers": {
+        "crons": [],
+      },
+      "vars": {
+        "BETTER_AUTH_URL": "https://dev.yonyoung.moveto.kr",
+        "BETTER_AUTH_TRUSTED_ORIGINS": "https://dev.yonyoung.moveto.kr",
+        // 값을 비우면 BETTER_AUTH_URL에서 만드는 기본값과 같다. 바인딩 타입을 다른 환경과 맞추려고 적는다.
+        "MCP_RESOURCE_URL": "https://dev.yonyoung.moveto.kr/mcp",
+        "MCP_AUTH_ISSUER": "https://dev.yonyoung.moveto.kr/api/auth",
+        "R2_PUBLIC_BASE_URL": "https://storage.yonyoung.moveto.kr",
+        "R2_BUCKET": "yonyoung-storage-dev",
+        "DOCS_ENABLED": "false",
+        "CSP_REPORT_ONLY": "false",
+        "D1_SESSION_CONSISTENCY": "off",
+        "D1_WRITE_RETRY_ENABLED": "true",
+        "D1_WRITE_RETRY_MAX_RETRIES": "2",
+        "D1_WRITE_RETRY_BASE_DELAY_MS": "25",
+        "D1_WRITE_RETRY_MAX_DELAY_MS": "500",
+        "PERF_ANALYTICS_ENABLED": "false",
+        "PERF_ANALYTICS_SAMPLE_RATE": "0.2",
+      },
+      "r2_buckets": [
+        {
+          "bucket_name": "yonyoung-storage-dev",
+          "binding": "r2",
+          "remote": false,
+        },
+      ],
+      "kv_namespaces": [
+        {
+          "binding": "PUBLIC_API_CACHE",
+          "id": "3b318cca62df4bb0a097ecfdc99c2ef4",
+          "remote": false,
+        },
+      ],
+      "d1_databases": [
+        {
+          "binding": "db",
+          "database_name": "yonyoung-db-dev",
+          "database_id": "0bcb3854-6a1d-4c8d-99ae-2d457ac79b05",
+          "migrations_dir": "drizzle",
+          "remote": false,
+        },
+      ],
+      "analytics_engine_datasets": [
+        {
+          "binding": "PERF_ANALYTICS",
+          "dataset": "yonyoung_api_perf",
+        },
+      ],
+      "ratelimits": [
+        {
+          "name": "PAGE_VIEW_RATE_LIMITER",
+          "namespace_id": "817941616",
+          "simple": {
+            "limit": 30,
+            "period": 60,
+          },
+        },
+        {
+          "name": "OAUTH_REGISTER_RATE_LIMITER",
+          "namespace_id": "817941618",
+          "simple": {
+            "limit": 5,
+            "period": 60,
+          },
+        },
+        // 익명 로그인 시작(sign-in). src/features/auth/auth.routes.ts
+        {
+          "name": "AUTH_SIGN_IN_RATE_LIMITER",
+          "namespace_id": "817941620",
+          "simple": {
+            "limit": 30,
+            "period": 60,
+          },
+        },
+        // 회원 프로필 업로드 URL 발급. src/features/uploads/upload.routes.ts
+        {
+          "name": "PROFILE_UPLOAD_RATE_LIMITER",
+          "namespace_id": "817941622",
+          "simple": {
+            "limit": 10,
+            "period": 60,
+          },
+        },
+      ],
+    },
   },
   /**
    * Smart Placement
