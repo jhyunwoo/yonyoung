@@ -78,8 +78,8 @@ pnpm dev
 | `pnpm typecheck`            | Next 라우트 타입 생성 후 TypeScript 7 검사             |
 | `pnpm format`               | Prettier로 파일 수정                                   |
 | `pnpm format:check`         | 포맷 변경 없이 Prettier 검사                           |
-| `pnpm fonts:sync`           | 설치된 Pretendard 동적 서브셋을 저장소 자산으로 동기화 |
-| `pnpm fonts:check`          | Pretendard 생성 파일의 드리프트 검사                   |
+| `pnpm fonts:sync`           | IBM Plex Sans KR 서브셋 woff2를 저장소 자산으로 동기화 |
+| `pnpm fonts:check`          | 폰트 생성 파일의 드리프트 검사                         |
 | `pnpm test:unit`            | 전체 단위·컴포넌트 테스트 1회 실행                     |
 | `pnpm test:unit:watch`      | Vitest watch 모드                                      |
 | `pnpm test:unit:coverage`   | 커버리지 기준을 포함한 테스트 실행                     |
@@ -147,7 +147,7 @@ App Router의 route group 두 개가 각각 독립적인 루트 레이아웃과 
 │   ├── e2e/                    # 데스크톱·모바일 Playwright 시나리오
 │   └── setup/                  # 테스트 공통 설정
 ├── public/                     # 로고, favicon, 검색엔진 인증, 폰트, 정적 스크립트
-├── scripts/                    # Playwright 실행과 Pretendard 동기화
+├── scripts/                    # Playwright 실행과 폰트 동기화
 ├── instrumentation.ts          # 서버 오류 구조화 로깅
 ├── instrumentation-client.ts   # 브라우저 오류 샘플링
 ├── proxy.ts                    # /dashboard 선행 세션·역할 검사
@@ -206,7 +206,7 @@ Web과 API는 같은 계약 package를 사용합니다. API feature는 shared sc
 - `deviceSizes`와 `imageSizes`를 늘리면 Cloudflare의 unique transformation 사용량도 늘어납니다.
 - 이미지 업로드 전 `read-image-dimensions.ts`가 원본 크기를 읽어 justified gallery 레이아웃에 필요한 비율을 저장합니다.
 
-Pretendard는 CSP의 self-hosted font 정책 때문에 `public/fonts/pretendard`에 vendoring합니다. 해당 폴더와 `app/(dashboard)/pretendard-font.css`를 직접 수정하지 말고 의존성 버전 변경 후 `pnpm fonts:sync`를 실행하십시오.
+사이트 글꼴 IBM Plex Sans KR(SIL OFL 1.1)은 CSP의 self-hosted font 정책 때문에 `@ibm/plex-sans-kr`에서 `public/fonts/ibm-plex-sans-kr`(라이선스 동봉)로 vendoring합니다. 해당 폴더와 두 라우트 그룹의 `font-faces.css`를 직접 수정하지 말고 의존성 버전 변경 후 `pnpm fonts:sync`를 실행하십시오.
 
 ## SEO와 관측
 

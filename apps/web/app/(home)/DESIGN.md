@@ -1,7 +1,7 @@
 ---
 version: beta
 name: 연영회 공개 사이트 (YonYoung Public)
-description: 연세대학교 중앙사진동아리 연영회 공개 사이트의 디자인 시스템. 매그넘 포토스 갤러리의 글꼴 위계와 사진 배치를 기준으로 한 "사진이 여는 페이지" — 전면 사진 히어로, 사진·글 행과 캡션 격자, 상자 대신 여백, Instrument Sans + Pretendard, 500 굵기 제목과 대문자 라틴 eyebrow, 무채색 잉크 하나.
+description: 연세대학교 중앙사진동아리 연영회 공개 사이트의 디자인 시스템. 매그넘 포토스 갤러리의 글꼴 위계와 사진 배치를 기준으로 한 "사진이 여는 페이지" — 전면 사진 히어로, 사진·글 행과 캡션 격자, 상자 대신 여백, IBM Plex Sans KR, 500 굵기 제목과 대문자 라틴 eyebrow, 무채색 잉크 하나.
 colors:
   # ── 배경 ──
   bg-primary: "#ffffff" # 페이지 바탕
@@ -28,79 +28,79 @@ colors:
 
 typography:
   display:
-    fontFamily: Instrument Sans + Pretendard Variable
+    fontFamily: IBM Plex Sans KR
     fontSize: 3.25rem # md: 4.5rem
     fontWeight: 500
     lineHeight: 1.05
     letterSpacing: -0.01em
   hero-title:
-    fontFamily: Instrument Sans + Pretendard Variable
+    fontFamily: IBM Plex Sans KR
     fontSize: 2.25rem # md: 3.75rem
     fontWeight: 500
     lineHeight: 1.1
     letterSpacing: -0.01em
   page-title:
-    fontFamily: Instrument Sans + Pretendard Variable
+    fontFamily: IBM Plex Sans KR
     fontSize: 2.25rem # md: 3.25rem
     fontWeight: 500
     lineHeight: 1.15
     letterSpacing: -0.01em
   headline:
-    fontFamily: Instrument Sans + Pretendard Variable
+    fontFamily: IBM Plex Sans KR
     fontSize: 2rem # md: 2.75rem
     fontWeight: 500
     lineHeight: 1.15
     letterSpacing: -0.01em
   row-title:
-    fontFamily: Instrument Sans + Pretendard Variable
+    fontFamily: IBM Plex Sans KR
     fontSize: 1.75rem # md: 2.25rem
     fontWeight: 500
     lineHeight: 1.2
     letterSpacing: -0.01em
   section-heading:
-    fontFamily: Instrument Sans + Pretendard Variable
+    fontFamily: IBM Plex Sans KR
     fontSize: 1.625rem # md: 2rem
     fontWeight: 500
     lineHeight: 1.25
     letterSpacing: -0.01em
   card-title:
-    fontFamily: Instrument Sans + Pretendard Variable
+    fontFamily: IBM Plex Sans KR
     fontSize: 1.25rem # md: 1.375rem
     fontWeight: 500
     lineHeight: 1.3
     letterSpacing: -0.01em
   body-lg:
-    fontFamily: Instrument Sans + Pretendard Variable
+    fontFamily: IBM Plex Sans KR
     fontSize: 1.125rem
     fontWeight: 400
     lineHeight: 1.75
     letterSpacing: 0
   body:
-    fontFamily: Instrument Sans + Pretendard Variable
+    fontFamily: IBM Plex Sans KR
     fontSize: 1rem
     fontWeight: 400
     lineHeight: 1.75
     letterSpacing: 0
   body-sm:
-    fontFamily: Instrument Sans + Pretendard Variable
+    fontFamily: IBM Plex Sans KR
     fontSize: 0.875rem
     fontWeight: 400
     lineHeight: 1.7
     letterSpacing: 0
   label:
-    fontFamily: Instrument Sans + Pretendard Variable
+    fontFamily: IBM Plex Sans KR
     fontSize: 0.875rem
     fontWeight: 500
     lineHeight: 1.5
     letterSpacing: 0.04em
   eyebrow:
-    fontFamily: Instrument Sans + Pretendard Variable
+    fontFamily: IBM Plex Sans KR
     fontSize: 0.75rem
     fontWeight: 500
     lineHeight: 1.35
     letterSpacing: 0.08em
   caption:
-    fontFamily: Instrument Sans + Pretendard Variable
+    fontFamily: IBM Plex Sans KR
     fontSize: 0.75rem
     fontWeight: 400
     lineHeight: 1.5
@@ -198,15 +198,15 @@ components:
 > 저장소 루트의 `DESIGN.md`(Notion Analysis)는 **`app/(dashboard)` 관리자 화면**의 근거 문서다.
 > 두 문서는 의도적으로 다른 디자인 언어를 기술하며, **서로 섞어 쓰면 안 된다.**
 >
-> |           | 이 문서 (공개 사이트)                    | 루트 `DESIGN.md` (대시보드)      |
-> | --------- | ---------------------------------------- | -------------------------------- |
-> | 글꼴      | Instrument Sans(라틴) + Pretendard(한글) | Pretendard                       |
-> | 모서리    | **0px** (각짐)                           | 8~16px (둥금)                    |
-> | 구조 표현 | **여백**. 선은 목록의 가는 구분선뿐      | 그림자 + 헤어라인                |
-> | 액센트    | 없음 — 잉크 남색 `#2c3357` 하나          | Notion 블루 `#0075de`            |
-> | 바탕      | 순백 `#ffffff`                           | 웜 페이퍼 `#f6f5f4`              |
-> | 제목 굵기 | 크기와 상관없이 **500**                  | 항상 700                         |
-> | 토큰 접두 | `--bg-*` `--surface-*` `--text-*`        | `--canvas` `--surface` `--ink-*` |
+> |           | 이 문서 (공개 사이트)               | 루트 `DESIGN.md` (대시보드)      |
+> | --------- | ----------------------------------- | -------------------------------- |
+> | 글꼴      | IBM Plex Sans KR                    | IBM Plex Sans KR                 |
+> | 모서리    | **0px** (각짐)                      | 8~16px (둥금)                    |
+> | 구조 표현 | **여백**. 선은 목록의 가는 구분선뿐 | 그림자 + 헤어라인                |
+> | 액센트    | 없음 — 잉크 남색 `#2c3357` 하나     | Notion 블루 `#0075de`            |
+> | 바탕      | 순백 `#ffffff`                      | 웜 페이퍼 `#f6f5f4`              |
+> | 제목 굵기 | 크기와 상관없이 **500**             | 항상 700                         |
+> | 토큰 접두 | `--bg-*` `--surface-*` `--text-*`   | `--canvas` `--surface` `--ink-*` |
 >
 > 토큰 실체는 `app/(home)/globals.css`의 `:root` / `.dark` 블록이고, 반복되는 클래스 묶음은
 > `app/(home)/_components/public-ui.ts` 에 있다. 이 문서와 코드가 어긋나면 **코드가 사실이고 이 문서가 갱신 대상**이다.
@@ -221,7 +221,7 @@ components:
 
 1. **사진이 화면을 연다.** 홈은 노출 중인 전시의 사진 한 장이 헤더 아래 화면 전체를 채운다. 목록은 상자 안 썸네일이 아니라 큰 사진과 그 옆·아래의 짧은 글로 읽힌다.
 2. **상자를 걷어 냈다.** 카드의 1px 테두리, 그림자, 둥근 모서리, 왼쪽 강조 바가 없다. 덩어리는 **여백**이 나누고, 선은 목록의 행을 나누는 가는 구분선으로만 남았다.
-3. **글꼴은 하나의 목소리.** 라틴과 숫자는 Instrument Sans, 한글은 Pretendard. 제목은 크기와 상관없이 500, 본문은 400, 라벨과 버튼은 500 대문자다.
+3. **글꼴은 하나의 목소리.** 라틴·숫자·한글 모두 IBM Plex Sans KR. 제목은 크기와 상관없이 500, 본문은 400, 라벨과 버튼은 500 대문자다.
 
 바탕은 순백이고 잉크는 채도를 거의 뺀 남색(`{colors.text-primary}` #2c3357) 한 종류다. 이 남색은 제목 색이자 유일한 채움 버튼 색(`{colors.accent}`)이다. 강조는 색이 아니라 **크기와 여백, 채움 여부**가 만든다.
 
@@ -313,19 +313,17 @@ WCAG 기준 실측값이다. 모든 텍스트 조합은 AA(4.5:1)를 통과한�
 ### 글꼴
 
 ```
-var(--font-instrument-sans), "Pretendard Variable", "Pretendard",
-"Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif
+"IBM Plex Sans KR", "IBM Plex Sans KR Fallback", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif
 ```
 
-| 글꼴            | 맡는 글자                     | 파일 · 라이선스                                                                                                 | 로딩                                                                                                                       |
-| --------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Instrument Sans | 라틴 · 숫자 · 문장부호        | `app/(home)/_fonts/instrument-sans/` Regular·Medium·Bold woff2 (라틴 서브셋 323자). SIL OFL 1.1, `OFL.txt` 동봉 | `layout.tsx`의 `next/font/local` → `--font-instrument-sans`, `display: swap`, Arial 기반 메트릭 폴백 자동 생성             |
-| Pretendard      | 한글 (Instrument에 없는 글자) | `public/fonts` 의 다이내믹 서브셋 (기존 파일 재사용). SIL OFL 1.1                                               | `globals.css` 가 `./pretendard-font.css` 를 import. `scripts/sync-pretendard.mjs` 가 두 라우트 그룹에 같은 파일을 생성한다 |
+| 글꼴             | 맡는 글자               | 파일 · 라이선스                                                                                                       | 로딩                                                                                                                                                       |
+| ---------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| IBM Plex Sans KR | 라틴 · 숫자 · 한글 전부 | `public/fonts/ibm-plex-sans-kr/` 400·500·600·700, 굵기마다 `unicode-range` 청크 94개. SIL OFL 1.1, `LICENSE.txt` 동봉 | `globals.css` 가 `./font-faces.css` 를 import. `scripts/sync-fonts.mjs` 가 `@ibm/plex-sans-kr` 에서 두 라우트 그룹에 같은 파일을 생성한다. `display: swap` |
 
-- Instrument Sans 파일에는 한글이 없으므로, 브라우저가 글자마다 다음 글꼴로 넘어가 **한글은 자동으로 Pretendard**로 그려진다. `unicode-range`를 따로 지정할 필요가 없다.
-- 매그넘이 쓰는 Neue Haas Grotesk는 유료라 쓰지 않는다. Instrument Sans는 같은 계열(네오 그로테스크)의 무료 대안이다. 구매하기로 하면 `layout.tsx`의 `localFont` src 세 줄과 `OFL.txt`만 바꾸면 된다.
+- 대시보드와 같은 글꼴 · 같은 파일이다. 화면에 나온 글자가 든 청크만 받는다.
+- 로딩 중 대체 서체 `IBM Plex Sans KR Fallback` 은 Arial(라틴)과 Apple SD Gothic Neo(한글)를 `size-adjust` 로 Plex 크기에 맞춘 것이라 교체 때 줄이 덜 밀린다.
+- 매그넘이 쓰는 Neue Haas Grotesk는 유료라 쓰지 않는다.
 - 기울임꼴(italic)은 공개 사이트에서 쓰지 않아 넣지 않았다. 리치 텍스트의 `<em>`은 브라우저가 기울여 그린다.
-- 크기 보정(`size-adjust`)은 하지 않았다. Instrument의 x-height(0.51em)가 Pretendard 라틴(약 0.55em)보다 조금 낮지만, 한글 옆의 숫자·대문자 높이(cap 0.72em)가 맞아 섞인 줄이 고르게 읽힌다.
 
 ### 굵기 규칙 — 제목 500, 본문 400
 
@@ -681,28 +679,28 @@ type HeroFeature = {
 
 ### 2026-12 매그넘 갤러리 기준 개편에서 걷어 낸 것
 
-| 걷어 낸 것                                                  | 있던 곳                                                                     | 대신                                           |
-| ----------------------------------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------- |
-| 카드의 1px 테두리 상자                                      | 홈 활동 · 퀵링크, 소개 3카드, 모집 섹션, 오류 페이지, 링크트리, 갤러리 타일 | 여백 · 가는 선 목록                            |
-| 둥근 모서리 `rounded-lg/xl/2xl/[5px]`                       | 후원, 첨부 목록, 사진가 모달                                                | 반경 0                                         |
-| 카드 그림자 (`shadow-[0_2px_4px…]`, 하드코딩 rgba 포함)     | 후원 카드, 링크트리 카드, 전시 포스터                                       | 없음                                           |
-| 왼쪽 강조 바 `border-l-4`, 상자 속 상자                     | 후원 "사용 내역"                                                            | 가는 선 목록                                   |
-| 고정폭 글꼴 `font-mono` 계좌 정보, "계좌번호: …" 한 줄      | 후원                                                                        | 라벨/값 분리, 큰 `tabular-nums`, `select-all`  |
-| 가운데 정렬 둥근 안내 상자                                  | 후원 맺음말                                                                 | 본문 칸에 맞춘 짧은 글                         |
-| 같은 제목 반복("후원 안내" h1 + h2)과 일반론 문단           | 후원                                                                        | 계좌 → 사용 내역 → 회계 자료 → 맺음말          |
-| 원시 팔레트 상태 칩 (blue/emerald/slate/rose)               | 모집 상태, 사진가 협업 여부                                                 | 무채색 칩                                      |
-| 모달 뒤 빛 번짐(radial-gradient blur) · ring · 큰 그림자    | 사진가 모달                                                                 | 레벨 2 그림자 하나                             |
-| 사진 위 hover 오버레이 정보                                 | 활동 기록 타일, 전시 포스터                                                 | 사진 아래 캡션                                 |
-| 히어로 타일 hover 리프트(`.hero-lift*`), 글자 패럴랙스      | 홈 히어로                                                                   | 사진만 패럴랙스                                |
-| 제목 `font-semibold` / `font-bold`, 자간 −0.02em            | 하위 페이지 제목 전반                                                       | 500, −0.01em                                   |
-| `max-w-[1200px]` / `max-w-300` 혼용, `max-[1024px]` 류 질의 | 전 페이지                                                                   | `public-container`, 모바일 우선 질의           |
-| 공개 그룹에 Pretendard `@font-face` 없음                    | `layout.tsx`                                                                | `pretendard-font.css` import + Instrument Sans |
+| 걷어 낸 것                                                  | 있던 곳                                                                     | 대신                                          |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------- |
+| 카드의 1px 테두리 상자                                      | 홈 활동 · 퀵링크, 소개 3카드, 모집 섹션, 오류 페이지, 링크트리, 갤러리 타일 | 여백 · 가는 선 목록                           |
+| 둥근 모서리 `rounded-lg/xl/2xl/[5px]`                       | 후원, 첨부 목록, 사진가 모달                                                | 반경 0                                        |
+| 카드 그림자 (`shadow-[0_2px_4px…]`, 하드코딩 rgba 포함)     | 후원 카드, 링크트리 카드, 전시 포스터                                       | 없음                                          |
+| 왼쪽 강조 바 `border-l-4`, 상자 속 상자                     | 후원 "사용 내역"                                                            | 가는 선 목록                                  |
+| 고정폭 글꼴 `font-mono` 계좌 정보, "계좌번호: …" 한 줄      | 후원                                                                        | 라벨/값 분리, 큰 `tabular-nums`, `select-all` |
+| 가운데 정렬 둥근 안내 상자                                  | 후원 맺음말                                                                 | 본문 칸에 맞춘 짧은 글                        |
+| 같은 제목 반복("후원 안내" h1 + h2)과 일반론 문단           | 후원                                                                        | 계좌 → 사용 내역 → 회계 자료 → 맺음말         |
+| 원시 팔레트 상태 칩 (blue/emerald/slate/rose)               | 모집 상태, 사진가 협업 여부                                                 | 무채색 칩                                     |
+| 모달 뒤 빛 번짐(radial-gradient blur) · ring · 큰 그림자    | 사진가 모달                                                                 | 레벨 2 그림자 하나                            |
+| 사진 위 hover 오버레이 정보                                 | 활동 기록 타일, 전시 포스터                                                 | 사진 아래 캡션                                |
+| 히어로 타일 hover 리프트(`.hero-lift*`), 글자 패럴랙스      | 홈 히어로                                                                   | 사진만 패럴랙스                               |
+| 제목 `font-semibold` / `font-bold`, 자간 −0.02em            | 하위 페이지 제목 전반                                                       | 500, −0.01em                                  |
+| `max-w-[1200px]` / `max-w-300` 혼용, `max-[1024px]` 류 질의 | 전 페이지                                                                   | `public-container`, 모바일 우선 질의          |
+| 공개 그룹에 Pretendard `@font-face` 없음                    | `layout.tsx`                                                                | `font-faces.css` import (IBM Plex Sans KR)    |
 
 ### 남은 차이
 
-| 위치                  | 현재                                        | 기준                                | 영향                                          |
-| --------------------- | ------------------------------------------- | ----------------------------------- | --------------------------------------------- |
-| `globals.css` `.dark` | `--surface-strong-border: #465162` (2.39:1) | 3:1 이상                            | 낮음 — 새 컴포넌트는 이 토큰을 쓰지 않는다    |
-| 헤더 · 푸터 로고 글자 | `font-bold tracking-[-0.02em]`              | 로고 이미지와 한 덩어리라 예외로 둠 | 없음                                          |
-| 테마 토글             | `rounded-full` 분할 버튼                    | 원형 아이콘 버튼 규칙 안            | 없음                                          |
-| 글꼴                  | Instrument Sans (무료)                      | 매그넘은 Neue Haas Grotesk (유료)   | 고객 확인 후 구매 시 `layout.tsx` src 만 교체 |
+| 위치                  | 현재                                        | 기준                                | 영향                                       |
+| --------------------- | ------------------------------------------- | ----------------------------------- | ------------------------------------------ |
+| `globals.css` `.dark` | `--surface-strong-border: #465162` (2.39:1) | 3:1 이상                            | 낮음 — 새 컴포넌트는 이 토큰을 쓰지 않는다 |
+| 헤더 · 푸터 로고 글자 | `font-bold tracking-[-0.02em]`              | 로고 이미지와 한 덩어리라 예외로 둠 | 없음                                       |
+| 테마 토글             | `rounded-full` 분할 버튼                    | 원형 아이콘 버튼 규칙 안            | 없음                                       |
+| 글꼴                  | IBM Plex Sans KR (무료)                     | 매그넘은 Neue Haas Grotesk (유료)   | 고객 확인 후 구매 시 글꼴 파일과 스택 교체 |
