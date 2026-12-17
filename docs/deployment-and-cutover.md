@@ -144,9 +144,12 @@ data:
   credentials for `yonyoung-storage-dev`, set with
   `wrangler secret put <NAME> --env demo`.
 - Deploy: `pnpm --filter @yonyoung/api exec wrangler deploy --env demo --minify`.
-  The web is the Dokploy application in the Website project's `dev`
-  environment, built from the `dev` branch with
+  The web is the Dokploy application "Next.js (demo)" in the Website
+  project's `development` environment, built from the `dev` branch with
   `API_BASE_URL=https://yonyoung-api-demo.moveto.workers.dev`.
+- DNS: the `dev.yonyoung` A record is DNS only (not proxied). Cloudflare's
+  universal certificate does not cover a second-level subdomain, so the
+  Let's Encrypt certificate from Dokploy serves it directly.
 
 `env.dev` stays the local development configuration (`pnpm dev`).
 
