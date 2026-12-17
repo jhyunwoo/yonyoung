@@ -17,6 +17,10 @@ const PROJECT_ROOT = path.resolve(import.meta.dirname, "..");
 const PACKAGE_DIR = path.join(PROJECT_ROOT, "node_modules", "@ibm", "plex-sans-kr");
 const SOURCE_DIR = path.join(PACKAGE_DIR, "fonts", "split", "woff2", "hinted");
 const SOURCE_LICENSE = path.join(PACKAGE_DIR, "LICENSE.txt");
+// OG 이미지(next/og, satori)는 woff2 와 unicode-range 서브셋을 읽지 못하므로, 서버가 파일로 읽을
+// 전체 woff 를 굵기 둘(400·700)만 함께 싣는다 — features/seo/og/og-card.tsx.
+const OG_SOURCE_DIR = path.join(PACKAGE_DIR, "fonts", "complete", "woff", "hinted");
+const OG_FONT_FILES = ["IBMPlexSansKR-Regular.woff", "IBMPlexSansKR-Bold.woff"];
 
 // 사이트에서 실제로 쓰는 굵기만 싣는다(font-normal·medium·semibold·bold, 제목 기본 700).
 // 굵기를 더하면 public 에 청크 94개가 늘 뿐, 쓰지 않는 굵기는 브라우저가 받지 않는다.
@@ -144,10 +148,13 @@ See ${PUBLIC_URL}${TARGET_LICENSE_NAME}
 ${FALLBACK_CSS}
 ${faces.map((face) => face.css).join("\n")}`;
 
-  // 복사할 파일: 청크 전부 + 라이선스(OFL 은 글꼴과 함께 배포하도록 요구한다).
+  // 복사할 파일: 청크 전부 + OG 용 woff + 라이선스(OFL 은 글꼴과 함께 배포하도록 요구한다).
   const expected = new Map([[TARGET_LICENSE_NAME, Buffer.from(license)]]);
   for (const { file } of faces) {
     expected.set(file, await readFile(path.join(SOURCE_DIR, file)));
+  }
+  for (const file of OG_FONT_FILES) {
+    expected.set(file, await readFile(path.join(OG_SOURCE_DIR, file)));
   }
 
   if (isCheckMode) {
@@ -188,7 +195,7 @@ ${faces.map((face) => face.css).join("\n")}`;
   await Promise.all(TARGET_CSS_FILES.map((file) => writeFile(file, nextCss, "utf8")));
 
   console.log(
-    `[sync-fonts] 청크 ${faces.length}개 + 라이선스(${(totalBytes / 1024 / 1024).toFixed(1)}MB) → public/fonts/ibm-plex-sans-kr, @font-face CSS → ${TARGET_CSS_FILES.map((file) => path.relative(PROJECT_ROOT, file)).join(", ")}`,
+    `[sync-fonts] 청크 ${faces.length}개 + OG 용 woff ${OG_FONT_FILES.length}개 + 라이선스(${(totalBytes / 1024 / 1024).toFixed(1)}MB) → public/fonts/ibm-plex-sans-kr, @font-face CSS → ${TARGET_CSS_FILES.map((file) => path.relative(PROJECT_ROOT, file)).join(", ")}`,
   );
 };
 

@@ -20,9 +20,9 @@ const MAX_TITLE_LENGTH = 42;
 const MAX_DESCRIPTION_LENGTH = 96;
 const MAX_META_LENGTH = 64;
 
-const FONT_REGULAR_URL =
-  "https://fonts.gstatic.com/ea/notosanskr/v2/NotoSansKR-Regular.otf";
-const FONT_BOLD_URL = "https://fonts.gstatic.com/ea/notosanskr/v2/NotoSansKR-Bold.otf";
+// 사이트와 같은 IBM Plex Sans KR. satori 는 woff2 를 못 읽어 `pnpm fonts:sync` 가 전체 woff 를 함께 싣는다.
+const FONT_DIR = join("public", "fonts", "ibm-plex-sans-kr");
+const FONT_FAMILY = "IBM Plex Sans KR";
 
 const truncateOgText = (value: string, maxLength: number): string => {
   const trimmed = value.trim();
@@ -43,20 +43,13 @@ const readLogoDataUrl = async (fileName: string): Promise<string> => {
   return `data:image/png;base64,${bytes}`;
 };
 
-const loadFont = async (url: string): Promise<ArrayBuffer | null> => {
-  try {
-    const response = await fetch(url, {
-      cache: "force-cache",
-    });
-
-    if (!response.ok) {
-      return null;
-    }
-
-    return await response.arrayBuffer();
-  } catch {
-    return null;
-  }
+// "use cache" 는 반환값을 직렬화하므로, 예전 fetch 결과처럼 ArrayBuffer 로 넘긴다.
+const readFont = async (fileName: string): Promise<ArrayBuffer> => {
+  const bytes = await readFile(join(process.cwd(), FONT_DIR, fileName));
+  return bytes.buffer.slice(
+    bytes.byteOffset,
+    bytes.byteOffset + bytes.byteLength,
+  ) as ArrayBuffer;
 };
 
 /**
@@ -72,50 +65,26 @@ const loadOgAssets = async () => {
   "use cache";
 
   const [regularFont, boldFont, blackLogo, whiteLogo] = await Promise.all([
-    loadFont(FONT_REGULAR_URL),
-    loadFont(FONT_BOLD_URL),
+    readFont("IBMPlexSansKR-Regular.woff"),
+    readFont("IBMPlexSansKR-Bold.woff"),
     readLogoDataUrl("yonyoung-logo-black.png"),
     readLogoDataUrl("yonyong-logo-white.png"),
   ]);
 
-  // 폰트를 못 받았으면 짧게만 캐시해 몇 분 뒤 다시 시도한다 (`og-cover-image.ts`와 같은 이유로 `minutes`).
-  if (regularFont && boldFont) {
-    cacheLife("max");
-  } else {
-    cacheLife("minutes");
-  }
+  cacheLife("max");
 
   return { regularFont, boldFont, blackLogo, whiteLogo };
 };
 
-const toKoreanFonts = (regularFont: ArrayBuffer | null, boldFont: ArrayBuffer | null) => {
-  const fonts: Array<{
-    name: string;
-    data: ArrayBuffer;
-    style: "normal";
-    weight: 400 | 700;
-  }> = [];
-
-  if (regularFont) {
-    fonts.push({
-      name: "Noto Sans KR",
-      data: regularFont,
-      style: "normal",
-      weight: 400,
-    });
-  }
-
-  if (boldFont) {
-    fonts.push({
-      name: "Noto Sans KR",
-      data: boldFont,
-      style: "normal",
-      weight: 700,
-    });
-  }
-
-  return fonts;
-};
+const toKoreanFonts = (regularFont: ArrayBuffer, boldFont: ArrayBuffer) => [
+  {
+    name: FONT_FAMILY,
+    data: regularFont,
+    style: "normal" as const,
+    weight: 400 as const,
+  },
+  { name: FONT_FAMILY, data: boldFont, style: "normal" as const, weight: 700 as const },
+];
 
 type OgCardInput = {
   title: string;
@@ -225,7 +194,7 @@ const PhotoCard = ({
       display: "flex",
       position: "relative",
       background: "#0c1018",
-      fontFamily: "Noto Sans KR",
+      fontFamily: FONT_FAMILY,
     }}
   >
     <img
@@ -330,7 +299,7 @@ const TextCard = ({
       padding: "54px 64px",
       background: "linear-gradient(135deg, #f3f6ff 0%, #ffffff 45%, #eaf0ff 100%)",
       color: "#26356a",
-      fontFamily: "Noto Sans KR",
+      fontFamily: FONT_FAMILY,
     }}
   >
     <LogoMark logoSrc={logoSrc} surface="light" />
@@ -395,7 +364,7 @@ export const renderOgCard = async (input: OgCardInput): Promise<ImageResponse> =
     ),
     {
       ...OG_IMAGE_SIZE,
-      ...(fonts.length > 0 ? { fonts } : {}),
+      fonts,
     },
   );
 };
