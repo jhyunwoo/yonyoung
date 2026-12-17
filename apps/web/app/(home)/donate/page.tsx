@@ -56,12 +56,12 @@ export default async function DonatePage() {
         />
 
         {/*
-          계좌 정보는 이 페이지의 본론이라 가장 먼저, 가장 크게 둔다.
+          계좌 정보는 이 페이지의 본론이라 가장 먼저 둔다. 계좌번호도 은행 · 예금주와 같은 글자로 쓴다.
           값마다 따로 선택되도록(select-all) 라벨과 값을 나눴다 — 예전에는
           "계좌번호: …" 가 한 줄이라 복사하면 라벨까지 딸려 왔다.
         */}
         <EditorialSection eyebrow="Bank Transfer" title="계좌 이체">
-          <dl className="border-t border-(--text-primary)">
+          <dl className="border-t border-(--surface-border)">
             <div className="grid gap-1 border-b border-(--surface-border) py-5 sm:grid-cols-[8rem_1fr] sm:items-baseline sm:gap-6">
               <dt className="text-sm text-(--text-muted)">은행</dt>
               <dd className="text-lg text-(--text-primary) select-all">
@@ -70,7 +70,7 @@ export default async function DonatePage() {
             </div>
             <div className="grid gap-1 border-b border-(--surface-border) py-5 sm:grid-cols-[8rem_1fr] sm:items-baseline sm:gap-6">
               <dt className="text-sm text-(--text-muted)">계좌번호</dt>
-              <dd className="text-[1.75rem] leading-[1.2] font-medium tracking-[0.01em] text-(--text-primary) tabular-nums select-all md:text-[2.25rem]">
+              <dd className="text-lg text-(--text-primary) select-all">
                 {siteSettings.donateAccountNumber}
               </dd>
             </div>
@@ -84,7 +84,7 @@ export default async function DonatePage() {
         </EditorialSection>
 
         <EditorialSection eyebrow="Where It Goes" title="후원금 사용 내역">
-          <ul className="border-t border-(--text-primary)">
+          <ul className="border-t border-(--surface-border)">
             {DONATION_USES.map((use) => (
               <li
                 key={use.title}

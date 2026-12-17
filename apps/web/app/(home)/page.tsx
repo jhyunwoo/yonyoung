@@ -16,7 +16,6 @@ import {
   listPublicActivities,
   listPublicLinktrees,
 } from "@/features/public/services/public-read-service";
-import { summarizeRichTextHtml } from "@/features/media/rich-text/rich-text";
 import { resolveSiteUrl } from "@/features/seo/metadata/seo";
 import { PAGE_SEO } from "@/features/seo/metadata/page-seo";
 import JsonLd from "@/features/seo/structured-data/json-ld";
@@ -207,7 +206,6 @@ export default async function HomePage() {
                         activity.endDate,
                       )}
                       title={activity.title}
-                      summary={summarizeRichTextHtml(activity.description, 140)}
                       ctaLabel="활동 기록 보기"
                     />
                   </Reveal>
@@ -226,7 +224,6 @@ export default async function HomePage() {
                         sizes={ACTIVITY_GRID_SIZES}
                         meta={formatKoreanDateRange(activity.startDate, activity.endDate)}
                         title={activity.title}
-                        summary={summarizeRichTextHtml(activity.description, 90)}
                       />
                     </Reveal>
                   ))}

@@ -45,8 +45,8 @@ const FEATURE_SIZES = "(min-width: 520px) 480px, calc(100vw - 40px)";
 const NOTICE_RICH_TEXT_CLASS =
   "!text-(--text-secondary) [&_li]:my-1.5 [&_li_p]:my-0 [&_strong]:font-medium [&_strong]:text-(--text-primary) [&_a]:!text-(--text-primary) [&_a]:font-medium [&_a]:underline-offset-4 [&_:is(h2,h3)]:!my-2 [&_:is(h2,h3)]:!text-sm [&_:is(h2,h3)]:!leading-relaxed [&_:is(h2,h3)]:!font-normal [&_:is(h2,h3)]:!text-(--text-secondary)";
 
-/** 가는 선 목록(DESIGN.md hairline-list) — 머리선은 잉크, 행 사이는 흐린 선 */
-const HAIRLINE_LIST_CLASS = "border-t border-(--text-primary)";
+/** 가는 선 목록 — 머리선과 행 사이 모두 같은 흐린 1px 선(진한 머리선을 두지 않는다) */
+const HAIRLINE_LIST_CLASS = "border-t border-(--surface-border)";
 const HAIRLINE_ROW_CLASS = "border-b border-(--surface-border)";
 
 function GraduationSnapHero({ snap }: { snap: ApiGraduationSnap }) {

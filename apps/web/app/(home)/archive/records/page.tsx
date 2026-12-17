@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { listPublicActivities } from "@/features/public/services/public-read-service";
 import { formatKoreanDateRange } from "@/shared/utils/date-formatters";
-import { summarizeRichTextHtml } from "@/features/media/rich-text/rich-text";
 import { createPageMetadata, resolveSiteUrl } from "@/features/seo/metadata/seo";
 import { PAGE_SEO } from "@/features/seo/metadata/page-seo";
 import JsonLd from "@/features/seo/structured-data/json-ld";
@@ -17,12 +16,12 @@ import {
 } from "@/app/(home)/_components/editorial-media";
 
 /*
-  가장 최근 활동 한 건은 큰 사진 행으로, 나머지는 테두리 없는 3열 격자(사진 아래 캡션)로 둔다.
-  3열 한 칸은 ≥1440px 에서 (1312 - 2 × 40) / 3 ≈ 411px, lg 이상은 화면의 30% 미만,
-  sm 이상 2열은 46% 미만이다.
+  가장 최근 활동 한 건은 큰 사진 행으로, 나머지는 테두리 없는 격자(사진 아래 캡션)로 둔다.
+  sm 2열 · md 3열 · lg 4열. 4열 한 칸은 ≥1440px 에서 (1312 - 3 × 40) / 4 = 298px,
+  lg 이상은 화면의 23% 미만, md 3열은 30% 미만, sm 2열은 46% 미만이다.
 */
 const RECORD_GRID_SIZES =
-  "(min-width: 1440px) 411px, (min-width: 1024px) 30vw, (min-width: 640px) 46vw, calc(100vw - 40px)";
+  "(min-width: 1440px) 298px, (min-width: 1024px) 23vw, (min-width: 768px) 30vw, (min-width: 640px) 46vw, calc(100vw - 40px)";
 
 export const metadata: Metadata = createPageMetadata(PAGE_SEO.archiveRecords);
 
@@ -87,13 +86,12 @@ export default async function ArchiveRecordsPage() {
                       <ArchiveViewCounts resourceId={latestActivity.id} />
                     </>
                   }
-                  summary={summarizeRichTextHtml(latestActivity.description, 160)}
                   ctaLabel="활동 기록 보기"
                 />
               ) : null}
 
               {otherActivities.length > 0 ? (
-                <div className="mt-20 grid grid-cols-1 gap-x-10 gap-y-14 sm:grid-cols-2 md:mt-28 md:gap-y-16 lg:grid-cols-3">
+                <div className="mt-20 grid grid-cols-1 gap-x-10 gap-y-14 sm:grid-cols-2 md:mt-28 md:grid-cols-3 md:gap-y-16 lg:grid-cols-4">
                   {otherActivities.map((activity) => (
                     <PhotoCaptionCard
                       key={activity.id}

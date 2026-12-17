@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import type { ApiActivity } from "@yonyoung/contracts";
 import type { PublicHomeHero } from "@/features/public/model/home-hero";
 import {
@@ -21,30 +22,34 @@ type HeroShowcaseProps = {
 };
 
 /*
-  전면 사진의 높이. 헤더 아래부터 화면 끝까지(데스크톱) — 모바일은 다음 내용이
-  조금 보이도록 82svh 까지만 쓴다. 너무 낮은 화면에서 제목이 사진 밖으로 밀려나지
-  않게 최소 높이를 둔다.
+  히어로 띠의 높이. 헤더 아래 화면 높이의 86% 라서 첫 화면 아래쪽에 다음 내용(흰 바탕)이
+  조금 보인다. 가로 사진 · 포스터 · 빈 면 모두 같은 원칙이다. 너무 낮은 화면에서 제목이
+  사진 밖으로 밀려나지 않게 최소 높이를 둔다.
 */
 const HERO_PHOTO_HEIGHT_CLASS =
-  "h-[calc(82svh-var(--public-header-height-mobile))] min-h-[26rem] md:h-[calc(100svh-var(--public-header-height-desktop))] md:min-h-[34rem]";
+  "h-[calc((100svh-var(--public-header-height-mobile))*0.86)] min-h-[26rem] md:h-[calc((100svh-var(--public-header-height-desktop))*0.86)] md:min-h-[34rem]";
 
 /*
-  포스터 띠의 포스터 높이. 폭은 포스터 비율이 정한다(세로 포스터라 높이보다 좁다).
-  모바일은 다음 글이 보이도록 화면의 56%(최대 28rem), 데스크톱은 헤더와 위아래 여백을 뺀
-  화면 높이(최대 40rem)다.
+  포스터 띠. 포스터가 띠 높이의 대부분을 차지하도록 위아래 여백만 남기고 채운다.
+  모바일은 포스터 아래에 글이 오므로 띠를 최소 높이로 두고(글이 길면 띠가 늘어난다) 글이 쓰고
+  남은 높이를 포스터가 채운다. 데스크톱은 띠 높이를 고정하고 포스터 높이 = 띠 - 위아래 여백(최대 56rem),
+  폭은 포스터 비율이 정한다.
 */
-const HERO_POSTER_HEIGHT_CLASS =
-  "h-[min(56svh,28rem)] min-h-[18rem] md:h-[min(calc(100svh-var(--public-header-height-desktop)-8rem),40rem)] md:min-h-[24rem]";
+const HERO_POSTER_BAND_CLASS =
+  "min-h-[calc((100svh-var(--public-header-height-mobile))*0.86)] md:h-[calc((100svh-var(--public-header-height-desktop))*0.86)] md:min-h-[30rem]";
 /*
-  포스터 표시 폭 = 높이 × 비율. 포스터 레이아웃은 가로/세로 1 이하에만 쓰고 보통은 2:3~4:5 라
-  데스크톱은 40rem × 0.8 = 512px, 모바일은 28rem × 0.8 ≈ 360px 을 넘지 않는다.
+  포스터 표시 폭. 포스터 레이아웃은 가로/세로 1 이하에만 쓰고 보통은 2:3~4:5 라 데스크톱은
+  56rem × 0.8 ≈ 720px 을 넘지 않는다. 모바일은 컨테이너 폭(100vw - 40px)을 넘지 않는다.
 */
-const HERO_POSTER_SIZES = "(min-width: 768px) 512px, 360px";
+const HERO_POSTER_SIZES = "(min-width: 768px) 720px, calc(100vw - 40px)";
 /** 원본 크기를 모르는 포스터(전시)의 프레임 비율 — DESIGN.md 의 전시 포스터 비율 */
 const DEFAULT_POSTER_ASPECT = 2 / 3;
 /** 히어로 제목 — 페이지의 h1(연영회)보다 먼저 나오므로 제목 요소가 아니라 문단으로 둔다 */
 const HERO_TITLE_CLASS =
   "mt-3 text-[2.25rem] leading-[1.1] font-medium tracking-[-0.01em] wrap-anywhere md:text-[3.75rem]";
+/** 포스터 옆 제목 — 포스터가 띠를 채우도록 가로 사진 위 제목보다 작게 둔다 */
+const HERO_POSTER_TITLE_CLASS =
+  "mt-2 text-[1.5rem] leading-[1.15] font-medium tracking-[-0.01em] wrap-anywhere md:text-[2rem]";
 
 /*
   히어로 링크의 키보드 포커스 표시. 검정(안쪽 6px, 70%) 위에 흰 선(2~4px)을 겹친 두 색 띠라
@@ -60,7 +65,7 @@ function HeroFocusRing() {
   );
 }
 
-/** 가로 사진 — 헤더 아래 화면 전체를 덮는다. 패럴랙스로 사진만 천천히 내려간다. */
+/** 가로 사진 — 헤더 아래 화면 폭 전체를 띠 높이만큼 덮는다. 패럴랙스로 사진만 천천히 내려간다. */
 function HeroFeaturePhoto({
   feature,
   imageUrl,
@@ -136,46 +141,60 @@ function HeroFeaturePoster({ feature }: { feature: HeroFeature }) {
   return (
     <Link
       href={feature.href}
-      className="group relative block bg-(--bg-secondary) focus-visible:outline-none"
+      className={`group relative flex flex-col bg-(--bg-secondary) focus-visible:outline-none ${HERO_POSTER_BAND_CLASS}`}
       data-testid={feature.testIds.link}
       data-hero-layout="poster"
       aria-label={`${feature.title} 상세 보기`}
     >
-      <div className="public-container flex flex-col items-center gap-8 py-10 md:flex-row md:gap-12 md:py-16 xl:gap-16">
+      <div className="public-container flex w-full flex-1 flex-col items-center gap-5 py-6 md:h-full md:flex-row md:gap-10 md:py-8 xl:gap-14">
+        {/*
+          바깥 칸이 포스터 자리를 잡고(모바일: 남은 높이 전체, 데스크톱: 띠 높이 × 포스터 비율),
+          안쪽 칸이 그 높이에 맞춘 포스터 비율 상자로 가운데 놓인다.
+        */}
         <div
-          className={`relative max-w-full shrink-0 ${HERO_POSTER_HEIGHT_CLASS}`}
-          style={{ aspectRatio: feature.aspectRatio ?? DEFAULT_POSTER_ASPECT }}
-          // 로딩 스켈레톤은 사진이 있을 때만 깐다. 자리 표시 문구를 덮으면 안 된다.
-          {...(feature.imageUrl ? { "data-image-skeleton": "" } : {})}
-          suppressHydrationWarning
+          className="relative min-h-[14rem] w-full flex-1 md:h-full md:max-h-[56rem] md:w-auto md:max-w-full md:flex-none md:shrink-0 md:aspect-(--hero-poster-aspect)"
+          style={
+            {
+              "--hero-poster-aspect": feature.aspectRatio ?? DEFAULT_POSTER_ASPECT,
+            } as CSSProperties
+          }
         >
-          {feature.imageUrl ? (
-            <Image
-              src={feature.imageUrl}
-              alt={feature.imageAlt}
-              fill
-              priority
-              fetchPriority="high"
-              unoptimized={shouldUseUnoptimizedImage(feature.imageUrl)}
-              sizes={HERO_POSTER_SIZES}
-              className="object-contain"
-              data-testid={feature.testIds.image}
-            />
-          ) : (
-            <span className="flex h-full items-center justify-center bg-(--surface-muted) p-6 text-center text-sm text-(--text-muted)">
-              포스터 준비 중
-            </span>
-          )}
+          <div
+            className="absolute top-0 left-1/2 h-full max-w-full -translate-x-1/2 aspect-(--hero-poster-aspect)"
+            // 로딩 스켈레톤은 사진이 있을 때만 깐다. 자리 표시 문구를 덮으면 안 된다.
+            {...(feature.imageUrl ? { "data-image-skeleton": "" } : {})}
+            suppressHydrationWarning
+          >
+            {feature.imageUrl ? (
+              <Image
+                src={feature.imageUrl}
+                alt={feature.imageAlt}
+                fill
+                priority
+                fetchPriority="high"
+                unoptimized={shouldUseUnoptimizedImage(feature.imageUrl)}
+                sizes={HERO_POSTER_SIZES}
+                className="object-contain"
+                data-testid={feature.testIds.image}
+              />
+            ) : (
+              <span className="flex h-full items-center justify-center bg-(--surface-muted) p-6 text-center text-sm text-(--text-muted)">
+                포스터 준비 중
+              </span>
+            )}
+          </div>
         </div>
-        <div className="w-full min-w-0 md:max-w-2xl" data-testid={feature.testIds.meta}>
+        <div className="w-full min-w-0 md:max-w-md" data-testid={feature.testIds.meta}>
           <p className={eyebrowClass}>{feature.eyebrow}</p>
-          <p className={`text-(--text-primary) ${HERO_TITLE_CLASS}`}>{feature.title}</p>
+          <p className={`text-(--text-primary) ${HERO_POSTER_TITLE_CLASS}`}>
+            {feature.title}
+          </p>
           {feature.meta ? (
-            <p className="mt-4 text-sm tabular-nums text-(--text-muted) wrap-anywhere md:text-base">
+            <p className="mt-3 text-sm tabular-nums text-(--text-muted) wrap-anywhere">
               {feature.meta}
             </p>
           ) : null}
-          <span className="mt-8 inline-flex border-b border-(--text-primary) pb-1 text-sm font-medium uppercase tracking-[0.04em] text-(--text-primary) transition-colors group-hover:text-(--text-muted)">
+          <span className="mt-5 inline-flex border-b border-(--text-primary) pb-1 text-xs font-medium uppercase tracking-[0.04em] text-(--text-primary) transition-colors group-hover:text-(--text-muted) md:mt-6">
             자세히 보기
           </span>
         </div>
@@ -229,14 +248,9 @@ export default function HeroShowcase({ hero, recentActivities }: HeroShowcasePro
         <p className={eyebrowClass}>Yonsei University Photography Club</p>
         <h1 className="mt-5 text-[3.25rem] leading-[1.05] font-medium tracking-[-0.01em] text-(--text-primary) md:text-[4.5rem]">
           연영회
-          <span className="mt-4 block text-lg leading-normal font-normal tracking-normal text-(--text-secondary) md:text-2xl">
-            연세대학교 사진 동아리
-          </span>
         </h1>
         <p className="mx-auto mt-6 max-w-2xl text-base leading-[1.8] text-(--text-muted) md:text-lg">
-          1966년부터 이어온 연세대학교 중앙사진동아리 연영회입니다. 사진을 좋아하는
-          대학생들이 정기 출사와 사진 세미나로 함께 배우고, 사진전과 프로젝트를 통해
-          서로의 시선을 나눕니다.
+          1966년부터 이어온 연세대학교 중앙사진동아리 연영회입니다.
         </p>
         <div className="mt-10 flex flex-wrap justify-center gap-3">
           <Link

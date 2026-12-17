@@ -73,12 +73,12 @@ export default async function AboutPage() {
         <PageTitleHero
           eyebrow="About"
           title="연영회 소개"
-          description="연영회는 1966년 창립한 연세대학교 중앙사진동아리입니다. 함께 배우고 촬영하며, 전시와 기록으로 서로의 시선을 나눕니다."
+          description="연영회는 1966년 창립한 연세대학교 중앙사진동아리입니다."
         />
 
         <EditorialSection
           eyebrow="What We Do"
-          title="대학교 사진 동아리에서는 어떤 활동을 하나요?"
+          title="연영회에서는 어떤 활동을 하나요?"
           headingId="about-identity"
         >
           <div className="max-w-3xl space-y-5 text-base leading-[1.8] text-(--text-secondary) md:text-lg">
