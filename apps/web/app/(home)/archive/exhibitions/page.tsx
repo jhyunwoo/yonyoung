@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { listPublicExhibitions } from "@/features/public/services/public-read-service";
 import { formatKoreanDateCompact } from "@/shared/utils/date-formatters";
-import { summarizeRichTextHtml } from "@/features/media/rich-text/rich-text";
+import { readRemoteImageDimensions } from "@/features/media/images/remote-image-dimensions";
+import { resolveImageOrientation } from "@/features/media/images/parse-image-dimensions";
 import { createPageMetadata, resolveSiteUrl } from "@/features/seo/metadata/seo";
 import { PAGE_SEO } from "@/features/seo/metadata/page-seo";
 import JsonLd from "@/features/seo/structured-data/json-ld";
@@ -12,6 +13,7 @@ import ArchiveViewCounts, {
 } from "@/app/(home)/_components/archive-view-counts";
 import {
   ImageWithTextRow,
+  ROW_LANDSCAPE_SIZES,
   ROW_PORTRAIT_SIZES,
 } from "@/app/(home)/_components/editorial-media";
 import Reveal from "@/app/(home)/_components/reveal";
@@ -31,6 +33,13 @@ export const instant = true;
 export default async function ArchiveExhibitionsPage() {
   const exhibitions = await listPublicExhibitions();
   const exhibitionIds = exhibitions.map((e) => e.id);
+  // 포스터는 2:3(세로) 아니면 3:2(가로)다. 크기가 저장돼 있지 않아 서버에서 앞부분 바이트로
+  // 읽는다(캐시됨). 읽지 못하면 세로 행으로 그린다.
+  const posterOrientations = (
+    await Promise.all(
+      exhibitions.map((e) => readRemoteImageDimensions(e.coverImageUrl)),
+    )
+  ).map(resolveImageOrientation);
 
   return (
     <div className="min-h-screen bg-(--bg-primary)">
@@ -58,12 +67,14 @@ export default async function ArchiveExhibitionsPage() {
             resourceType="exhibition"
             resourceIds={exhibitionIds}
           >
-            {/* 전시는 한 해에 몇 건뿐이라 포스터 한 장과 소개 글을 한 행씩 크게 보여 준다. */}
+            {/* 전시는 한 해에 몇 건뿐이라 포스터 한 장과 제목·기간을 한 행씩 크게 보여 준다.
+                가로 포스터는 홈의 활동 행처럼 넓은 3:2 사진으로 놓는다. */}
             <section
               className="space-y-20 md:space-y-32"
               data-testid="archive-exhibitions-grid"
             >
               {exhibitions.map((exhibition, index) => {
+                const orientation = posterOrientations[index];
                 const row = (
                   <ImageWithTextRow
                     href={`/archive/exhibitions/${exhibition.id}`}
@@ -71,10 +82,14 @@ export default async function ArchiveExhibitionsPage() {
                     ariaLabel={`${exhibition.title} 상세 보기`}
                     imageUrl={exhibition.coverImageUrl}
                     imageAlt={exhibition.title}
-                    sizes={ROW_PORTRAIT_SIZES}
+                    sizes={
+                      orientation === "landscape"
+                        ? ROW_LANDSCAPE_SIZES
+                        : ROW_PORTRAIT_SIZES
+                    }
                     // 첫 포스터가 목록의 LCP 요소다. 그 한 장만 eager.
                     isPriority={index === 0}
-                    orientation="portrait"
+                    orientation={orientation}
                     reverse={index % 2 === 1}
                     subtitle={exhibition.place}
                     title={exhibition.title}
@@ -88,7 +103,6 @@ export default async function ArchiveExhibitionsPage() {
                         <ArchiveViewCounts resourceId={exhibition.id} />
                       </>
                     }
-                    summary={summarizeRichTextHtml(exhibition.description, 180)}
                     ctaLabel="전시 보기"
                   />
                 );
