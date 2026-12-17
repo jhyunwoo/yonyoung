@@ -197,7 +197,12 @@ const fetchImageDimensions = async (
       },
     });
 
-    cacheLife(failureCacheProfile);
+    // Next 가 만드는 `cacheLife` 타입은 프로필 이름마다 따로 오버로드라 유니언을 넘길 수 없다.
+    if (failureCacheProfile === PROBE_PERMANENT_FAILURE_CACHE_PROFILE) {
+      cacheLife(PROBE_PERMANENT_FAILURE_CACHE_PROFILE);
+    } else {
+      cacheLife(PROBE_TRANSIENT_FAILURE_CACHE_PROFILE);
+    }
     return null;
   }
 };
