@@ -70,8 +70,10 @@ export default defineConfig({
       대시보드에서 저장까지 하는 테스트(@public-cache-write, tests/e2e/support/public-cache-write.ts).
       저장이 공개 캐시 태그를 서버 전체에서 버리므로 다른 테스트가 공개 페이지를 보는 동안 돌지
       않게, 두 프로젝트가 끝난 뒤 한 워커로 하나씩 돈다. 홈 히어로 테스트는 공개 읽기가 보는
-      모의 API 의 기본 상태까지 고친다. 앞 프로젝트에 실패가 있으면 Playwright 가 이 프로젝트를
-      건너뛴다. 이것만 돌릴 때는 `--project=home-hero --no-deps`.
+      모의 API 의 기본 상태까지 고친다. 데스크톱(home-hero)이 끝난 뒤 모바일(home-hero-mobile)이
+      이어서 돈다. 앞 프로젝트에 실패가 있으면 Playwright 가 뒤 프로젝트를 건너뛴다. 이것만 돌릴
+      때는 `--project=home-hero --project=home-hero-mobile --no-deps --workers=1`(--no-deps 는 둘의
+      순서도 풀므로 --workers=1 로 하나씩 돌린다).
     */
     {
       name: "home-hero",
@@ -79,6 +81,13 @@ export default defineConfig({
       grep: PUBLIC_CACHE_WRITE_GREP,
       workers: 1,
       dependencies: ["desktop-chromium", "mobile-chromium"],
+    },
+    {
+      name: "home-hero-mobile",
+      use: { ...devices["Pixel 7"] },
+      grep: PUBLIC_CACHE_WRITE_GREP,
+      workers: 1,
+      dependencies: ["home-hero"],
     },
   ],
 });
