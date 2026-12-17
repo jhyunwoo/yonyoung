@@ -5,13 +5,32 @@
  *   - 제목은 500(medium), 본문은 400 — 굵게(600/700) 쓰지 않는다
  *   - 라벨과 버튼은 500 대문자. 한글에는 대문자가 없으니 라틴 라벨에서만 차이가 난다
  *   - 색은 전부 토큰 변수라 다크 모드가 따라온다
+ *   - 글자 크기는 네 단계뿐이다: ① 제목 ② 소제목 ③ 본문 text-base ④ 작은 글씨 text-sm.
+ *     ③ · ④ 의 행간은 globals.css 의 @theme 이 정한다(1.75 · 1.5)
  *
  * 예전에는 같은 버튼 클래스 문자열이 파일마다 복붙돼 있었다.
  */
 
+/**
+ * ① 제목 — 페이지 h1, 홈 "연영회", 홈 전면 사진 히어로 제목. 색은 붙이지 않는다
+ * (히어로 제목은 사진 위 흰 글자라서). 제목 요소에는 `pageTitleClass` 를 쓴다.
+ */
+export const titleTypeClass =
+  "text-[2.25rem] leading-[1.15] font-medium tracking-[-0.01em] md:text-[3rem]";
+
+/** ① 제목 + 잉크 색 — 페이지 h1 */
+export const pageTitleClass = `${titleTypeClass} text-(--text-primary)`;
+
+/**
+ * ② 소제목 — 섹션 제목, 사진·글 행 제목, 사진 카드 제목, 블록 제목.
+ * 색은 붙이지 않는다. 잉크 색까지 필요하면 `sectionHeadingClass` 를 쓴다.
+ */
+export const subheadingTypeClass =
+  "text-[1.5rem] leading-[1.3] font-medium tracking-[-0.01em] md:text-[1.75rem]";
+
 /** 블록 위에 얹는 작은 대문자 라벨 (Latest Activities, Archive …) */
 export const eyebrowClass =
-  "text-xs font-medium uppercase tracking-[0.08em] text-(--text-muted)";
+  "text-sm font-medium uppercase tracking-[0.08em] text-(--text-muted)";
 
 const buttonBaseClass =
   "pressable inline-flex min-h-12 items-center justify-center gap-2 border-2 px-7 text-sm font-medium uppercase tracking-[0.04em] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--text-primary) md:min-h-13 md:px-10";
@@ -37,9 +56,8 @@ export const groupButtonLabelClass =
 export const textLinkClass =
   "inline-flex min-h-11 items-center text-sm font-medium text-(--text-primary) underline decoration-1 underline-offset-[6px] transition-colors hover:text-(--text-muted)";
 
-/** 왼쪽 정렬 소제목 (소개·모집·후원의 h2) */
-export const sectionHeadingClass =
-  "text-[1.625rem] leading-[1.25] font-medium tracking-[-0.01em] text-(--text-primary) md:text-[2rem]";
+/** ② 소제목 + 잉크 색 (섹션 h2, 블록 h3) */
+export const sectionHeadingClass = `${subheadingTypeClass} text-(--text-primary)`;
 
 /** 상세 페이지 위의 "목록으로 돌아가기" */
 export const backLinkClass =

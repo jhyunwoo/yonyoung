@@ -5,6 +5,18 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
+  공개 사이트 글자 크기는 네 단계뿐이다(DESIGN.md Typography).
+    ① 제목 2.25rem → md 3rem · ② 소제목 1.5rem → md 1.75rem  — public-ui.ts 의 클래스 상수
+    ③ 본문 text-base(1rem) · ④ 작은 글씨 text-sm(0.875rem)   — 여기서 행간을 정한다
+  ③ · ④ 는 Tailwind 기본 유틸을 그대로 쓰되 행간을 단계마다 하나로 고정해, 호출부에서
+  leading-[…] 를 따로 붙이지 않게 한다. 대시보드는 다른 globals.css 라 영향이 없다.
+*/
+@theme {
+  --text-sm--line-height: 1.5;
+  --text-base--line-height: 1.75;
+}
+
+/*
   group-hover 를 쓰면 안 되는 자리를 위한 변형이다. Tailwind 는 hover 계열
   유틸리티를 전부 @media (hover: hover) 로 감싸는데, 터치스크린을 겸한
   데스크톱(2-in-1, 터치 모니터, 태블릿 랜딩 뷰포트)은 마우스가 붙어 있어도
@@ -387,6 +399,39 @@ html[data-public-scrolled] .public-header {
   [data-overlay-fade] {
     transition: none;
   }
+}
+
+/*
+ * 공개 사이트의 리치 텍스트(활동 · 전시 상세 본문, 모집 공고, 졸업스냅 안내) 글자 크기.
+ * RichTextContent 의 기본 크기(text-sm, h2 text-lg …)는 대시보드와 같이 쓰는 값이라 여기서
+ * 공개 사이트 네 단계로 바꾼다: 본문 ③ 1rem, 본문 안 소제목 ② 1.5rem → md 1.75rem, 코드 ④.
+ * 기본 크기는 utilities 레이어에 있어 레이어 밖인 이 규칙이 이긴다. 호출부의 ! 유틸
+ * (졸업스냅 안내가 소제목을 본문 크기로 누르는 것)은 이 규칙보다 앞선다.
+ */
+.public-rich-text {
+  font-size: 1rem;
+  line-height: 1.75;
+}
+
+.public-rich-text :is(h2, h3) {
+  font-size: 1.5rem;
+  line-height: 1.3;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+@media (width >= 48rem) {
+  .public-rich-text :is(h2, h3) {
+    font-size: 1.75rem;
+  }
+}
+
+.public-rich-text table {
+  font-size: 1rem;
+}
+
+.public-rich-text :is(pre, code) {
+  font-size: 0.875rem;
 }
 
 .exhibition-description,

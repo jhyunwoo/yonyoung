@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { eyebrowClass } from "@/app/(home)/_components/public-ui";
+import { eyebrowClass, pageTitleClass } from "@/app/(home)/_components/public-ui";
 
 type PageTitleHeroProps = Readonly<{
   /** 제목 위 대문자 라틴 라벨 (Archive, About …) */
@@ -20,11 +20,9 @@ export default function PageTitleHero({
   return (
     <section className="pt-12 pb-14 text-center md:pt-20 md:pb-20">
       {eyebrow ? <p className={`mb-4 ${eyebrowClass}`}>{eyebrow}</p> : null}
-      <h1 className="text-[2.25rem] leading-[1.15] font-medium tracking-[-0.01em] text-(--text-primary) md:text-[3.25rem]">
-        {title}
-      </h1>
+      <h1 className={pageTitleClass}>{title}</h1>
       {description ? (
-        <p className="mx-auto mt-5 max-w-2xl text-base leading-[1.75] text-(--text-muted) md:text-lg">
+        <p className="mx-auto mt-5 max-w-2xl text-base text-(--text-muted)">
           {description}
         </p>
       ) : null}

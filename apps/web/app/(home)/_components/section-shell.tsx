@@ -1,6 +1,6 @@
 import { type ReactNode } from "react";
 import Reveal from "@/app/(home)/_components/reveal";
-import { eyebrowClass } from "@/app/(home)/_components/public-ui";
+import { eyebrowClass, sectionHeadingClass } from "@/app/(home)/_components/public-ui";
 
 type SectionShellProps = {
   id?: string;
@@ -29,11 +29,9 @@ export default function SectionShell({
       <div className="public-container">
         <Reveal className="mx-auto mb-12 max-w-3xl text-center md:mb-16">
           {eyebrow ? <p className={`mb-4 ${eyebrowClass}`}>{eyebrow}</p> : null}
-          <h2 className="text-[2rem] leading-[1.15] font-medium tracking-[-0.01em] text-(--text-primary) md:text-[2.75rem]">
-            {title}
-          </h2>
+          <h2 className={sectionHeadingClass}>{title}</h2>
           {description ? (
-            <p className="mx-auto mt-5 max-w-2xl text-base leading-[1.75] text-(--text-muted)">
+            <p className="mx-auto mt-5 max-w-2xl text-base text-(--text-muted)">
               {description}
             </p>
           ) : null}

@@ -28,6 +28,7 @@ import { AttachmentList } from "@/app/(home)/_components/attachment-list";
 import {
   backLinkClass,
   eyebrowClass,
+  pageTitleClass,
   sectionHeadingClass,
 } from "@/app/(home)/_components/public-ui";
 
@@ -132,15 +133,13 @@ async function RecordDetailContent({ params }: RecordDetailPageProps) {
       <JsonLd data={breadcrumbJsonLd} />
       <header className="mb-12 md:mb-16">
         <p className={eyebrowClass}>Activity Record</p>
-        <h1 className="mt-4 max-w-4xl text-[2.25rem] leading-[1.15] font-medium tracking-[-0.01em] text-(--text-primary) md:text-[3.25rem]">
-          {activity.title}
-        </h1>
+        <h1 className={`mt-4 max-w-4xl ${pageTitleClass}`}>{activity.title}</h1>
         <p className="mt-5 mb-0 text-base text-(--text-muted)">
           {formatKoreanDateRange(activity.startDate, activity.endDate)}
         </p>
         <RichTextContent
           html={activity.description}
-          className="record-description mt-8 mb-0 max-w-3xl text-base leading-[1.8]"
+          className="record-description public-rich-text mt-8 mb-0 max-w-3xl"
         />
       </header>
 

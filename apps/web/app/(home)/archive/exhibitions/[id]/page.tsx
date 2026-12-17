@@ -16,7 +16,11 @@ import {
 } from "@/features/seo/structured-data/schema-builders";
 import PageViewTracker from "@/app/_components/page-view-tracker";
 import ArchiveDetailSkeleton from "@/app/(home)/_components/archive-detail-skeleton";
-import { backLinkClass, eyebrowClass } from "@/app/(home)/_components/public-ui";
+import {
+  backLinkClass,
+  eyebrowClass,
+  pageTitleClass,
+} from "@/app/(home)/_components/public-ui";
 import {
   PhotoGallery,
   toDetailGalleryItems,
@@ -136,9 +140,7 @@ async function ExhibitionDetailContent({ params }: ExhibitionDetailPageProps) {
       <JsonLd data={breadcrumbJsonLd} />
       <header className="mb-12 md:mb-16">
         <p className={eyebrowClass}>Exhibition</p>
-        <h1 className="mt-4 max-w-4xl text-[2.25rem] leading-[1.15] font-medium tracking-[-0.01em] text-(--text-primary) md:text-[3.25rem]">
-          {exhibition.title}
-        </h1>
+        <h1 className={`mt-4 max-w-4xl ${pageTitleClass}`}>{exhibition.title}</h1>
         <div className="mt-5 space-y-1 text-base text-(--text-muted)">
           <p className="m-0">
             {formatKoreanDateCompact(exhibition.startDate)} ~{" "}
@@ -151,7 +153,7 @@ async function ExhibitionDetailContent({ params }: ExhibitionDetailPageProps) {
         </div>
         <RichTextContent
           html={exhibition.description}
-          className="exhibition-description mt-8 mb-0 max-w-3xl text-base leading-[1.8]"
+          className="exhibition-description public-rich-text mt-8 mb-0 max-w-3xl"
         />
       </header>
 

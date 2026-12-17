@@ -15,7 +15,7 @@ import {
 import { shouldUseUnoptimizedImage } from "@/features/media/images/image-utils";
 import PageTitleHero from "@/app/(home)/_components/page-title-hero";
 import EditorialSection from "@/app/(home)/_components/editorial-section";
-import { eyebrowClass } from "@/app/(home)/_components/public-ui";
+import { eyebrowClass, sectionHeadingClass } from "@/app/(home)/_components/public-ui";
 
 /**
  * 홍보 이미지 한 칸의 표시 폭. 본문은 lg 이상에서 12칸 격자(gap-10)의 오른쪽 8칸이다.
@@ -96,7 +96,7 @@ const readRecruitingStatus = (
 };
 
 const STATUS_BADGE_CLASS =
-  "inline-flex rounded-full border px-2.5 py-0.5 text-xs font-medium";
+  "inline-flex rounded-full border px-2.5 py-0.5 text-sm font-medium";
 
 /*
   상태 칩은 무채색으로만 구분한다 — 사이트에서 색은 사진만 가진다.
@@ -168,7 +168,7 @@ async function RecruitingClosedNotice({ endAt }: { endAt: number }) {
 
   return (
     <p
-      className="bg-(--surface-muted) px-5 py-4 text-sm leading-[1.7] text-(--text-primary)"
+      className="bg-(--surface-muted) px-5 py-4 text-base text-(--text-primary)"
       data-testid="about-recruiting-closed-notice"
     >
       이번 모집은 마감되었습니다. 다음 신입 회원 모집은 3월에 진행하며, 일정은{" "}
@@ -209,7 +209,7 @@ export default async function RecruitingPage() {
         />
 
         <EditorialSection eyebrow="Overview" title="모집 안내">
-          <p className="text-base leading-[1.8] text-(--text-secondary) md:text-lg">
+          <p className="text-base text-(--text-secondary)">
             연영회는 연 1회, 3월 중 리크루팅을 실시합니다.
           </p>
         </EditorialSection>
@@ -222,9 +222,7 @@ export default async function RecruitingPage() {
           {currentRecruitingPlan ? (
             <article className="space-y-6">
               <div className="flex flex-wrap items-center gap-3">
-                <h3 className="text-[1.375rem] leading-[1.3] font-medium text-(--text-primary)">
-                  {currentRecruitingPlan.title}
-                </h3>
+                <h3 className={sectionHeadingClass}>{currentRecruitingPlan.title}</h3>
                 <Suspense
                   fallback={
                     <span
@@ -256,7 +254,7 @@ export default async function RecruitingPage() {
 
               <RichTextContent
                 html={currentRecruitingPlan.content}
-                className={`${HIGH_CONTRAST_RICH_TEXT_CLASS_NAMES} recruiting-rich-text-contrast`}
+                className={`${HIGH_CONTRAST_RICH_TEXT_CLASS_NAMES} recruiting-rich-text-contrast public-rich-text`}
               />
 
               {currentRecruitingPlan.promotionImageUrls.length > 0 ? (
@@ -289,7 +287,7 @@ export default async function RecruitingPage() {
         </EditorialSection>
 
         <EditorialSection eyebrow="Who Can Apply" title="지원 자격">
-          <ul className="space-y-3 text-base leading-[1.7] text-(--text-secondary)">
+          <ul className="space-y-3 text-base text-(--text-secondary)">
             {qualificationItems.map((item) => (
               <li key={item} className="flex gap-3">
                 <span aria-hidden="true" className="text-(--text-muted)">
@@ -306,12 +304,8 @@ export default async function RecruitingPage() {
             {applicationSteps.map((step, index) => (
               <li key={step.title}>
                 <p className={eyebrowClass}>Step {String(index + 1).padStart(2, "0")}</p>
-                <h3 className="mt-3 text-[1.25rem] leading-[1.3] font-medium text-(--text-primary)">
-                  {step.title}
-                </h3>
-                <p className="mt-2 text-sm leading-[1.7] text-(--text-muted)">
-                  {step.description}
-                </p>
+                <h3 className={`mt-3 ${sectionHeadingClass}`}>{step.title}</h3>
+                <p className="mt-2 text-base text-(--text-muted)">{step.description}</p>
               </li>
             ))}
           </ol>

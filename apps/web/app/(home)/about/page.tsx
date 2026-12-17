@@ -8,7 +8,11 @@ import JsonLd from "@/features/seo/structured-data/json-ld";
 import { buildSectionPageJsonLd } from "@/features/seo/structured-data/schema-builders";
 import PageTitleHero from "@/app/(home)/_components/page-title-hero";
 import EditorialSection from "@/app/(home)/_components/editorial-section";
-import { eyebrowClass, textLinkClass } from "@/app/(home)/_components/public-ui";
+import {
+  eyebrowClass,
+  sectionHeadingClass,
+  textLinkClass,
+} from "@/app/(home)/_components/public-ui";
 
 const activityHighlights = [
   {
@@ -81,7 +85,7 @@ export default async function AboutPage() {
           title="연영회에서는 어떤 활동을 하나요?"
           headingId="about-identity"
         >
-          <div className="max-w-3xl space-y-5 text-base leading-[1.8] text-(--text-secondary) md:text-lg">
+          <div className="max-w-3xl space-y-5 text-base text-(--text-secondary)">
             <p>
               연영회는 사진 이론과 촬영, 보정 경험을 나누는 세미나와 정기 출사를
               진행합니다. 구성원이 직접 기획한 프로젝트와 작품은 대동제·연고전 보도사진전,
@@ -98,12 +102,8 @@ export default async function AboutPage() {
             {activityHighlights.map((item, index) => (
               <article key={item.title}>
                 <p className={eyebrowClass}>{String(index + 1).padStart(2, "0")}</p>
-                <h3 className="mt-3 text-[1.25rem] leading-[1.3] font-medium text-(--text-primary)">
-                  {item.title}
-                </h3>
-                <p className="mt-3 text-sm leading-[1.8] text-(--text-muted)">
-                  {item.description}
-                </p>
+                <h3 className={`mt-3 ${sectionHeadingClass}`}>{item.title}</h3>
+                <p className="mt-3 text-base text-(--text-muted)">{item.description}</p>
                 <Link href={item.href} className={`mt-3 ${textLinkClass}`}>
                   {item.linkLabel}
                 </Link>

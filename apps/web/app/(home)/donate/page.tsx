@@ -64,19 +64,19 @@ export default async function DonatePage() {
           <dl className="border-t border-(--surface-border)">
             <div className="grid gap-1 border-b border-(--surface-border) py-5 sm:grid-cols-[8rem_1fr] sm:items-baseline sm:gap-6">
               <dt className="text-sm text-(--text-muted)">은행</dt>
-              <dd className="text-lg text-(--text-primary) select-all">
+              <dd className="text-base text-(--text-primary) select-all">
                 {siteSettings.donateBankName}
               </dd>
             </div>
             <div className="grid gap-1 border-b border-(--surface-border) py-5 sm:grid-cols-[8rem_1fr] sm:items-baseline sm:gap-6">
               <dt className="text-sm text-(--text-muted)">계좌번호</dt>
-              <dd className="text-lg text-(--text-primary) select-all">
+              <dd className="text-base text-(--text-primary) select-all">
                 {siteSettings.donateAccountNumber}
               </dd>
             </div>
             <div className="grid gap-1 border-b border-(--surface-border) py-5 sm:grid-cols-[8rem_1fr] sm:items-baseline sm:gap-6">
               <dt className="text-sm text-(--text-muted)">예금주</dt>
-              <dd className="text-lg text-(--text-primary) select-all">
+              <dd className="text-base text-(--text-primary) select-all">
                 {siteSettings.donateAccountHolder}
               </dd>
             </div>
@@ -101,7 +101,7 @@ export default async function DonatePage() {
 
         {attachments.length > 0 ? (
           <EditorialSection eyebrow="Reports" title="회계 자료 · 소식지">
-            <p className="mb-6 text-base leading-[1.8] text-(--text-muted)">
+            <p className="mb-6 text-base text-(--text-muted)">
               후원금 사용 내역과 월간연영회 소식지를 확인하실 수 있습니다.
             </p>
             <AttachmentList
@@ -113,7 +113,7 @@ export default async function DonatePage() {
 
         {/* 맺음말 — 상자 없이 본문 칸에 맞춘 짧은 글 */}
         <div className="pt-6 lg:grid lg:grid-cols-12 lg:gap-10 md:pt-10">
-          <div className="space-y-2 text-base leading-[1.8] text-(--text-secondary) lg:col-span-8 lg:col-start-5">
+          <div className="space-y-2 text-base text-(--text-secondary) lg:col-span-8 lg:col-start-5">
             <p>
               후원해 주신 분들의 성함은 전시회에서 감사의 말씀과 함께 소개합니다. 작은
               관심과 응원이 저희에게 큰 힘이 됩니다.

@@ -13,6 +13,7 @@ import {
   buttonOutlineClass,
   buttonPrimaryClass,
   eyebrowClass,
+  pageTitleClass,
 } from "@/app/(home)/_components/public-ui";
 
 export const metadata: Metadata = {
@@ -61,10 +62,8 @@ export default async function PendingApprovalPage() {
     >
       <div className="max-w-3xl">
         <p className={eyebrowClass}>Approval Pending</p>
-        <h1 className="mt-4 text-[2.25rem] leading-[1.15] font-medium tracking-[-0.01em] text-(--text-primary) md:text-[3.25rem]">
-          기본 정보 입력이 완료되었습니다.
-        </h1>
-        <p className="mt-5 text-base leading-[1.75] text-(--text-muted)">
+        <h1 className={`mt-4 ${pageTitleClass}`}>기본 정보 입력이 완료되었습니다.</h1>
+        <p className="mt-5 text-base text-(--text-muted)">
           기본 정보 입력이 완료되었습니다. 관리자가 계정 권한을 변경하면 Dashboard에
           접근할 수 있습니다.
         </p>

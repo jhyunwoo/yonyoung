@@ -81,7 +81,7 @@ const HomeQuickLinksSection = async () => {
                 </p>
                 {/* 공백 없는 긴 링크 이름이 좁은 화면에서 칸을 밀어내지
                     않도록 임의 위치에서 줄바꿈한다. */}
-                <p className="mt-2 text-lg font-medium text-(--text-primary) wrap-anywhere underline-offset-4 group-hover:underline">
+                <p className="mt-2 text-base font-medium text-(--text-primary) wrap-anywhere underline-offset-4 group-hover:underline">
                   {item.name}
                 </p>
                 <p className="mt-1 truncate text-sm text-(--text-muted)">{item.link}</p>

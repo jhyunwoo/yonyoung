@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { sectionHeadingClass } from "@/app/(home)/_components/public-ui";
 
 type ClosingPanelProps = {
   title: string;
@@ -24,9 +25,7 @@ export default function ClosingPanel({
 }: ClosingPanelProps) {
   return (
     <section className="pt-16 text-center md:pt-24" data-testid={testId}>
-      <h2 className="text-[1.625rem] leading-[1.25] font-medium tracking-[-0.01em] text-(--text-primary) md:text-[2rem]">
-        {title}
-      </h2>
+      <h2 className={sectionHeadingClass}>{title}</h2>
       {text ? (
         <p className="mt-4 text-base tabular-nums text-(--text-muted)">{text}</p>
       ) : null}

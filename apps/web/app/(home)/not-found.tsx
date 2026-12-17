@@ -3,6 +3,7 @@ import {
   buttonOutlineClass,
   buttonPrimaryClass,
   eyebrowClass,
+  pageTitleClass,
 } from "@/app/(home)/_components/public-ui";
 
 export default function HomeNotFoundPage() {
@@ -13,10 +14,8 @@ export default function HomeNotFoundPage() {
     >
       <div className="max-w-3xl">
         <p className={eyebrowClass}>404 Not Found</p>
-        <h1 className="mt-4 text-[2.25rem] leading-[1.15] font-medium tracking-[-0.01em] text-(--text-primary) md:text-[3.25rem]">
-          찾으시는 페이지가 없습니다.
-        </h1>
-        <p className="mt-5 text-base leading-[1.75] text-(--text-muted)">
+        <h1 className={`mt-4 ${pageTitleClass}`}>찾으시는 페이지가 없습니다.</h1>
+        <p className="mt-5 text-base text-(--text-muted)">
           주소가 잘못 입력되었거나, 페이지가 이동 또는 삭제되었을 수 있습니다.
         </p>
 

@@ -7,7 +7,11 @@ import { PAGE_SEO } from "@/features/seo/metadata/page-seo";
 import JsonLd from "@/features/seo/structured-data/json-ld";
 import { buildSectionPageJsonLd } from "@/features/seo/structured-data/schema-builders";
 import GenerationMembersGrid from "@/app/(home)/about/photographers/generation-members-grid";
-import { eyebrowClass } from "@/app/(home)/_components/public-ui";
+import {
+  eyebrowClass,
+  pageTitleClass,
+  sectionHeadingClass,
+} from "@/app/(home)/_components/public-ui";
 
 export const metadata: Metadata = createPageMetadata(PAGE_SEO.photographers);
 
@@ -47,9 +51,7 @@ export default async function PhotographersPage() {
         <section className="space-y-8 pt-12 md:space-y-10 md:pt-20">
           <div>
             <p className={`mb-4 ${eyebrowClass}`}>Photographers</p>
-            <h1 className="text-[2.25rem] leading-[1.15] font-medium tracking-[-0.01em] text-(--text-primary) md:text-[3.25rem]">
-              연영회 사진가
-            </h1>
+            <h1 className={pageTitleClass}>연영회 사진가</h1>
           </div>
           {generations.length > 0 ? (
             <nav aria-label="기수 바로가기">
@@ -58,7 +60,7 @@ export default async function PhotographersPage() {
                   <li key={`photographers-anchor-${generation.id}`}>
                     <Link
                       href={`#gen-${generation.sortOrder}`}
-                      className="inline-flex min-h-11 items-center text-base font-medium text-(--text-muted) tabular-nums transition-colors hover:text-(--text-primary) md:text-lg"
+                      className="inline-flex min-h-11 items-center text-base font-medium text-(--text-muted) tabular-nums transition-colors hover:text-(--text-primary)"
                     >
                       {generation.sortOrder}기
                     </Link>
@@ -88,7 +90,7 @@ export default async function PhotographersPage() {
               >
                 <header>
                   <div className="inline-flex flex-col items-start">
-                    <h2 className="text-[1.5rem] leading-none font-medium tracking-[-0.01em] text-(--text-primary) tabular-nums md:text-[1.75rem]">
+                    <h2 className={`tabular-nums ${sectionHeadingClass}`}>
                       {generation.sortOrder}기
                     </h2>
                   </div>

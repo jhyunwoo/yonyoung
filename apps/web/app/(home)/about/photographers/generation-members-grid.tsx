@@ -105,7 +105,7 @@ export default function GenerationMembersGrid({
               </div>
             </div>
             <span
-              className="text-xs font-medium text-(--text-primary) md:text-sm"
+              className="text-sm font-medium text-(--text-primary)"
               data-testid={`about-photographers-member-name-${member.id}`}
             >
               {member.displayName}

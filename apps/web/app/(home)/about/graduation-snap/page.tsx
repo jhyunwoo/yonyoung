@@ -14,7 +14,12 @@ import { PAGE_SEO } from "@/features/seo/metadata/page-seo";
 import JsonLd from "@/features/seo/structured-data/json-ld";
 import { buildSectionPageJsonLd } from "@/features/seo/structured-data/schema-builders";
 import EditorialSection from "@/app/(home)/_components/editorial-section";
-import { eyebrowClass, textLinkClass } from "@/app/(home)/_components/public-ui";
+import {
+  eyebrowClass,
+  pageTitleClass,
+  sectionHeadingClass,
+  textLinkClass,
+} from "@/app/(home)/_components/public-ui";
 import ApplyButton from "@/app/(home)/about/graduation-snap/_components/apply-button";
 import { SECONDARY_BUTTON_CLASS } from "@/app/(home)/about/graduation-snap/_components/button-classes";
 import ClosingPanel from "@/app/(home)/about/graduation-snap/_components/closing-panel";
@@ -43,7 +48,7 @@ const FEATURE_SIZES = "(min-width: 520px) 480px, calc(100vw - 40px)";
 // 공용 에디터는 H2 · H3 를 끌 수 없어 본문에 제목이 들어올 수 있다. 카드 제목(h3) 아래에서 더 큰
 // 제목으로 보이지 않도록 본문 문단과 같은 크기 · 굵기 · 색 · 여백으로 그린다.
 const NOTICE_RICH_TEXT_CLASS =
-  "!text-(--text-secondary) [&_li]:my-1.5 [&_li_p]:my-0 [&_strong]:font-medium [&_strong]:text-(--text-primary) [&_a]:!text-(--text-primary) [&_a]:font-medium [&_a]:underline-offset-4 [&_:is(h2,h3)]:!my-2 [&_:is(h2,h3)]:!text-sm [&_:is(h2,h3)]:!leading-relaxed [&_:is(h2,h3)]:!font-normal [&_:is(h2,h3)]:!text-(--text-secondary)";
+  "public-rich-text !text-(--text-secondary) [&_li]:my-1.5 [&_li_p]:my-0 [&_strong]:font-medium [&_strong]:text-(--text-primary) [&_a]:!text-(--text-primary) [&_a]:font-medium [&_a]:underline-offset-4 [&_:is(h2,h3)]:!my-2 [&_:is(h2,h3)]:!text-base [&_:is(h2,h3)]:!font-normal [&_:is(h2,h3)]:!text-(--text-secondary)";
 
 /** 가는 선 목록 — 머리선과 행 사이 모두 같은 흐린 1px 선(진한 머리선을 두지 않는다) */
 const HAIRLINE_LIST_CLASS = "border-t border-(--surface-border)";
@@ -81,10 +86,8 @@ function GraduationSnapHero({ snap }: { snap: ApiGraduationSnap }) {
 
       <div className="flex min-w-0 flex-col md:max-w-[36rem]">
         <p className={eyebrowClass}>Yonyoung Graduation Snap</p>
-        <h1 className="mt-4 text-[2.25rem] leading-[1.15] font-medium tracking-[-0.01em] text-(--text-primary) md:text-[3.25rem]">
-          {snap.title}
-        </h1>
-        <p className="mt-5 text-base leading-[1.75] whitespace-pre-line text-(--text-secondary) md:text-lg">
+        <h1 className={`mt-4 ${pageTitleClass}`}>{snap.title}</h1>
+        <p className="mt-5 text-base whitespace-pre-line text-(--text-secondary)">
           {snap.intro}
         </p>
         {/* 모바일에서는 신청 버튼을 일정 위로 올려 첫 화면에 들어오게 한다(order). */}
@@ -141,23 +144,21 @@ function GraduationSnapPackages({ snap }: { snap: ApiGraduationSnap }) {
       >
         {snap.packages.map((item, index) => (
           <article key={`${item.name}-${index}`}>
-            <h3 className="flex flex-wrap items-center gap-3 text-[1.25rem] leading-[1.3] font-medium tracking-[-0.01em] text-(--text-primary) md:text-[1.375rem]">
+            <h3 className={`flex flex-wrap items-center gap-3 ${sectionHeadingClass}`}>
               {item.name}
               {item.badge ? (
-                <span className="rounded-full border border-(--text-primary) px-2.5 py-0.5 text-xs font-medium tracking-normal">
+                <span className="rounded-full border border-(--text-primary) px-2.5 py-0.5 text-sm font-medium tracking-normal">
                   {item.badge}
                 </span>
               ) : null}
             </h3>
-            <p className="mt-3 text-[1.75rem] leading-[1.2] font-medium tracking-[-0.01em] tabular-nums text-(--text-primary) md:text-[2.25rem]">
-              {item.price}
-            </p>
+            <p className={`mt-3 tabular-nums ${sectionHeadingClass}`}>{item.price}</p>
             {item.details.length > 0 ? (
               <dl className={`mt-6 ${HAIRLINE_LIST_CLASS}`}>
                 {item.details.map((detail, detailIndex) => (
                   <div
                     key={`${detail.label}-${detailIndex}`}
-                    className={`flex justify-between gap-4 py-3 text-sm ${HAIRLINE_ROW_CLASS}`}
+                    className={`flex justify-between gap-4 py-3 text-base ${HAIRLINE_ROW_CLASS}`}
                   >
                     <dt className="whitespace-nowrap text-(--text-muted)">
                       {detail.label}
@@ -184,12 +185,8 @@ function GraduationSnapDelivery({ snap }: { snap: ApiGraduationSnap }) {
           {snap.deliverySteps.map((step, index) => (
             <li key={`${step.title}-${index}`}>
               <p className={eyebrowClass}>Step {String(index + 1).padStart(2, "0")}</p>
-              <h3 className="mt-3 text-[1.25rem] leading-[1.3] font-medium text-(--text-primary)">
-                {step.title}
-              </h3>
-              <p className="mt-2 text-sm leading-[1.7] text-(--text-muted)">
-                {step.body}
-              </p>
+              <h3 className={`mt-3 ${sectionHeadingClass}`}>{step.title}</h3>
+              <p className="mt-2 text-base text-(--text-muted)">{step.body}</p>
             </li>
           ))}
         </ol>
@@ -197,12 +194,10 @@ function GraduationSnapDelivery({ snap }: { snap: ApiGraduationSnap }) {
       {hasNote ? (
         <div className={snap.deliverySteps.length > 0 ? "mt-12" : ""}>
           {snap.deliveryNoteTitle ? (
-            <h3 className="text-base font-medium text-(--text-primary)">
-              {snap.deliveryNoteTitle}
-            </h3>
+            <h3 className={sectionHeadingClass}>{snap.deliveryNoteTitle}</h3>
           ) : null}
           {snap.deliveryNoteBody ? (
-            <p className="mt-2 max-w-3xl text-sm leading-[1.7] text-(--text-muted)">
+            <p className="mt-2 max-w-3xl text-base text-(--text-muted)">
               {snap.deliveryNoteBody}
             </p>
           ) : null}
@@ -270,7 +265,7 @@ function GraduationSnapFeature({ snap }: { snap: ApiGraduationSnap }) {
           aria-hidden="true"
           className="absolute inset-0 bg-black/50 opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none"
         />
-        <span className="absolute inset-x-0 bottom-6 text-center text-lg font-medium tracking-[0.04em] transition-[bottom,translate,font-size] duration-300 group-hover:bottom-1/2 group-hover:translate-y-1/2 group-hover:text-2xl group-focus-visible:bottom-1/2 group-focus-visible:translate-y-1/2 group-focus-visible:text-2xl motion-reduce:transition-none md:bottom-8 md:text-xl md:group-hover:text-[1.75rem] md:group-focus-visible:text-[1.75rem]">
+        <span className="absolute inset-x-0 bottom-6 text-center text-base font-medium tracking-[0.04em] transition-[bottom,translate,font-size] duration-300 group-hover:bottom-1/2 group-hover:translate-y-1/2 group-hover:text-[1.5rem] group-focus-visible:bottom-1/2 group-focus-visible:translate-y-1/2 group-focus-visible:text-[1.5rem] motion-reduce:transition-none md:bottom-8 md:group-hover:text-[1.75rem] md:group-focus-visible:text-[1.75rem]">
           포트폴리오 보러가기 <span aria-hidden="true">→</span>
         </span>
       </Link>

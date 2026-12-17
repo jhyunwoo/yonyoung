@@ -5,8 +5,8 @@ import { getPublicSiteSettings } from "@/features/public/services/public-read-se
 import CurrentYear from "@/app/(home)/_components/current-year";
 
 const infoLabelClass =
-  "text-xs font-medium uppercase tracking-[0.08em] text-(--footer-muted)";
-const infoContentClass = "break-all text-sm leading-[1.6] text-(--footer-muted)";
+  "text-sm font-medium uppercase tracking-[0.08em] text-(--footer-muted)";
+const infoContentClass = "break-all text-sm text-(--footer-muted)";
 const infoLinkClass = `${infoContentClass} inline-flex min-h-11 w-full items-center`;
 
 export default async function SiteFooter() {
@@ -87,14 +87,14 @@ export default async function SiteFooter() {
           </div>
         </div>
         <div className="border-t border-(--surface-strong-border) pt-4 md:pt-5">
-          <p className="text-xs leading-normal text-(--footer-muted)">
+          <p className="text-sm text-(--footer-muted)">
             ©{" "}
             <Suspense fallback={null}>
               <CurrentYear />
             </Suspense>{" "}
             연세대학교 중앙사진동아리 연영회. All rights reserved.
           </p>
-          <p className="mt-2 text-xs leading-normal text-(--footer-muted)">
+          <p className="mt-2 text-sm text-(--footer-muted)">
             익명 방문 분석을 위해 브라우저에 무작위 식별값을 저장합니다. 개인을 식별하는
             정보는 수집하지 않습니다.
           </p>
@@ -103,7 +103,7 @@ export default async function SiteFooter() {
             href="/dashboard"
             prefetch={false}
             rel="nofollow"
-            className="mt-1 inline-flex min-h-11 items-center text-xs text-(--footer-muted) underline-offset-2 transition-colors duration-300 hover:text-(--footer-text) hover:underline"
+            className="mt-1 inline-flex min-h-11 items-center text-sm text-(--footer-muted) underline-offset-2 transition-colors duration-300 hover:text-(--footer-text) hover:underline"
             data-testid="public-footer-dashboard"
           >
             회원 페이지

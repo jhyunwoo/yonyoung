@@ -27,84 +27,44 @@ colors:
   shadow-strong: "rgba(44, 51, 87, 0.1)"
 
 typography:
-  display:
+  # 글자 크기는 네 단계뿐이다 — ① title ② subheading ③ body ④ small.
+  # label · eyebrow 는 ④ 와 같은 크기 · 행간에 굵기 · 대문자 · 자간만 다른 변형이다.
+  title: # ①
     fontFamily: IBM Plex Sans KR
-    fontSize: 3.25rem # md: 4.5rem
-    fontWeight: 500
-    lineHeight: 1.05
-    letterSpacing: -0.01em
-  hero-title:
-    fontFamily: IBM Plex Sans KR
-    fontSize: 2.25rem # md: 3.75rem
-    fontWeight: 500
-    lineHeight: 1.1
-    letterSpacing: -0.01em
-  page-title:
-    fontFamily: IBM Plex Sans KR
-    fontSize: 2.25rem # md: 3.25rem
+    fontSize: 2.25rem # md: 3rem
     fontWeight: 500
     lineHeight: 1.15
     letterSpacing: -0.01em
-  headline:
+  subheading: # ②
     fontFamily: IBM Plex Sans KR
-    fontSize: 2rem # md: 2.75rem
-    fontWeight: 500
-    lineHeight: 1.15
-    letterSpacing: -0.01em
-  row-title:
-    fontFamily: IBM Plex Sans KR
-    fontSize: 1.75rem # md: 2.25rem
-    fontWeight: 500
-    lineHeight: 1.2
-    letterSpacing: -0.01em
-  section-heading:
-    fontFamily: IBM Plex Sans KR
-    fontSize: 1.625rem # md: 2rem
-    fontWeight: 500
-    lineHeight: 1.25
-    letterSpacing: -0.01em
-  card-title:
-    fontFamily: IBM Plex Sans KR
-    fontSize: 1.25rem # md: 1.375rem
+    fontSize: 1.5rem # md: 1.75rem
     fontWeight: 500
     lineHeight: 1.3
     letterSpacing: -0.01em
-  body-lg:
-    fontFamily: IBM Plex Sans KR
-    fontSize: 1.125rem
-    fontWeight: 400
-    lineHeight: 1.75
-    letterSpacing: 0
-  body:
+  body: # ③
     fontFamily: IBM Plex Sans KR
     fontSize: 1rem
     fontWeight: 400
     lineHeight: 1.75
     letterSpacing: 0
-  body-sm:
+  small: # ④
     fontFamily: IBM Plex Sans KR
     fontSize: 0.875rem
     fontWeight: 400
-    lineHeight: 1.7
+    lineHeight: 1.5
     letterSpacing: 0
-  label:
+  label: # ④ 변형 — 버튼 · 내비
     fontFamily: IBM Plex Sans KR
     fontSize: 0.875rem
     fontWeight: 500
     lineHeight: 1.5
     letterSpacing: 0.04em
-  eyebrow:
+  eyebrow: # ④ 변형 — 대문자 라틴 라벨
     fontFamily: IBM Plex Sans KR
-    fontSize: 0.75rem
+    fontSize: 0.875rem
     fontWeight: 500
-    lineHeight: 1.35
-    letterSpacing: 0.08em
-  caption:
-    fontFamily: IBM Plex Sans KR
-    fontSize: 0.75rem
-    fontWeight: 400
     lineHeight: 1.5
-    letterSpacing: 0
+    letterSpacing: 0.08em
 
 rounded:
   none: 0px # 기본값 — 사진 · 버튼 · 패널 전부
@@ -152,34 +112,34 @@ components:
     textTransform: uppercase
   section-shell:
     align: center
-    headingTypography: "{typography.headline}"
+    headingTypography: "{typography.subheading}"
     descriptionTypography: "{typography.body}"
     padding: "64px 0" # md: 96px 0
   page-title-hero:
     align: center
-    headingTypography: "{typography.page-title}"
-    descriptionTypography: "{typography.body-lg}"
+    headingTypography: "{typography.title}"
+    descriptionTypography: "{typography.body}"
     padding: "48px 0 56px" # md: 80px 0 80px
   editorial-section:
     columns: "4 / 8" # lg 이상, 그 아래는 위아래로 쌓음
-    headingTypography: "{typography.section-heading}"
+    headingTypography: "{typography.subheading}"
   hero-feature:
     layouts: "cover | poster" # 가로 사진은 화면을 덮고, 세로 포스터는 자르지 않고 글 옆에 둔다
     height: "calc(82svh - 72px)" # cover. md: calc(100svh - 80px)
     overlayGradient: "linear-gradient(to top, rgba(0,0,0,0.75), rgba(0,0,0,0.55) calc(100% - 8rem), transparent)" # cover
     posterHeight: "min(56svh, 28rem)" # poster. md: min(100svh - 80px - 8rem, 40rem)
-    titleTypography: "{typography.hero-title}" # <p>
+    titleTypography: "{typography.title}" # <p>. poster 레이아웃은 {typography.subheading}
   image-with-text-row:
     mediaWidth: "58%" # portrait(포스터): 38% → lg 34%
     mediaAspectRatio: "3 / 2" # portrait: 2 / 3
     gap: "24px" # md: 48px, xl: 64px
-    titleTypography: "{typography.row-title}"
+    titleTypography: "{typography.subheading}"
   photo-caption-card:
     mediaAspectRatio: "3 / 2"
-    titleTypography: "{typography.card-title}"
-    metaTypography: "{typography.body-sm}"
+    titleTypography: "{typography.subheading}"
+    metaTypography: "{typography.small}"
   hairline-list:
-    topRuleColor: "{colors.text-primary}"
+    topRuleColor: "{colors.surface-border}" # 머리선도 행 구분선과 같은 연한 헤어라인
     rowRuleColor: "{colors.surface-border}"
     rowPadding: "16px 0" # 계좌·사용처는 20px
   badge-status:
@@ -231,7 +191,8 @@ components:
 - 상자 없음 — 여백으로 나누고 목록만 가는 선으로 나눔
 - 반경 0의 각진 기하. 원형은 아바타·아이콘 버튼·상태 칩뿐
 - 제목 500 + 자간 −0.01em, 본문 400 + 넉넉한 행간(1.75)
-- 12px 대문자 라틴 eyebrow가 블록의 머리, 그 아래 한글 제목
+- 14px 대문자 라틴 eyebrow가 블록의 머리, 그 아래 한글 제목
+- 글자 크기는 네 단계뿐 — 제목 · 소제목 · 본문 · 작은 글씨
 - 라이트/다크와 무관하게 **항상 어두운 푸터 밴드**
 - 모션은 전부 `prefers-reduced-motion` 게이트 — 예외 없음
 
@@ -270,8 +231,8 @@ components:
 
 카드 테두리가 없어졌으므로 선은 **목록과 버튼에만** 남는다. 두 가지뿐이다.
 
-- **`{colors.text-primary}` 선** — 목록의 머리선(`border-t`)과 보조 버튼(`button-outline`)의 2px 테두리. "여기서부터 목록이다", "누를 수 있다"를 알린다.
-- **`{colors.surface-border}` 선** — 목록 행 사이의 1px 구분선(`border-b`). 장식이므로 이 선 하나에 인터랙션 경계를 맡기지 않는다.
+- **`{colors.surface-border}` 선** — 목록의 1px 선 전부. 머리선(`border-t`)도 행 구분선(`border-b`)과 같은 연한 헤어라인이다. "진한 윗줄 + 연한 행 줄"로 나누지 않는다(클라이언트 피드백 — 기계로 찍은 듯한 인상). 장식이므로 이 선 하나에 인터랙션 경계를 맡기지 않는다.
+- **`{colors.text-primary}` 선** — 보조 버튼(`button-outline`)의 2px 테두리와 글자 링크 밑줄. "누를 수 있다"를 알린다.
 
 `{colors.surface-strong-border}`는 새 코드에서 쓰지 않는다(다크 대비 미달, 아래 표).
 
@@ -334,25 +295,24 @@ WCAG 기준 실측값이다. 모든 텍스트 조합은 AA(4.5:1)를 통과한�
 | 라벨 · 버튼 · eyebrow · 내비      | **500**   | 대문자 라틴 라벨은 500이면 충분히 읽힌다                          |
 | 600 / 700                         | 쓰지 않음 | 헤더 로고 글자(이미지 대체 텍스트 성격)만 예외                    |
 
-### 스케일
+### 스케일 — 네 단계
 
-| 토큰                           | 크기 (모바일 → md) | 굵기 | 행간 | 자간    | 쓰는 곳                                            |
-| ------------------------------ | ------------------ | ---- | ---- | ------- | -------------------------------------------------- |
-| `{typography.display}`         | 52px → 72px        | 500  | 1.05 | −0.01em | 홈 h1 "연영회" — **홈에서 단 1회**                 |
-| `{typography.hero-title}`      | 36px → 60px        | 500  | 1.1  | −0.01em | 홈 히어로 제목 (`<p>`, 전면 사진 위 · 포스터 옆)   |
-| `{typography.page-title}`      | 36px → 52px        | 500  | 1.15 | −0.01em | `PageTitleHero` · 상세 · 사진가 · 오류 페이지의 h1 |
-| `{typography.headline}`        | 32px → 44px        | 500  | 1.15 | −0.01em | `SectionShell` 가운데 제목 (h2)                    |
-| `{typography.row-title}`       | 28px → 36px        | 500  | 1.2  | −0.01em | `ImageWithTextRow` 제목                            |
-| `{typography.section-heading}` | 26px → 32px        | 500  | 1.25 | −0.01em | `EditorialSection` 왼쪽 제목 (소개 · 모집 · 후원)  |
-| `{typography.card-title}`      | 20px → 22px        | 500  | 1.3  | −0.01em | `PhotoCaptionCard` 제목, 소개·모집의 h3(20px)      |
-| `{typography.body-lg}`         | 18px               | 400  | 1.75 | 0       | 페이지 머리 설명, 소개 본문(md)                    |
-| `{typography.body}`            | 16px               | 400  | 1.75 | 0       | 본문 · 행 요약 · 섹션 설명                         |
-| `{typography.body-sm}`         | 14px               | 400  | 1.7  | 0       | 캡션 메타 · 카드 요약 · 푸터                       |
-| `{typography.label}`           | 14px               | 500  | 1.5  | +0.04em | 버튼 · 내비 (대문자)                               |
-| `{typography.eyebrow}`         | 12px               | 500  | 1.35 | +0.08em | eyebrow · 목록 라벨 · 푸터 라벨 (대문자)           |
-| `{typography.caption}`         | 12px               | 400  | 1.5  | 0       | 저작권 · 보조 설명                                 |
+글자 크기는 **네 단계뿐이다**. 화면마다 조금씩 다른 크기를 쓰지 않고, 무엇이든 아래 넷 중 하나에 넣는다. 행간 · 자간도 단계마다 하나다.
 
-제목이 한 단계 내려갈 때 크기가 대략 0.8배씩 줄도록 잡았다(매그넘 h1 95 → h2 63 → h3 48 → h4 26을 한국어 화면 폭에 맞게 줄인 것).
+| 단계           | 토큰                      | 크기 (모바일 → md) | 굵기 | 행간 | 자간    | 쓰는 곳                                                                                                                                       | 코드                                          |
+| -------------- | ------------------------- | ------------------ | ---- | ---- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| ① 제목         | `{typography.title}`      | 36px → 48px        | 500  | 1.15 | −0.01em | 페이지 h1(`PageTitleHero` · 상세 · 사진가 · 졸업스냅 · 오류), 홈 h1 "연영회", 홈 전면 사진 히어로 제목(`<p>`)                                 | `pageTitleClass` · `titleTypeClass`           |
+| ② 소제목       | `{typography.subheading}` | 24px → 28px        | 500  | 1.3  | −0.01em | 섹션 제목(`SectionShell` · `EditorialSection`), 사진·글 행 제목, 사진 카드 제목, 블록 제목(h3), 상세 본문 안 소제목, 홈 포스터 히어로 옆 제목 | `sectionHeadingClass` · `subheadingTypeClass` |
+| ③ 본문         | `{typography.body}`       | 16px               | 400  | 1.75 | 0       | 본문 · 설명 · 요약 · 목록 값 · 리치 텍스트 본문                                                                                               | `text-base`                                   |
+| ④ 작은 글씨    | `{typography.small}`      | 14px               | 400  | 1.5  | 0       | 날짜 · 장소 · 메타 · 캡션 · 한글 라벨(은행 · 신청 기간 …) · 푸터 · 저작권                                                                     | `text-sm`                                     |
+| ④ 변형 label   | `{typography.label}`      | 14px               | 500  | 1.5  | +0.04em | 버튼 · 내비 · 배지 (라틴은 대문자)                                                                                                            | `text-sm font-medium …`                       |
+| ④ 변형 eyebrow | `{typography.eyebrow}`    | 14px               | 500  | 1.5  | +0.08em | eyebrow · 푸터 라벨 (대문자)                                                                                                                  | `eyebrowClass`                                |
+
+- ①·②는 `_components/public-ui.ts`의 클래스 상수로만 쓴다. 색이 없는 `titleTypeClass` · `subheadingTypeClass`(사진 위 흰 글자 등)와 잉크 색을 붙인 `pageTitleClass` · `sectionHeadingClass`가 있다.
+- ③·④는 Tailwind 기본 `text-base` · `text-sm`이다. 행간(1.75 · 1.5)은 `globals.css`의 `@theme`이 정하므로 호출부에서 `leading-[…]`를 붙이지 않는다.
+- 리치 텍스트(활동 · 전시 상세 본문, 모집 공고, 졸업스냅 안내)는 `public-rich-text` 클래스를 붙인다. `RichTextContent`의 대시보드용 기본 크기를 본문 ③ · 본문 안 h2/h3 ② · 코드 ④로 바꾼다.
+- `text-xs` · `text-lg` · `text-xl` 이상과 그 밖의 임의 크기(`text-[…rem]`)는 쓰지 않는다. `md:`로 한 단계 키우는 것도 ①·② 상수 안의 것뿐이다.
+- 예외 둘: 헤더 · 푸터 로고 옆 글자(`text-[0.8rem]` 두 줄 = 로고 높이 1.92rem, 로고 그림의 일부)와 사진가 모달의 사진 없는 자리 머리글자(`text-[3rem]`, 글이 아니라 장식).
 
 ### 자간 · 줄바꿈
 
@@ -401,7 +361,7 @@ PageTitleHero               : pt-12 pb-14 md:pt-20 md:pb-20
 | **사진 · 글 행**     | 사진 58%(3:2) 또는 포스터 38→34%(2:3) + 글. 행마다 좌우를 바꾼다. 모바일은 사진 위·글 아래  | 홈 최근 활동 앞 2건, 활동 기록 첫 건, 전시 목록                |
 | **캡션 격자**        | 테두리 없는 3:2 사진 + 아래 메타 · 제목 · 요약                                              | 홈 최근 활동 3건째부터(2열), 활동 기록(3열)                    |
 | **원본 비율 갤러리** | justified rows, 크롭 없음, 테두리 없음                                                      | 활동·전시 상세                                                 |
-| **가는 선 목록**     | 머리선(`text-primary`) + 행 구분선(`surface-border`)                                        | 연간 활동 · 연혁 · 계좌 · 사용처 · 첨부 · 링크트리 · 퀵링크    |
+| **가는 선 목록**     | 머리선 · 행 구분선 모두 1px `surface-border`                                                | 연간 활동 · 연혁 · 계좌 · 사용처 · 첨부 · 링크트리 · 퀵링크    |
 
 ### 브레이크포인트
 
@@ -495,19 +455,19 @@ PageTitleHero               : pt-12 pb-14 md:pt-20 md:pb-20
 
 ### `eyebrow`
 
-`eyebrowClass` — 12px · 500 · 대문자 · +0.08em · `{colors.text-muted}`. 블록 머리에 라틴 한두 단어로 쓴다(`Latest Activities`, `Archive`, `Bank Transfer`). 문장을 넣지 않는다.
+`eyebrowClass` — ④ 14px · 500 · 대문자 · +0.08em · `{colors.text-muted}`. 블록 머리에 라틴 한두 단어로 쓴다(`Latest Activities`, `Archive`, `Bank Transfer`). 문장을 넣지 않는다.
 
 ### `section-shell` — 가운데 머리 섹션
 
-`SectionShell` — eyebrow · `{typography.headline}` 제목 · 짧은 설명을 가운데 정렬로 쌓고 그 아래에 내용을 둔다. 섹션 사이 선 없음. 홈의 "최근 활동 기록", "자주 찾는 링크"가 이것이다.
+`SectionShell` — eyebrow · `{typography.subheading}` 제목 · 짧은 설명을 가운데 정렬로 쌓고 그 아래에 내용을 둔다. 섹션 사이 선 없음. 홈의 "최근 활동 기록", "자주 찾는 링크"가 이것이다.
 
 ### `page-title-hero` — 하위 페이지 머리
 
-`PageTitleHero({ eyebrow?, title, description? })` — 가운데 정렬, `{typography.page-title}`, 아래 구분선 없음. 페이지의 `public-container` 안에 둔다.
+`PageTitleHero({ eyebrow?, title, description? })` — 가운데 정렬, `{typography.title}` 제목 · `{typography.body}` 설명, 아래 구분선 없음. 페이지의 `public-container` 안에 둔다.
 
 ### `editorial-section` — 왼쪽 머리 섹션
 
-`EditorialSection({ eyebrow?, title, headingId?, children })` — `lg` 이상에서 왼쪽 4칸에 eyebrow·제목, 오른쪽 8칸에 본문. 그 아래 폭에서는 위아래로 쌓는다. 소개·모집·후원처럼 **글이 주인공인 페이지**의 기본 단위다.
+`EditorialSection({ eyebrow?, title, headingId?, children })` — `lg` 이상에서 왼쪽 4칸에 eyebrow·제목, 오른쪽 8칸에 본문. 제목은 `{typography.subheading}`(`sectionHeadingClass`). 그 아래 폭에서는 위아래로 쌓는다. 소개·모집·후원처럼 **글이 주인공인 페이지**의 기본 단위다.
 
 ### `hero-feature` — 홈 히어로
 
@@ -539,7 +499,7 @@ type HeroFeature = {
 
 - **`cover` — 전면 사진**: 가로 사진이 헤더 아래부터 화면 끝까지(모바일 82svh) 덮는다(`object-cover`, `sizes="100vw"`). 패럴랙스로 최대 110px 내려가므로 프레임 위로 110px 더 잡는다. 글은 아래쪽 그라디언트 한 장(위 "사진 위 글자") 위에 흰색 eyebrow · 제목 · 메타 · "자세히 보기".
 - **`poster` — 포스터 띠**: 세로 포스터를 자르지 않고(`object-contain`) `bg-secondary` 띠 위 글 옆에 둔다. 포스터 높이는 모바일 `min(56svh, 28rem)`, 데스크톱은 헤더와 위아래 여백을 뺀 화면 높이(최대 40rem)이고 폭은 비율이 정한다. 모바일은 포스터 위 · 글 아래로 쌓는다. 글은 잉크 색.
-- 제목은 `{typography.hero-title}` 크기의 `<p>`다. 히어로가 페이지 h1("연영회")보다 앞에 나오므로 제목 요소로 두지 않는다.
+- 제목은 `<p>`다 — `cover`는 `{typography.title}`, `poster`는 포스터가 띠를 채우도록 한 단계 작은 `{typography.subheading}`. 히어로가 페이지 h1("연영회")보다 앞에 나오므로 제목 요소로 두지 않는다.
 - 사진은 두 모양 모두 `priority` + `fetchPriority="high"`(LCP).
 - 키보드 포커스: 링크를 덮는 사진이 링크의 box-shadow 를 가리므로 링크 맨 위의 빈 요소에 두 색 띠를 그린다(안쪽 6px 검정 70%, 가장자리에서 2~4px 흰 선). 밝은 사진 · 어두운 사진 · 포스터 띠(라이트/다크) 어디서든 보인다.
 - 사진 아래 소개 블록: eyebrow · h1 "연영회" + "연세대학교 사진 동아리" · 소개문 · CTA 3개 · `Since 1966` / `Recent Activity` 한 줄
@@ -550,20 +510,20 @@ type HeroFeature = {
 
 - `orientation="landscape"`: 사진 58%, 3:2 — `ROW_LANDSCAPE_SIZES`
 - `orientation="portrait"`: 포스터 38% → `lg` 34%, 2:3 — `ROW_PORTRAIT_SIZES`
-- `reverse`로 행마다 좌우를 바꾼다. 글 칸: 부제(14px muted) → `{typography.row-title}` → 메타 → 요약(4줄까지) → `groupButtonLabelClass` 표시
+- `reverse`로 행마다 좌우를 바꾼다. 글 칸: 부제(`{typography.small}` muted) → `{typography.subheading}` → 메타 → 요약(4줄까지) → `groupButtonLabelClass` 표시
 - hover: 사진만 프레임 안에서 1.03배(감소 모드에서는 고정)
 
 ### `photo-caption-card` — 캡션 격자 카드
 
-`PhotoCaptionCard`. 테두리 없는 3:2 사진, 그 아래 메타(날짜 · 조회수) → `{typography.card-title}`(hover 시 밑줄) → 요약 2줄.
+`PhotoCaptionCard`. 테두리 없는 3:2 사진, 그 아래 메타(날짜 · 조회수, `{typography.small}`) → `{typography.subheading}`(hover 시 밑줄) → 요약 2줄(`{typography.body}`).
 
 ### `hairline-list` — 가는 선 목록
 
-상자 대신 쓰는 목록 형식. 머리에 `border-t border-(--text-primary)`, 행마다 `border-b border-(--surface-border)` + 위아래 16~20px. 연간 활동 · 연혁 · 계좌 정보 · 후원금 사용 내역 · 첨부 자료(`AttachmentList`) · 링크트리 · 퀵링크가 모두 이 형식이다.
+상자 대신 쓰는 목록 형식. 머리에 `border-t border-(--surface-border)`, 행마다 `border-b border-(--surface-border)` + 위아래 16~20px — 머리선도 행 구분선과 같은 연한 1px 헤어라인이다(진한 머리선을 쓰지 않는다). 연간 활동 · 연혁 · 계좌 정보 · 후원금 사용 내역 · 첨부 자료(`AttachmentList`) · 링크트리 · 퀵링크가 모두 이 형식이다.
 
 ### `badge-status` — 상태 칩
 
-`rounded-full border px-2.5 py-0.5 text-xs font-medium`. 색은 위 "상태 표시 — 무채색으로만" 표를 따른다.
+`rounded-full border px-2.5 py-0.5 text-sm font-medium` (④ label). 색은 위 "상태 표시 — 무채색으로만" 표를 따른다.
 
 ### `attachment-row` — 첨부 행
 
@@ -583,7 +543,7 @@ type HeroFeature = {
 
 ### `site-footer` — 푸터
 
-라이트/다크 무관하게 항상 어두운 밴드(`{colors.footer-bg}`). 라벨은 eyebrow 크기(12px · 500 · 대문자), 내용 14px. 안쪽은 `public-container`. 매그넘은 밝은 회색 푸터지만, 어두운 밴드가 페이지 끝을 분명히 해 주어 유지했다.
+라이트/다크 무관하게 항상 어두운 밴드(`{colors.footer-bg}`). 라벨은 eyebrow(④ 14px · 500 · 대문자), 내용 · 저작권 줄 ④ 14px. 안쪽은 `public-container`. 매그넘은 밝은 회색 푸터지만, 어두운 밴드가 페이지 끝을 분명히 해 주어 유지했다.
 
 ## Do's and Don'ts
 
@@ -593,6 +553,7 @@ type HeroFeature = {
 - 폭은 **`public-container`** 하나로 잡는다.
 - 덩어리는 **여백**으로 나눈다. 목록이 필요하면 가는 선 목록을 쓴다.
 - 제목은 **500**, 본문은 **400**. 제목 자간은 −0.01em까지만.
+- 글자 크기는 **네 단계**(① 제목 · ② 소제목 · ③ 본문 `text-base` · ④ 작은 글씨 `text-sm`) 중 하나로 고른다. ①·②는 `public-ui.ts` 상수로.
 - 블록은 **대문자 라틴 eyebrow → 한글 제목** 순서로 쌓는다.
 - 버튼은 `public-ui.ts`의 클래스를 쓴다. 주 버튼은 한 화면에 하나.
 - 사진 캡션은 사진 **아래**에 둔다.
@@ -607,6 +568,8 @@ type HeroFeature = {
 - **둥근 모서리를 만들지 않는다.** 원형이어야 할 것만 `rounded-full`.
 - **왼쪽 강조 바(`border-l-4`), 상자 속 상자, 가운데 정렬 안내 상자를 만들지 않는다.** 예전 후원 페이지가 "AI가 만든 것 같다"는 말을 들은 이유다.
 - **`font-semibold` / `font-bold`를 제목에 쓰지 않는다.**
+- **네 단계 밖의 글자 크기를 만들지 않는다** — `text-xs` · `text-lg` · `text-xl`… · `text-[…rem]` · `md:text-lg` 같은 화면별 키우기 금지(예외는 Typography 스케일 아래 목록뿐).
+- **목록 머리선을 진하게 긋지 않는다.** 목록의 선은 모두 1px `surface-border`.
 - **`font-mono`로 숫자를 쓰지 않는다.** 정렬이 필요하면 `tabular-nums`.
 - **한글에 음수 자간을 크게 주지 않는다**(−0.01em 초과 금지).
 - **hex · Tailwind 원시 팔레트(`blue-500`, `emerald-50` …)를 쓰지 않는다.**

@@ -54,7 +54,7 @@ export default async function LinktreePage() {
               <article key={group.id} data-testid={`linktree-group-card-${group.id}`}>
                 <h2 className={groupHeadingClass}>{group.name}</h2>
                 {group.items.length > 0 ? (
-                  <ul className="border-t border-(--text-primary)">
+                  <ul className="border-t border-(--surface-border)">
                     {group.items.map((item) => (
                       <li key={item.id} className="border-b border-(--surface-border)">
                         <a
@@ -80,7 +80,7 @@ export default async function LinktreePage() {
                     ))}
                   </ul>
                 ) : (
-                  <p className="border-t border-(--text-primary) py-5 text-sm text-(--text-muted)">
+                  <p className="border-t border-(--surface-border) py-5 text-sm text-(--text-muted)">
                     준비 중입니다.
                   </p>
                 )}

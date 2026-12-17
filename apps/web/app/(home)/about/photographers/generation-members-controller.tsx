@@ -11,6 +11,7 @@ import { useResetOnChange } from "@/shared/react/use-reset-on-change";
 import { useMountTransition } from "@/shared/react/use-mount-transition";
 import { shouldUseUnoptimizedImage } from "@/features/media/images/image-utils";
 import { useBodyScrollLock } from "@/app/(home)/_components/hooks/use-body-scroll-lock";
+import { sectionHeadingClass } from "@/app/(home)/_components/public-ui";
 
 /** 모달 퇴장 시간 — globals.css 의 `.photographer-modal-*` 전환과 같아야 한다. */
 const MODAL_EXIT_MS = 200;
@@ -163,7 +164,7 @@ export function GenerationMembersController({
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <div className="flex h-full w-full items-center justify-center text-5xl font-semibold text-(--text-muted)">
+                  <div className="flex h-full w-full items-center justify-center text-[3rem] font-semibold text-(--text-muted)">
                     {displayedMember.initial}
                   </div>
                 )}
@@ -178,11 +179,11 @@ export function GenerationMembersController({
                 <div>
                   <h3
                     id="about-photographers-member-modal-title"
-                    className="text-[1.5rem] leading-[1.2] font-medium tracking-[-0.01em] text-(--text-primary) sm:text-[1.75rem]"
+                    className={sectionHeadingClass}
                   >
                     {displayedMember.displayName}
                   </h3>
-                  <p className="mt-2 text-base text-(--text-secondary) sm:text-lg">
+                  <p className="mt-2 text-base text-(--text-secondary)">
                     {generationDisplayName} · {displayedMember.roleLabel}
                   </p>
                 </div>
@@ -196,7 +197,7 @@ export function GenerationMembersController({
                 </button>
               </div>
 
-              <dl className="mt-8 border-t border-(--surface-border) text-sm">
+              <dl className="mt-8 border-t border-(--surface-border) text-base">
                 <div className="flex items-center justify-between gap-3 border-b border-(--surface-border) py-4">
                   <dt className="text-(--text-muted)">기수</dt>
                   <dd className="font-medium text-(--text-primary)">
@@ -214,7 +215,7 @@ export function GenerationMembersController({
                   <dd className="font-medium text-(--text-primary)">
                     <span
                       className={[
-                        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium",
+                        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-sm font-medium",
                         collaborationStatus.badgeClassName,
                       ]
                         .join(" ")

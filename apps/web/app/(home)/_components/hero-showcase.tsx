@@ -13,6 +13,9 @@ import {
   buttonOutlineClass,
   buttonPrimaryClass,
   eyebrowClass,
+  pageTitleClass,
+  subheadingTypeClass,
+  titleTypeClass,
 } from "@/app/(home)/_components/public-ui";
 
 type HeroShowcaseProps = {
@@ -45,11 +48,9 @@ const HERO_POSTER_SIZES = "(min-width: 768px) 720px, calc(100vw - 40px)";
 /** 원본 크기를 모르는 포스터(전시)의 프레임 비율 — DESIGN.md 의 전시 포스터 비율 */
 const DEFAULT_POSTER_ASPECT = 2 / 3;
 /** 히어로 제목 — 페이지의 h1(연영회)보다 먼저 나오므로 제목 요소가 아니라 문단으로 둔다 */
-const HERO_TITLE_CLASS =
-  "mt-3 text-[2.25rem] leading-[1.1] font-medium tracking-[-0.01em] wrap-anywhere md:text-[3.75rem]";
-/** 포스터 옆 제목 — 포스터가 띠를 채우도록 가로 사진 위 제목보다 작게 둔다 */
-const HERO_POSTER_TITLE_CLASS =
-  "mt-2 text-[1.5rem] leading-[1.15] font-medium tracking-[-0.01em] wrap-anywhere md:text-[2rem]";
+const HERO_TITLE_CLASS = `mt-3 wrap-anywhere ${titleTypeClass}`;
+/** 포스터 옆 제목 — 포스터가 띠를 채우도록 가로 사진 위 제목(①)보다 한 단계 작은 ② 로 둔다 */
+const HERO_POSTER_TITLE_CLASS = `mt-2 wrap-anywhere ${subheadingTypeClass}`;
 
 /*
   히어로 링크의 키보드 포커스 표시. 검정(안쪽 6px, 70%) 위에 흰 선(2~4px)을 겹친 두 색 띠라
@@ -111,14 +112,12 @@ function HeroFeaturePhoto({
           className="public-container pb-10 text-white md:pb-16"
           data-testid={feature.testIds.meta}
         >
-          <p className="text-xs font-medium uppercase tracking-[0.08em] text-white">
+          <p className="text-sm font-medium uppercase tracking-[0.08em] text-white">
             {feature.eyebrow}
           </p>
           <p className={`max-w-4xl text-white ${HERO_TITLE_CLASS}`}>{feature.title}</p>
           {feature.meta ? (
-            <p className="mt-4 text-sm text-white wrap-anywhere md:text-base">
-              {feature.meta}
-            </p>
+            <p className="mt-4 text-sm text-white wrap-anywhere">{feature.meta}</p>
           ) : null}
           <span className="mt-6 inline-flex border-b border-white/70 pb-1 text-sm font-medium uppercase tracking-[0.04em] text-white transition-colors group-hover:border-white">
             자세히 보기
@@ -194,7 +193,7 @@ function HeroFeaturePoster({ feature }: { feature: HeroFeature }) {
               {feature.meta}
             </p>
           ) : null}
-          <span className="mt-5 inline-flex border-b border-(--text-primary) pb-1 text-xs font-medium uppercase tracking-[0.04em] text-(--text-primary) transition-colors group-hover:text-(--text-muted) md:mt-6">
+          <span className="mt-5 inline-flex border-b border-(--text-primary) pb-1 text-sm font-medium uppercase tracking-[0.04em] text-(--text-primary) transition-colors group-hover:text-(--text-muted) md:mt-6">
             자세히 보기
           </span>
         </div>
@@ -246,10 +245,8 @@ export default function HeroShowcase({ hero, recentActivities }: HeroShowcasePro
 
       <div className="public-container pt-16 pb-4 text-center md:pt-24 md:pb-8">
         <p className={eyebrowClass}>Yonsei University Photography Club</p>
-        <h1 className="mt-5 text-[3.25rem] leading-[1.05] font-medium tracking-[-0.01em] text-(--text-primary) md:text-[4.5rem]">
-          연영회
-        </h1>
-        <p className="mx-auto mt-6 max-w-2xl text-base leading-[1.8] text-(--text-muted) md:text-lg">
+        <h1 className={`mt-5 ${pageTitleClass}`}>연영회</h1>
+        <p className="mx-auto mt-6 max-w-2xl text-base text-(--text-muted)">
           1966년부터 이어온 연세대학교 중앙사진동아리 연영회입니다.
         </p>
         <div className="mt-10 flex flex-wrap justify-center gap-3">

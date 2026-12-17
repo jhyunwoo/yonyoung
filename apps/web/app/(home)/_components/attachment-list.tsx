@@ -30,7 +30,7 @@ const titleClassName =
   "block truncate text-base font-medium text-(--text-primary) underline-offset-4 group-hover:underline";
 const detailClassName = "mt-0.5 block truncate text-sm text-(--text-muted)";
 const actionClassName =
-  "shrink-0 text-xs font-medium uppercase tracking-[0.04em] text-(--text-primary)";
+  "shrink-0 text-sm font-medium uppercase tracking-[0.04em] text-(--text-primary)";
 
 /**
  * 공개 첨부파일 목록 — 서버 컴포넌트.
@@ -50,7 +50,7 @@ export function AttachmentList({
 
   return (
     <ul
-      className="m-0 list-none border-t border-(--text-primary) p-0"
+      className="m-0 list-none border-t border-(--surface-border) p-0"
       data-testid={dataTestId}
     >
       {attachments.map((attachment) => (

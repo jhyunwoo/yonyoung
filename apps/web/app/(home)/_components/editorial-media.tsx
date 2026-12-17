@@ -2,7 +2,10 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { shouldUseUnoptimizedImage } from "@/features/media/images/image-utils";
-import { groupButtonLabelClass } from "@/app/(home)/_components/public-ui";
+import {
+  groupButtonLabelClass,
+  sectionHeadingClass,
+} from "@/app/(home)/_components/public-ui";
 
 /*
   매그넘 갤러리식 사진 배치 두 가지 — 둘 다 서버 컴포넌트다.
@@ -128,16 +131,14 @@ export function ImageWithTextRow({
             {subtitle}
           </p>
         ) : null}
-        <Title className="text-[1.75rem] leading-[1.2] font-medium tracking-[-0.01em] text-(--text-primary) wrap-anywhere md:text-[2.25rem]">
-          {title}
-        </Title>
+        <Title className={`wrap-anywhere ${sectionHeadingClass}`}>{title}</Title>
         {meta ? (
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-(--text-muted) wrap-anywhere">
             {meta}
           </div>
         ) : null}
         {summary ? (
-          <p className="mt-5 line-clamp-4 text-base leading-[1.75] text-(--text-secondary) wrap-anywhere">
+          <p className="mt-5 line-clamp-4 text-base text-(--text-secondary) wrap-anywhere">
             {summary}
           </p>
         ) : null}
@@ -185,11 +186,13 @@ export function PhotoCaptionCard({
           {meta}
         </div>
       ) : null}
-      <h3 className="mt-2 text-[1.25rem] leading-[1.3] font-medium tracking-[-0.01em] text-(--text-primary) wrap-anywhere underline-offset-4 group-hover:underline md:text-[1.375rem]">
+      <h3
+        className={`mt-2 wrap-anywhere underline-offset-4 group-hover:underline ${sectionHeadingClass}`}
+      >
         {title}
       </h3>
       {summary ? (
-        <p className="mt-2 line-clamp-2 text-sm leading-[1.7] text-(--text-muted) wrap-anywhere">
+        <p className="mt-2 line-clamp-2 text-base text-(--text-muted) wrap-anywhere">
           {summary}
         </p>
       ) : null}
