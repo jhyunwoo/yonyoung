@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { ApiActivity, ApiExhibition } from "@yonyoung/contracts";
 import { DEFAULT_GRADUATION_SNAP } from "@yonyoung/contracts/graduation-snap";
-import { toHeroFeature } from "@/features/public/model/home-hero-feature";
+import {
+  getHeroExhibition,
+  toHeroFeature,
+} from "@/features/public/model/home-hero-feature";
 import { formatKoreanDateRange } from "@/shared/utils/date-formatters";
 
 const START = Date.parse("2026-05-01T12:00:00+09:00");
@@ -57,6 +60,35 @@ describe("toHeroFeature", () => {
         },
       });
     }
+  });
+
+  it("전시 포스터의 원본 크기를 알면 가로여도 덮지 않고 그 비율의 포스터 틀로 둔다", () => {
+    const landscape = { width: 1684, height: 1190 };
+    for (const hero of [
+      { type: "latest_exhibition", exhibition } as const,
+      { type: "exhibition", exhibition } as const,
+    ]) {
+      expect(toHeroFeature(hero, landscape)).toMatchObject({
+        layout: "poster",
+        aspectRatio: 1684 / 1190,
+      });
+    }
+    expect(
+      toHeroFeature({ type: "exhibition", exhibition }, { width: 800, height: 1200 }),
+    ).toMatchObject({ layout: "poster", aspectRatio: 800 / 1200 });
+  });
+
+  it("전시가 아닌 히어로는 넘긴 포스터 크기를 쓰지 않는다", () => {
+    expect(
+      toHeroFeature({ type: "activity", activity }, { width: 1684, height: 1190 }),
+    ).toMatchObject({ layout: "cover", aspectRatio: null });
+  });
+
+  it("히어로가 보여 주는 전시만 크기를 읽을 대상으로 고른다", () => {
+    expect(getHeroExhibition({ type: "latest_exhibition", exhibition })).toBe(exhibition);
+    expect(getHeroExhibition({ type: "exhibition", exhibition })).toBe(exhibition);
+    expect(getHeroExhibition({ type: "latest_exhibition", exhibition: null })).toBeNull();
+    expect(getHeroExhibition({ type: "activity", activity })).toBeNull();
   });
 
   it("전시가 하나도 없으면 그릴 것이 없다", () => {

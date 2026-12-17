@@ -3,6 +3,7 @@ import type {
   ApiGraduationSnap,
   ApiGraduationSnapImage,
 } from "@yonyoung/contracts/graduation-snap";
+import type { ImageDimensions } from "@/features/media/images/read-image-dimensions";
 import type { PublicHomeHero } from "@/features/public/model/home-hero";
 import { formatGraduationSnapPeriod } from "@/features/public/model/graduation-snap";
 import { formatKoreanDateRange } from "@/shared/utils/date-formatters";
@@ -31,16 +32,20 @@ export type HeroFeature = {
   testIds: { link: string; image: string; meta: string };
 };
 
-const toExhibitionFeature = (exhibition: ApiExhibition): HeroFeature => ({
+const toExhibitionFeature = (
+  exhibition: ApiExhibition,
+  posterDimensions: ImageDimensions | null,
+): HeroFeature => ({
   href: `/archive/exhibitions/${exhibition.id}`,
   imageUrl: exhibition.coverImageUrl,
   imageAlt: exhibition.title,
   eyebrow: "Exhibition",
   title: exhibition.title,
   meta: `${formatKoreanDateRange(exhibition.startDate, exhibition.endDate)} · ${exhibition.place}`,
-  // 전시 대표 이미지는 세로 포스터다. 원본 크기를 저장하지 않으므로 종류로 정한다.
+  // 전시 대표 이미지는 포스터라 가로여도 덮어 자르지 않는다. 원본 크기는 저장하지 않으므로
+  // 서버가 읽어 넘긴 크기로 틀 비율을 맞추고, 읽지 못했으면 null(레이아웃이 2:3 으로 잡는다).
   layout: "poster",
-  aspectRatio: null,
+  aspectRatio: posterDimensions ? posterDimensions.width / posterDimensions.height : null,
   testIds: {
     link: `home-hero-exhibition-card-${exhibition.id}`,
     image: "home-hero-exhibition-image",
@@ -92,13 +97,25 @@ const toGraduationSnapFeature = (snap: ApiGraduationSnap): HeroFeature => {
   };
 };
 
-/** 사이트 설정으로 고른 히어로를 그릴 모양으로 바꾼다. 보여 줄 전시가 하나도 없으면 null. */
-export const toHeroFeature = (hero: PublicHomeHero): HeroFeature | null => {
+/** 히어로가 전시를 보여 줄 때 그 전시(포스터 크기를 읽을 대상). 그 밖이면 null. */
+export const getHeroExhibition = (hero: PublicHomeHero): ApiExhibition | null =>
+  hero.type === "latest_exhibition" || hero.type === "exhibition" ? hero.exhibition : null;
+
+/**
+ * 사이트 설정으로 고른 히어로를 그릴 모양으로 바꾼다. 보여 줄 전시가 하나도 없으면 null.
+ * `exhibitionPosterDimensions` 는 전시 포스터의 원본 크기(서버가 읽은 것, 모르면 null)다.
+ */
+export const toHeroFeature = (
+  hero: PublicHomeHero,
+  exhibitionPosterDimensions: ImageDimensions | null = null,
+): HeroFeature | null => {
   switch (hero.type) {
     case "latest_exhibition":
-      return hero.exhibition ? toExhibitionFeature(hero.exhibition) : null;
+      return hero.exhibition
+        ? toExhibitionFeature(hero.exhibition, exhibitionPosterDimensions)
+        : null;
     case "exhibition":
-      return toExhibitionFeature(hero.exhibition);
+      return toExhibitionFeature(hero.exhibition, exhibitionPosterDimensions);
     case "activity":
       return toActivityFeature(hero.activity);
     case "graduation_snap":

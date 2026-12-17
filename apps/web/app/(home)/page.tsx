@@ -16,6 +16,8 @@ import {
   listPublicActivities,
   listPublicLinktrees,
 } from "@/features/public/services/public-read-service";
+import { getHeroExhibition } from "@/features/public/model/home-hero-feature";
+import { readRemoteImageDimensions } from "@/features/media/images/remote-image-dimensions";
 import { resolveSiteUrl } from "@/features/seo/metadata/seo";
 import { PAGE_SEO } from "@/features/seo/metadata/page-seo";
 import JsonLd from "@/features/seo/structured-data/json-ld";
@@ -25,13 +27,23 @@ import {
 } from "@/features/seo/structured-data/schema-builders";
 import { formatKoreanDateRange } from "@/shared/utils/date-formatters";
 
+const getHomeHero = async () => {
+  const hero = await getPublicHomeHero();
+  // 전시 포스터는 원본 크기를 저장하지 않아 서버에서 앞부분 바이트로 읽는다(`"use cache"`,
+  // 전시 목록과 같은 읽기). 히어로 포스터 틀을 실제 비율로 잡는 데 쓰고, 읽지 못하면 null(2:3).
+  const exhibitionPosterDimensions = await readRemoteImageDimensions(
+    getHeroExhibition(hero)?.coverImageUrl,
+  );
+  return { hero, exhibitionPosterDimensions };
+};
+
 const getHomePrimaryData = async () => {
   return Promise.all([
     listPublicActivities(),
     // 히어로는 사이트 설정(최근 전시 · 고른 전시 · 고른 활동 · 졸업스냅)에 따라 서버에서 정한다.
     // 캐시된 읽기만 조합하므로 instant 계약을 깨지 않는다. 예전에는 클라이언트가 하이드레이션 후
     // 전시를 다시 골라 LCP 이미지를 두 번 받았다.
-    getPublicHomeHero(),
+    getHomeHero(),
   ]);
 };
 
@@ -118,7 +130,7 @@ const HomeQuickLinksSection = async () => {
 export const instant = true;
 
 export default async function HomePage() {
-  const [activities, hero] = await getHomePrimaryData();
+  const [activities, { hero, exhibitionPosterDimensions }] = await getHomePrimaryData();
 
   const recentActivities = activities.slice(0, 6);
   const featuredActivities = recentActivities.slice(0, FEATURED_ACTIVITY_COUNT);
@@ -175,7 +187,11 @@ export default async function HomePage() {
       <PageViewTracker pageType="home" />
       <JsonLd data={organizationJsonLd} />
       <JsonLd data={websiteJsonLd} />
-      <HeroShowcase hero={hero} recentActivities={recentActivities} />
+      <HeroShowcase
+        hero={hero}
+        exhibitionPosterDimensions={exhibitionPosterDimensions}
+        recentActivities={recentActivities}
+      />
 
       <SectionShell
         id="recent-activities"
