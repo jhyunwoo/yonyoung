@@ -4,6 +4,14 @@ import {
   resolveImageProbeUrl,
 } from "@/features/media/images/remote-image-dimensions";
 
+const { cacheLife } = vi.hoisted(() => ({
+  cacheLife: vi.fn<(profile: string) => void>(),
+}));
+
+vi.mock("next/cache", () => ({
+  cacheLife: (profile: string) => cacheLife(profile),
+}));
+
 const SITE_URL = "https://app.example.com";
 const CDN_URL = "https://media.example.com";
 
@@ -84,6 +92,7 @@ describe("readRemoteImageDimensions", () => {
     process.env.NEXT_PUBLIC_SITE_URL = SITE_URL;
     process.env.NEXT_PUBLIC_IMAGE_CDN_BASE_URL = CDN_URL;
     fetchMock.mockReset();
+    cacheLife.mockReset();
     vi.stubGlobal("fetch", fetchMock);
   });
 
@@ -126,6 +135,7 @@ describe("readRemoteImageDimensions", () => {
     expect(new Headers(init?.headers).get("range")).toMatch(/^bytes=0-\d+$/);
     expect(init?.redirect).toBe("error");
     expect(onCancel).toHaveBeenCalled();
+    expect(cacheLife).toHaveBeenCalledWith("days");
   });
 
   it("허용되지 않은 URL 이나 빈 값은 요청하지 않고 null", async () => {
@@ -145,5 +155,38 @@ describe("readRemoteImageDimensions", () => {
 
     fetchMock.mockResolvedValueOnce(new Response("<html></html>", { status: 200 }));
     await expect(readRemoteImageDimensions(`${CDN_URL}/a.png`)).resolves.toBeNull();
+  });
+
+  it("실패 본문은 읽지 않고 취소한다", async () => {
+    const onCancel = vi.fn();
+    fetchMock.mockResolvedValueOnce(
+      new Response(streamOf([new Uint8Array(16)], onCancel), { status: 404 }),
+    );
+
+    await expect(readRemoteImageDimensions(`${CDN_URL}/a.png`)).resolves.toBeNull();
+    expect(onCancel).toHaveBeenCalled();
+  });
+
+  it.each([
+    ["네트워크 오류", () => fetchMock.mockRejectedValueOnce(new Error("fetch failed"))],
+    ["5xx", () => fetchMock.mockResolvedValueOnce(new Response("down", { status: 503 }))],
+    ["429", () => fetchMock.mockResolvedValueOnce(new Response("slow", { status: 429 }))],
+  ])("일시 실패(%s)는 짧게(minutes) 캐시한다", async (_name, arrange) => {
+    arrange();
+    await expect(readRemoteImageDimensions(`${CDN_URL}/a.png`)).resolves.toBeNull();
+    expect(cacheLife.mock.calls).toEqual([["minutes"]]);
+  });
+
+  it.each([
+    ["404", () => fetchMock.mockResolvedValueOnce(new Response("nope", { status: 404 }))],
+    [
+      "해석할 수 없는 본문",
+      () =>
+        fetchMock.mockResolvedValueOnce(new Response("<html></html>", { status: 200 })),
+    ],
+  ])("다시 해도 같을 실패(%s)는 길게(hours) 캐시한다", async (_name, arrange) => {
+    arrange();
+    await expect(readRemoteImageDimensions(`${CDN_URL}/a.png`)).resolves.toBeNull();
+    expect(cacheLife.mock.calls).toEqual([["hours"]]);
   });
 });

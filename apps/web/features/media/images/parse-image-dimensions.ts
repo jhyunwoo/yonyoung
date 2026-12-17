@@ -78,11 +78,18 @@ const parseWebp = (bytes: Uint8Array): ImageDimensions | null => {
   return null;
 };
 
-/** EXIF(APP1) 세그먼트에서 방향 태그(0x0112)를 읽는다. 없거나 깨졌으면 1(그대로). */
-const readExifOrientation = (bytes: Uint8Array, start: number, end: number): number => {
+/**
+ * EXIF(APP1) 세그먼트에서 방향 태그(0x0112)를 읽는다. 태그가 없거나 깨졌으면 1(그대로).
+ * APP1 이 EXIF 가 아니면(XMP 등) `null` — 앞서 읽은 EXIF 방향을 덮어쓰지 않게 한다.
+ */
+const readExifOrientation = (
+  bytes: Uint8Array,
+  start: number,
+  end: number,
+): number | null => {
   // "Exif\0\0" 뒤에 TIFF 헤더가 온다.
   if (end - start < 14 || ascii(bytes, start, 6) !== "Exif\0\0") {
-    return 1;
+    return null;
   }
 
   const tiff = start + 6;
@@ -143,7 +150,7 @@ const parseJpeg = (bytes: Uint8Array): ImageDimensions | null => {
       if (segmentEnd > bytes.length) {
         return null;
       }
-      orientation = readExifOrientation(bytes, offset + 4, segmentEnd);
+      orientation = readExifOrientation(bytes, offset + 4, segmentEnd) ?? orientation;
     }
 
     // SOFn (C0~CF, 단 DHT C4 · JPG C8 · DAC CC 제외): 정밀도(1) 뒤에 높이(2) · 너비(2).
@@ -255,10 +262,18 @@ export const parseImageDimensions = (bytes: Uint8Array): ImageDimensions | null 
 };
 
 /**
- * 사진·글 행의 배치를 고른다. 가로가 세로보다 길면 `landscape`, 같거나 짧으면 `portrait`.
+ * 이 비율(가로/세로)을 넘어야 가로로 본다. 포스터는 2:3 아니면 3:2 이고, 가로 행은 3:2 틀에
+ * `object-cover`로 채우므로 정사각에 가까운 이미지를 가로로 두면 위아래가 크게 잘린다.
+ */
+const LANDSCAPE_MIN_ASPECT_RATIO = 1.2;
+
+/**
+ * 사진·글 행의 배치를 고른다. 가로/세로가 1.2 보다 크면 `landscape`, 그 밖은 `portrait`.
  * 크기를 모르면(읽기 실패) 세로 포스터가 기본이라 `portrait`.
  */
 export const resolveImageOrientation = (
   dimensions: ImageDimensions | null,
 ): "landscape" | "portrait" =>
-  dimensions && dimensions.width > dimensions.height ? "landscape" : "portrait";
+  dimensions && dimensions.width / dimensions.height > LANDSCAPE_MIN_ASPECT_RATIO
+    ? "landscape"
+    : "portrait";

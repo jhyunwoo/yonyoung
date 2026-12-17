@@ -26,8 +26,22 @@ const u32be = (value: number) => [
 ];
 const u32le = (value: number) => [...u32be(value)].reverse();
 
-/** APP0(JFIF) → [APP1(EXIF)] → SOF0 순서의 최소 JPEG 헤더 */
-const jpeg = (width: number, height: number, exifOrientation?: number) => {
+/** APP1(XMP) 세그먼트. EXIF 가 아니므로 방향에 영향을 주지 않아야 한다. */
+const xmpApp1 = () => {
+  const payload = Array.from(
+    'http://ns.adobe.com/xap/1.0/\0<x:xmpmeta xmlns:x="adobe:ns:meta/"/>',
+    (c) => c.charCodeAt(0),
+  );
+  return [0xff, 0xe1, ...u16be(payload.length + 2), ...payload];
+};
+
+/** APP0(JFIF) → [APP1(EXIF)] → [추가 세그먼트] → SOF0 순서의 최소 JPEG 헤더 */
+const jpeg = (
+  width: number,
+  height: number,
+  exifOrientation?: number,
+  extraSegments: number[] = [],
+) => {
   const app0 = [
     0xff,
     0xe0,
@@ -79,7 +93,7 @@ const jpeg = (width: number, height: number, exifOrientation?: number) => {
     0x11,
     1,
   ];
-  return bytesOf([0xff, 0xd8], app0, app1, sof0, [0xff, 0xda]);
+  return bytesOf([0xff, 0xd8], app0, app1, extraSegments, sof0, [0xff, 0xda]);
 };
 
 const png = (width: number, height: number) =>
@@ -108,6 +122,13 @@ describe("parseImageDimensions", () => {
     expect(parseImageDimensions(jpeg(3000, 2000, 1))).toEqual({
       width: 3000,
       height: 2000,
+    });
+  });
+
+  it("EXIF 뒤에 XMP(APP1)가 와도 EXIF 방향을 지킨다", () => {
+    expect(parseImageDimensions(jpeg(3000, 2000, 6, xmpApp1()))).toEqual({
+      width: 2000,
+      height: 3000,
     });
   });
 
@@ -173,10 +194,14 @@ describe("parseImageDimensions", () => {
 });
 
 describe("resolveImageOrientation", () => {
-  it("가로가 더 길면 landscape, 같거나 짧으면 portrait", () => {
+  it("가로/세로가 1.2 보다 크면 landscape, 그 밖은 portrait", () => {
     expect(resolveImageOrientation({ width: 3000, height: 2000 })).toBe("landscape");
+    expect(resolveImageOrientation({ width: 1210, height: 1000 })).toBe("landscape");
     expect(resolveImageOrientation({ width: 2000, height: 3000 })).toBe("portrait");
     expect(resolveImageOrientation({ width: 1000, height: 1000 })).toBe("portrait");
+    // 정사각에 가까운 가로 이미지는 3:2 틀에서 크게 잘리므로 세로 행에 둔다.
+    expect(resolveImageOrientation({ width: 1200, height: 1000 })).toBe("portrait");
+    expect(resolveImageOrientation({ width: 1100, height: 1000 })).toBe("portrait");
   });
 
   it("크기를 모르면 portrait", () => {

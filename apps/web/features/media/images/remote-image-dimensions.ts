@@ -23,10 +23,23 @@ const PROBE_FETCH_TIMEOUT_MS = 5_000;
 const PROBE_CACHE_PROFILE = "days";
 
 /**
- * 실패(= 크기 모름)의 캐시 수명. 짧아야 일시적인 CDN 장애가 굳지 않는다. `seconds`는
- * 프리렌더에서 동적 입력으로 취급되므로 `minutes`다(`features/seo/og/og-cover-image.ts`와 같은 이유).
+ * 일시 실패(네트워크 오류·타임아웃·5xx·408·429)의 캐시 수명. 짧아야 일시적인 CDN 장애가
+ * 굳지 않는다. `seconds`는 프리렌더에서 동적 입력으로 취급되므로 `minutes`다
+ * (`features/seo/og/og-cover-image.ts`와 같은 이유).
  */
-const PROBE_FAILURE_CACHE_PROFILE = "minutes";
+const PROBE_TRANSIENT_FAILURE_CACHE_PROFILE = "minutes";
+
+/**
+ * 다시 받아도 같을 실패(그 밖의 4xx, 바이트는 받았지만 크기를 읽지 못함)의 캐시 수명.
+ * 라우트의 재생성 주기는 안의 가장 짧은 `cacheLife`를 따르므로, 포스터 하나가 영구히
+ * 실패한다고 목록 전체가 분마다 다시 만들어지지 않게 길게 둔다. 같은 URL 의 바이트는
+ * 바뀌지 않지만, 업로드 직후 아직 없는 오브젝트 같은 경우가 풀리도록 `days`보다는 짧게.
+ */
+const PROBE_PERMANENT_FAILURE_CACHE_PROFILE = "hours";
+
+/** 요청을 다시 보내도 결과가 같을 HTTP 상태인지. 4xx 중 408·429 는 일시적이다. */
+const isPermanentHttpFailure = (status: number): boolean =>
+  status >= 400 && status < 500 && status !== 408 && status !== 429;
 
 const PUBLIC_MEDIA_PATH_PREFIX = "/api/public/media/";
 
@@ -133,12 +146,19 @@ const readDimensionsFromStream = async (
 /**
  * 반드시 `"use cache"` 안에서 받는다. 이 결과를 쓰는 목록 페이지는 `instant = true` 라
  * 캐시되지 않은 I/O 가 있으면 빌드가 깨지고, 프리렌더의 두 번째 실행에서 다시 네트워크를 타면
- * `used IO that was not cached` 오류가 난다. 그래서 실패도 던지지 않고 `null`을 짧게 캐시한다.
+ * `used IO that was not cached` 오류가 난다. 그래서 실패도 던지지 않고 `null`을 캐시한다
+ * (일시 실패는 짧게, 다시 해도 같을 실패는 길게).
  */
 const fetchImageDimensions = async (
   targetUrl: string,
 ): Promise<ImageDimensions | null> => {
   "use cache";
+
+  // 실패 원인을 알기 전(네트워크 오류·타임아웃)은 일시 실패로 본다.
+  let failureCacheProfile:
+    | typeof PROBE_TRANSIENT_FAILURE_CACHE_PROFILE
+    | typeof PROBE_PERMANENT_FAILURE_CACHE_PROFILE =
+    PROBE_TRANSIENT_FAILURE_CACHE_PROFILE;
 
   // 리다이렉트는 따라가지 않는다 — 신뢰한 호스트가 다른 호스트로 보내면 검증을 우회한다.
   try {
@@ -151,11 +171,17 @@ const fetchImageDimensions = async (
 
     // Range 를 지원하면 206, 무시하면 200 으로 전체를 보낸다(앞부분만 읽고 끊는다).
     if (!response.ok || !response.body) {
+      // 읽지 않을 본문은 취소해 연결을 돌려준다.
+      await response.body?.cancel().catch(() => {});
+      if (isPermanentHttpFailure(response.status)) {
+        failureCacheProfile = PROBE_PERMANENT_FAILURE_CACHE_PROFILE;
+      }
       throw new Error(`HTTP ${response.status}`);
     }
 
     const dimensions = await readDimensionsFromStream(response.body);
     if (!dimensions) {
+      failureCacheProfile = PROBE_PERMANENT_FAILURE_CACHE_PROFILE;
       throw new Error("Unrecognized image header");
     }
 
@@ -171,7 +197,7 @@ const fetchImageDimensions = async (
       },
     });
 
-    cacheLife(PROBE_FAILURE_CACHE_PROFILE);
+    cacheLife(failureCacheProfile);
     return null;
   }
 };
