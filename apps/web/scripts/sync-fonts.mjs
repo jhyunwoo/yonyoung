@@ -127,6 +127,12 @@ const main = async () => {
     );
     faces.push(...buildFaces(css, entry));
   }
+  // 굵기별로 이어 붙이지 않고 청크 번호순(같은 번호 안에서는 굵기순)으로 놓는다.
+  // 굵기마다 같은 unicode-range 가 되풀이되는데, 나란히 있어야 gzip 이 겹침을 잡는다
+  // (gzip 은 32KB 안에서만 되풀이를 찾는다). 이 CSS 는 렌더를 막는 번들에 인라인되므로
+  // 차이가 크다 — gzip 기준 약 44KB → 14KB.
+  const subsetOf = (face) => Number(face.file.match(/-(\d+)\.woff2$/)[1]);
+  faces.sort((a, b) => subsetOf(a) - subsetOf(b));
 
   const copyright = license.split("\n")[0].trim();
   const nextCss = `/* 생성된 파일 — 직접 수정하지 말고 \`pnpm fonts:sync\` 를 실행하세요. */
