@@ -106,6 +106,12 @@ and would fail every site settings read without it. While the old API is still
 live after the migration, a saved exhibition hero reads as "no target", so the
 public home shows the latest exhibition until the new version is deployed.
 
+- Demo order: `wrangler d1 migrations apply yonyoung-db-dev --remote --env demo`
+  → deploy the demo API → then push `dev` (the web deploys automatically).
+- Do not save the home hero setting between the migration and the new API
+  deploy. If someone did, re-run the `UPDATE` statement from 0019 after the API
+  deploy.
+
 ### Pending schema migration: 0018 before the API deploy
 
 `0018_graduation_snap_and_home_hero` creates the `graduation_snap_content`
