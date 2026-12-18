@@ -6,6 +6,7 @@ import {
 } from "../../shared/openapi/field-builders";
 import { DEFAULT_SITE_SETTINGS } from "@yonyoung/contracts";
 import {
+  HOME_HERO_EXHIBITION_MAX,
   HOME_HERO_TYPES,
   validateHomeHeroInput,
 } from "@yonyoung/contracts/site-settings";
@@ -75,20 +76,25 @@ export const ApiSiteSettingsSchema = z
       }),
     homeHeroType: z.enum(HOME_HERO_TYPES).openapi({
       description:
-        "홈 첫 화면(히어로)에 보여 줄 것. latest_exhibition=가장 최근 전시, exhibition/activity=고른 전시·활동, graduation_snap=졸업스냅 프로젝트",
+        "홈 첫 화면(히어로)에 보여 줄 것. latest_exhibition=가장 최근 전시, exhibition=고른 전시 여러 개(차례로 넘어간다), activity=고른 활동, graduation_snap=졸업스냅 프로젝트",
       example: DEFAULT_SITE_SETTINGS.homeHeroType,
     }),
     homeHeroTargetId: z.string().nullable().openapi({
       description:
-        "homeHeroType 이 exhibition/activity 일 때 고른 전시·활동 id. 그 밖에는 null. 대상이 나중에 지워지면 웹은 최근 전시를 보여 준다",
+        "homeHeroType 이 activity 일 때 고른 활동 id. 그 밖에는 null. 대상이 나중에 지워지면 웹은 최근 전시를 보여 준다",
       example: null,
+    }),
+    homeHeroExhibitionIds: z.array(z.string()).openapi({
+      description:
+        "homeHeroType 이 exhibition 일 때 고른 전시 id 목록(보여 줄 순서대로). 그 밖에는 빈 목록. 지워진 전시는 웹이 건너뛰고, 하나도 남지 않으면 최근 전시를 보여 준다",
+      example: [],
     }),
   })
   .openapi("ApiSiteSettings");
 
 /**
- * 바꿀 항목만 보낸다. 홈 히어로 종류와 대상은 함께 보내야 하고,
- * exhibition/activity 이면 대상 id가 있어야 한다(실제로 있는지는 라우트가 확인한다).
+ * 바꿀 항목만 보낸다. 홈 히어로 종류와 대상은 함께 보내야 하고, activity 이면 대상 id가,
+ * exhibition 이면 전시 id 목록이 있어야 한다(실제로 있는지는 라우트가 확인한다).
  */
 export const ApiUpdateSiteSettingsSchema = ApiSiteSettingsSchema.partial()
   .extend({
@@ -98,9 +104,19 @@ export const ApiUpdateSiteSettingsSchema = ApiSiteSettingsSchema.partial()
     ).optional(),
     homeHeroTargetId: z.string().uuid().nullable().optional().openapi({
       description:
-        "homeHeroType 이 exhibition/activity 이면 전시·활동 id, 그 밖에는 null. homeHeroType 과 함께 보낸다",
+        "homeHeroType 이 activity 이면 활동 id, 그 밖에는 null. homeHeroType 과 함께 보낸다",
       example: null,
     }),
+    homeHeroExhibitionIds: z
+      .array(z.string().uuid())
+      .max(HOME_HERO_EXHIBITION_MAX, {
+        message: `홈 히어로 전시는 최대 ${HOME_HERO_EXHIBITION_MAX}개까지 고를 수 있습니다.`,
+      })
+      .optional()
+      .openapi({
+        description: `homeHeroType 이 exhibition 이면 전시 id 목록(1~${HOME_HERO_EXHIBITION_MAX}개, 보여 줄 순서대로, 중복 없이). 그 밖에는 보내지 않거나 빈 목록. homeHeroType 과 함께 보낸다`,
+        example: [],
+      }),
   })
   .superRefine(validateHomeHeroInput)
   .openapi("ApiUpdateSiteSettingsInput");

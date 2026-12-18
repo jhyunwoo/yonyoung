@@ -797,19 +797,28 @@ describe("public routes", () => {
         getSiteSettings: async () =>
           createSiteSettings({
             homeHeroType: "exhibition",
-            homeHeroTargetId: IDs.exhibition,
+            homeHeroTargetId: null,
+            homeHeroExhibitionIds: [IDs.exhibition, IDs.otherUuid],
           }),
       }),
     });
 
     const response = await app.request("/api/public/site-settings");
     const body = await readJson<{
-      data: { homeHeroType: string; homeHeroTargetId: string | null };
+      data: {
+        homeHeroType: string;
+        homeHeroTargetId: string | null;
+        homeHeroExhibitionIds: string[];
+      };
     }>(response);
 
     expect(response.status).toBe(200);
     expect(body.data.homeHeroType).toBe("exhibition");
-    expect(body.data.homeHeroTargetId).toBe(IDs.exhibition);
+    expect(body.data.homeHeroTargetId).toBeNull();
+    expect(body.data.homeHeroExhibitionIds).toEqual([
+      IDs.exhibition,
+      IDs.otherUuid,
+    ]);
   });
 
   it("공개 졸업스냅 내용은 비로그인 상태에서도 조회할 수 있다", async () => {

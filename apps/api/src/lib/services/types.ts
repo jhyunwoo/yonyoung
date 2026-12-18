@@ -165,8 +165,10 @@ export type SiteSettingsEntity = {
   donateAccountNumber: string;
   donateAccountHolder: string;
   homeHeroType: ApiHomeHeroType;
-  /** homeHeroType 이 exhibition/activity 일 때 고른 전시·활동 id, 아니면 null */
+  /** homeHeroType 이 activity 일 때 고른 활동 id, 아니면 null */
   homeHeroTargetId: string | null;
+  /** homeHeroType 이 exhibition 일 때 고른 전시 id 목록(보여 줄 순서대로), 아니면 빈 목록 */
+  homeHeroExhibitionIds: string[];
 };
 
 export type RecruitingPlanEntity = {
@@ -611,6 +613,7 @@ export type DataService = {
       donateAccountHolder: string;
       homeHeroType: ApiHomeHeroType;
       homeHeroTargetId: string | null;
+      homeHeroExhibitionIds: string[];
     }>,
   ) => Promise<{
     /** 저장 직후 값 */

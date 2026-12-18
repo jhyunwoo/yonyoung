@@ -134,6 +134,13 @@
       "when": 1797395078326,
       "tag": "0018_graduation_snap_and_home_hero",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1797565038869,
+      "tag": "0019_home_hero_exhibition_ids",
+      "breakpoints": true
     }
   ]
 }

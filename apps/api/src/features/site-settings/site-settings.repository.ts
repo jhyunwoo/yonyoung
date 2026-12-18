@@ -19,6 +19,22 @@ const toHomeHeroType = (value: string): SiteSettingsEntity["homeHeroType"] => {
   return parsed.success ? parsed.data : DEFAULT_SITE_SETTINGS.homeHeroType;
 };
 
+// 컬럼은 JSON 배열 문자열이다. 저장할 때 검증하므로 깨진 값은 없어야 하지만, 읽을 때 한 번 더 좁힌다.
+const toHomeHeroExhibitionIds = (value: string): string[] => {
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return Array.isArray(parsed)
+      ? parsed.filter((id): id is string => typeof id === "string")
+      : [];
+  } catch {
+    return [];
+  }
+};
+
+// 전시 목록은 배열이라 참조가 아니라 값으로 비교한다.
+const isSameValue = (left: unknown, right: unknown): boolean =>
+  JSON.stringify(left) === JSON.stringify(right);
+
 const toSiteSettingsEntity = (
   row: typeof siteSettings.$inferSelect | null,
 ): SiteSettingsEntity => {
@@ -37,6 +53,7 @@ const toSiteSettingsEntity = (
     donateAccountHolder: row.donateAccountHolder,
     homeHeroType: toHomeHeroType(row.homeHeroType),
     homeHeroTargetId: row.homeHeroTargetId,
+    homeHeroExhibitionIds: toHomeHeroExhibitionIds(row.homeHeroExhibitionIds),
   };
 };
 
@@ -74,9 +91,16 @@ export const createSiteSettingsRepository = (db: Database) => {
       const inputKeys = (
         Object.keys(input) as (keyof SiteSettingsEntity)[]
       ).filter((key) => input[key] !== undefined);
-      const changedColumns: Partial<SiteSettingsEntity> = Object.fromEntries(
-        inputKeys.map((key) => [key, next[key]]),
-      );
+      const { homeHeroExhibitionIds, ...changedEntityColumns } =
+        Object.fromEntries(
+          inputKeys.map((key) => [key, next[key]]),
+        ) as Partial<SiteSettingsEntity>;
+      const changedColumns = {
+        ...changedEntityColumns,
+        ...(homeHeroExhibitionIds !== undefined
+          ? { homeHeroExhibitionIds: JSON.stringify(homeHeroExhibitionIds) }
+          : {}),
+      };
 
       const selectRow = () =>
         db
@@ -101,6 +125,7 @@ export const createSiteSettingsRepository = (db: Database) => {
             donateAccountHolder: next.donateAccountHolder,
             homeHeroType: next.homeHeroType,
             homeHeroTargetId: next.homeHeroTargetId,
+            homeHeroExhibitionIds: JSON.stringify(next.homeHeroExhibitionIds),
           })
           .onConflictDoUpdate({
             target: siteSettings.id,
@@ -118,7 +143,9 @@ export const createSiteSettingsRepository = (db: Database) => {
       const settings = toSiteSettingsEntity(afterRows[0] ?? null);
       return {
         settings,
-        changedFields: inputKeys.filter((key) => before[key] !== settings[key]),
+        changedFields: inputKeys.filter(
+          (key) => !isSameValue(before[key], settings[key]),
+        ),
       };
     },
   };

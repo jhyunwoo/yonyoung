@@ -282,23 +282,58 @@ describe("site settings routes", () => {
       }),
     });
 
-    for (const [homeHeroType, homeHeroTargetId] of [
-      ["exhibition", IDs.exhibition],
-      ["activity", IDs.activity],
-      ["graduation_snap", null],
-      ["latest_exhibition", null],
+    for (const [body, saved] of [
+      [
+        {
+          homeHeroType: "exhibition",
+          homeHeroTargetId: null,
+          homeHeroExhibitionIds: [IDs.otherUuid, IDs.exhibition],
+        },
+        {
+          homeHeroType: "exhibition",
+          homeHeroTargetId: null,
+          homeHeroExhibitionIds: [IDs.otherUuid, IDs.exhibition],
+        },
+      ],
+      // 전시가 아닌 종류는 전시 목록을 보내지 않아도 빈 목록으로 저장한다.
+      [
+        { homeHeroType: "activity", homeHeroTargetId: IDs.activity },
+        {
+          homeHeroType: "activity",
+          homeHeroTargetId: IDs.activity,
+          homeHeroExhibitionIds: [],
+        },
+      ],
+      [
+        { homeHeroType: "graduation_snap", homeHeroTargetId: null },
+        {
+          homeHeroType: "graduation_snap",
+          homeHeroTargetId: null,
+          homeHeroExhibitionIds: [],
+        },
+      ],
+      [
+        {
+          homeHeroType: "latest_exhibition",
+          homeHeroTargetId: null,
+          homeHeroExhibitionIds: [],
+        },
+        {
+          homeHeroType: "latest_exhibition",
+          homeHeroTargetId: null,
+          homeHeroExhibitionIds: [],
+        },
+      ],
     ] as const) {
       const response = await app.request("/api/site-settings", {
         method: "PATCH",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ homeHeroType, homeHeroTargetId }),
+        body: JSON.stringify(body),
       });
       expect(response.status).toBe(200);
-      expect(updateSiteSettings).toHaveBeenLastCalledWith({
-        homeHeroType,
-        homeHeroTargetId,
-      });
+      expect(updateSiteSettings).toHaveBeenLastCalledWith(saved);
     }
+    expect(getExhibitionById).toHaveBeenCalledWith(IDs.otherUuid);
     expect(getExhibitionById).toHaveBeenCalledWith(IDs.exhibition);
     expect(getActivityById).toHaveBeenCalledWith(IDs.activity);
   });
@@ -311,17 +346,26 @@ describe("site settings routes", () => {
     const app = createTestApp({
       actor: createActor("president", IDs.president),
       dataService: createDataServiceMock({
-        getExhibitionById: async () => null,
+        // 목록 가운데 하나만 없어도 거절한다.
+        getExhibitionById: async (id: string) =>
+          id === IDs.exhibition ? createExhibition() : null,
         getActivityById: async () => null,
         updateSiteSettings,
       }),
     });
 
-    for (const homeHeroType of ["exhibition", "activity"]) {
+    for (const body of [
+      {
+        homeHeroType: "exhibition",
+        homeHeroTargetId: null,
+        homeHeroExhibitionIds: [IDs.exhibition, IDs.otherUuid],
+      },
+      { homeHeroType: "activity", homeHeroTargetId: IDs.otherUuid },
+    ]) {
       const response = await app.request("/api/site-settings", {
         method: "PATCH",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ homeHeroType, homeHeroTargetId: IDs.otherUuid }),
+        body: JSON.stringify(body),
       });
       expect(response.status).toBe(400);
       await expectErrorCode(response, "BAD_REQUEST");
@@ -329,8 +373,79 @@ describe("site settings routes", () => {
     expect(updateSiteSettings).not.toHaveBeenCalled();
   });
 
+  const exhibitionIds = (count: number) =>
+    Array.from(
+      { length: count },
+      (_, index) => `40000000-0000-4000-8000-${String(index).padStart(12, "0")}`,
+    );
+
+  it("홈 히어로 전시는 10개까지 고를 수 있다", async () => {
+    const updateSiteSettings = fn(async () => ({
+      settings: createSiteSettings(),
+      changedFields: [],
+    }));
+    const app = createTestApp({
+      actor: createActor("president", IDs.president),
+      dataService: createDataServiceMock({
+        getExhibitionById: async () => createExhibition(),
+        updateSiteSettings,
+      }),
+    });
+
+    const response = await app.request("/api/site-settings", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        homeHeroType: "exhibition",
+        homeHeroTargetId: null,
+        homeHeroExhibitionIds: exhibitionIds(10),
+      }),
+    });
+
+    expect(response.status).toBe(200);
+    expect(updateSiteSettings).toHaveBeenCalledTimes(1);
+  });
+
   it.each([
     ["대상 없는 전시", { homeHeroType: "exhibition", homeHeroTargetId: null }],
+    [
+      "빈 전시 목록",
+      { homeHeroType: "exhibition", homeHeroTargetId: null, homeHeroExhibitionIds: [] },
+    ],
+    [
+      "11개 전시 목록",
+      {
+        homeHeroType: "exhibition",
+        homeHeroTargetId: null,
+        homeHeroExhibitionIds: exhibitionIds(11),
+      },
+    ],
+    [
+      "같은 전시가 두 번 든 목록",
+      {
+        homeHeroType: "exhibition",
+        homeHeroTargetId: null,
+        homeHeroExhibitionIds: [IDs.exhibition, IDs.exhibition],
+      },
+    ],
+    [
+      "uuid가 아닌 전시",
+      {
+        homeHeroType: "exhibition",
+        homeHeroTargetId: null,
+        homeHeroExhibitionIds: ["exhibition-1"],
+      },
+    ],
+    ["예전처럼 대상 하나로 보낸 전시", { homeHeroType: "exhibition", homeHeroTargetId: IDs.exhibition }],
+    [
+      "전시 목록이 붙은 활동",
+      {
+        homeHeroType: "activity",
+        homeHeroTargetId: IDs.activity,
+        homeHeroExhibitionIds: [IDs.exhibition],
+      },
+    ],
+    ["종류 없이 보낸 전시 목록", { homeHeroExhibitionIds: [IDs.exhibition] }],
     ["대상이 붙은 졸업스냅", { homeHeroType: "graduation_snap", homeHeroTargetId: IDs.otherUuid }],
     ["종류만 보냄", { homeHeroType: "latest_exhibition" }],
     ["대상만 보냄", { homeHeroTargetId: IDs.otherUuid }],
@@ -343,7 +458,10 @@ describe("site settings routes", () => {
     }));
     const app = createTestApp({
       actor: createActor("president", IDs.president),
-      dataService: createDataServiceMock({ updateSiteSettings }),
+      dataService: createDataServiceMock({
+        getExhibitionById: async () => createExhibition(),
+        updateSiteSettings,
+      }),
     });
 
     const response = await app.request("/api/site-settings", {

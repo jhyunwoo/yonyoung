@@ -8,6 +8,7 @@ import {
 } from "@yonyoung/contracts/site-settings";
 
 const EXHIBITION_ID = "40000000-0000-4000-8000-000000000001";
+const EXHIBITION_ID_2 = "40000000-0000-4000-8000-000000000002";
 const ACTIVITY_ID = "20000000-0000-4000-8000-000000000001";
 
 describe("shared/contracts/api-schemas", () => {
@@ -49,21 +50,92 @@ describe("shared/contracts/api-schemas", () => {
     const legacy: Record<string, unknown> = { ...DEFAULT_SITE_SETTINGS };
     delete legacy.homeHeroType;
     delete legacy.homeHeroTargetId;
+    delete legacy.homeHeroExhibitionIds;
 
     expect(apiSiteSettingsSchema.parse(legacy)).toMatchObject({
       homeHeroType: "latest_exhibition",
       homeHeroTargetId: null,
+      homeHeroExhibitionIds: [],
     });
   });
 
   it.each([
     [{ homeHeroType: "latest_exhibition", homeHeroTargetId: null }, true],
+    [
+      {
+        homeHeroType: "latest_exhibition",
+        homeHeroTargetId: null,
+        homeHeroExhibitionIds: [],
+      },
+      true,
+    ],
     [{ homeHeroType: "graduation_snap", homeHeroTargetId: null }, true],
-    [{ homeHeroType: "exhibition", homeHeroTargetId: EXHIBITION_ID }, true],
+    [
+      {
+        homeHeroType: "exhibition",
+        homeHeroTargetId: null,
+        homeHeroExhibitionIds: [EXHIBITION_ID],
+      },
+      true,
+    ],
+    [
+      {
+        homeHeroType: "exhibition",
+        homeHeroTargetId: null,
+        homeHeroExhibitionIds: [EXHIBITION_ID_2, EXHIBITION_ID],
+      },
+      true,
+    ],
     [{ homeHeroType: "activity", homeHeroTargetId: ACTIVITY_ID }, true],
-    [{ homeHeroType: "exhibition", homeHeroTargetId: "exhibition-1" }, false],
-    [{ homeHeroType: "activity", homeHeroTargetId: "act-1" }, false],
+    // 전시는 이제 목록으로 고른다. 예전처럼 대상 id 하나로 보내면 거절한다.
+    [{ homeHeroType: "exhibition", homeHeroTargetId: EXHIBITION_ID }, false],
     [{ homeHeroType: "exhibition", homeHeroTargetId: null }, false],
+    [
+      {
+        homeHeroType: "exhibition",
+        homeHeroTargetId: null,
+        homeHeroExhibitionIds: [],
+      },
+      false,
+    ],
+    [
+      {
+        homeHeroType: "exhibition",
+        homeHeroTargetId: null,
+        homeHeroExhibitionIds: ["exhibition-1"],
+      },
+      false,
+    ],
+    [
+      {
+        homeHeroType: "exhibition",
+        homeHeroTargetId: null,
+        homeHeroExhibitionIds: [EXHIBITION_ID, EXHIBITION_ID],
+      },
+      false,
+    ],
+    [
+      {
+        homeHeroType: "exhibition",
+        homeHeroTargetId: null,
+        homeHeroExhibitionIds: Array.from(
+          { length: 11 },
+          (_, index) =>
+            `40000000-0000-4000-8000-${String(index).padStart(12, "0")}`,
+        ),
+      },
+      false,
+    ],
+    [
+      {
+        homeHeroType: "activity",
+        homeHeroTargetId: ACTIVITY_ID,
+        homeHeroExhibitionIds: [EXHIBITION_ID],
+      },
+      false,
+    ],
+    [{ homeHeroExhibitionIds: [EXHIBITION_ID] }, false],
+    [{ homeHeroType: "activity", homeHeroTargetId: "act-1" }, false],
     [{ homeHeroType: "activity", homeHeroTargetId: "" }, false],
     [
       { homeHeroType: "graduation_snap", homeHeroTargetId: EXHIBITION_ID },
