@@ -36,9 +36,7 @@ export default async function ArchiveExhibitionsPage() {
   // 포스터는 2:3(세로) 아니면 3:2(가로)다. 크기가 저장돼 있지 않아 서버에서 앞부분 바이트로
   // 읽는다(캐시됨). 읽지 못하면 세로 행으로 그린다.
   const posterOrientations = (
-    await Promise.all(
-      exhibitions.map((e) => readRemoteImageDimensions(e.coverImageUrl)),
-    )
+    await Promise.all(exhibitions.map((e) => readRemoteImageDimensions(e.coverImageUrl)))
   ).map(resolveImageOrientation);
 
   return (

@@ -17,7 +17,9 @@ export const siteSettings = sqliteTable("site_settings", {
   // homeHeroType이 activity일 때만 그 활동의 id
   homeHeroTargetId: text("home_hero_target_id"),
   // homeHeroType이 exhibition일 때 고른 전시 id 목록(JSON 배열 문자열, 보여 줄 순서대로)
-  homeHeroExhibitionIds: text("home_hero_exhibition_ids").default("[]").notNull(),
+  homeHeroExhibitionIds: text("home_hero_exhibition_ids")
+    .default("[]")
+    .notNull(),
   createdAt: integer("created_at", { mode: "timestamp_ms" })
     .default(nowTimestamp)
     .notNull(),

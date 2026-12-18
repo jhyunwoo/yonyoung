@@ -188,7 +188,10 @@ describe("public-read-service", () => {
             return json({ data: exhibition(id) });
           }
         }
-        if (url.includes("/api/public/exhibitions?") || url.endsWith("/api/public/exhibitions")) {
+        if (
+          url.includes("/api/public/exhibitions?") ||
+          url.endsWith("/api/public/exhibitions")
+        ) {
           return json({ data: [exhibition("exh-1")] });
         }
         return json(

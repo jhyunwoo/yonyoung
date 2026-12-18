@@ -256,7 +256,8 @@ function HeroFeaturePoster({
           <span
             data-hero-line
             style={heroLineStyle(3)}
-            className="mt-5 inline-flex border-b border-(--text-primary) pb-1 text-sm font-medium uppercase tracking-[0.04em] text-(--text-primary) transition-colors group-hover:text-(--text-muted) md:mt-6">
+            className="mt-5 inline-flex border-b border-(--text-primary) pb-1 text-sm font-medium uppercase tracking-[0.04em] text-(--text-primary) transition-colors group-hover:text-(--text-muted) md:mt-6"
+          >
             자세히 보기
           </span>
         </div>

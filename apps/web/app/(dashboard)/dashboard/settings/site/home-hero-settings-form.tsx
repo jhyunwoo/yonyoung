@@ -226,9 +226,7 @@ export default function HomeHeroSettingsForm({
 
         {heroType === "exhibition" ? (
           <div className="flex flex-col gap-2" data-testid="home-hero-exhibitions">
-            <span className="text-sm font-semibold text-ink-secondary">
-              보여 줄 전시
-            </span>
+            <span className="text-sm font-semibold text-ink-secondary">보여 줄 전시</span>
             <span className="text-xs text-ink-muted">
               위에서부터 차례로 보여 줍니다. 최대 {HOME_HERO_EXHIBITION_MAX}개까지 고를 수
               있습니다.
@@ -257,8 +255,8 @@ export default function HomeHeroSettingsForm({
                           className="min-w-0 flex-1 text-xs text-warning-text"
                           data-testid="home-hero-exhibition-missing"
                         >
-                          목록에서 찾지 못한 전시입니다(지워졌을 수 있습니다). 공개 홈은 이
-                          전시를 건너뜁니다.
+                          목록에서 찾지 못한 전시입니다(지워졌을 수 있습니다). 공개 홈은
+                          이 전시를 건너뜁니다.
                         </span>
                       )}
                       <div className="flex shrink-0 gap-1.5">
@@ -354,8 +352,8 @@ export default function HomeHeroSettingsForm({
                 className="text-xs text-warning-text"
                 data-testid="home-hero-target-missing"
               >
-                저장된 활동을 목록에서 찾지 못했습니다(지워졌을 수 있습니다). 지금 홈에는 최근
-                전시가 보입니다.
+                저장된 활동을 목록에서 찾지 못했습니다(지워졌을 수 있습니다). 지금 홈에는
+                최근 전시가 보입니다.
               </span>
             ) : null}
           </label>

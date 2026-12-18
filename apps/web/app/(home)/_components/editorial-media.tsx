@@ -191,7 +191,9 @@ export function PhotoCaptionCard({
       ) : null}
       <h3
         className={`mt-2 wrap-anywhere underline-offset-4 group-hover:underline ${
-          compactTitle ? "text-base font-medium text-(--text-primary)" : sectionHeadingClass
+          compactTitle
+            ? "text-base font-medium text-(--text-primary)"
+            : sectionHeadingClass
         }`}
       >
         {title}

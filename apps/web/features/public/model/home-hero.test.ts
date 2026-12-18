@@ -35,7 +35,11 @@ describe("resolvePublicHomeHero", () => {
   it("고른 전시·활동·졸업스냅을 그린다", () => {
     expect(
       resolve(
-        { homeHeroType: "exhibition", homeHeroTargetId: null, homeHeroExhibitionIds: ["e1"] },
+        {
+          homeHeroType: "exhibition",
+          homeHeroTargetId: null,
+          homeHeroExhibitionIds: ["e1"],
+        },
         { targetExhibitions: [exhibition("e1")] },
       ),
     ).toEqual({ type: "exhibition", exhibitions: [exhibition("e1")] });
@@ -47,7 +51,11 @@ describe("resolvePublicHomeHero", () => {
     ).toEqual({ type: "activity", activity: activity("a1") });
     expect(
       resolve(
-        { homeHeroType: "graduation_snap", homeHeroTargetId: null, homeHeroExhibitionIds: [] },
+        {
+          homeHeroType: "graduation_snap",
+          homeHeroTargetId: null,
+          homeHeroExhibitionIds: [],
+        },
         { graduationSnap: DEFAULT_GRADUATION_SNAP },
       ),
     ).toEqual({ type: "graduation_snap", graduationSnap: DEFAULT_GRADUATION_SNAP });
@@ -102,7 +110,11 @@ describe("resolvePublicHomeHero", () => {
       }),
     ).toEqual({ type: "latest_exhibition", exhibition: LATEST });
     expect(
-      resolve({ homeHeroType: "activity", homeHeroTargetId: "gone", homeHeroExhibitionIds: [] }),
+      resolve({
+        homeHeroType: "activity",
+        homeHeroTargetId: "gone",
+        homeHeroExhibitionIds: [],
+      }),
     ).toEqual({
       type: "latest_exhibition",
       exhibition: LATEST,
@@ -112,7 +124,11 @@ describe("resolvePublicHomeHero", () => {
   it("불러온 대상이 설정의 id와 다르면 쓰지 않는다", () => {
     expect(
       resolve(
-        { homeHeroType: "exhibition", homeHeroTargetId: null, homeHeroExhibitionIds: ["e1"] },
+        {
+          homeHeroType: "exhibition",
+          homeHeroTargetId: null,
+          homeHeroExhibitionIds: ["e1"],
+        },
         { targetExhibitions: [exhibition("e2")] },
       ),
     ).toEqual({ type: "latest_exhibition", exhibition: LATEST });
