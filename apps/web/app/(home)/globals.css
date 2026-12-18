@@ -276,6 +276,11 @@ body {
   display: none;
 }
 
+/* 보이지 않는 장의 로딩 스켈레톤은 훑는 애니메이션을 멈춘다(받지 않는 포스터는 영영 돈다). */
+.hero-carousel-slide[data-hero-slide-state="hidden"] [data-image-skeleton]::before {
+  animation: none;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .hero-carousel-slide[data-hero-slide-state="entering"] {
     animation: hero-curtain-open 1100ms cubic-bezier(0.22, 1, 0.36, 1) both;
