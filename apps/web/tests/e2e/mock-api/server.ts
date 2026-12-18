@@ -309,11 +309,13 @@ const requireLeadershipRole = (response: ServerResponse, role: MockRole): boolea
   return true;
 };
 
-// 실제 API처럼 홈 히어로 종류와 대상은 함께 보내야 하고, 전시·활동일 때만 대상이 있다.
+// 실제 API처럼 홈 히어로 종류와 대상은 함께 보내야 하고, 활동일 때만 대상이, 전시일 때만
+// 전시 목록이 있다.
 const homeHeroPatchSchema = z
   .object({
     homeHeroType: apiHomeHeroTypeSchema.optional(),
     homeHeroTargetId: z.string().nullable().optional(),
+    homeHeroExhibitionIds: z.array(z.string()).optional(),
   })
   .superRefine(validateHomeHeroInput);
 
@@ -1664,6 +1666,13 @@ const handleRequest = async (
         return;
       }
       Object.assign(state.siteSettings, body ?? {});
+      // 실제 API처럼 전시가 아닌 종류로 바꾸면 전시 목록을 비운다.
+      if (heroCheck.data.homeHeroType !== undefined) {
+        state.siteSettings.homeHeroExhibitionIds =
+          heroCheck.data.homeHeroType === "exhibition"
+            ? (heroCheck.data.homeHeroExhibitionIds ?? [])
+            : [];
+      }
       sendData(response, state.siteSettings);
       return;
     }

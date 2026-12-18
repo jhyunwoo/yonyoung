@@ -147,6 +147,8 @@ const generations = [
 
 /** 홈 히어로 e2e 가 고르는 전시·활동 id. 계약이 히어로 대상으로 UUID 만 받는다. */
 export const HERO_EXHIBITION_ID = "8d2f4b6a-1c3e-4a5b-8f7d-9e0a1b2c3d4e";
+/** 홈 히어로에 전시 여러 개를 고를 때 두 번째 전시 */
+export const HERO_EXHIBITION_2_ID = "5c7e9a1b-2d4f-4b6a-8c0e-1f3a5b7d9e20";
 export const HERO_ACTIVITY_ID = "3f6c8a2e-5b1d-4c7e-9a4f-2d8e6b1c0a71";
 
 const activities = [
@@ -320,6 +322,22 @@ const exhibitions = [
     description: "<p>58기 가을 소전시입니다.</p>",
     createdAt: now - 1000 * 60 * 60 * 144,
     updatedAt: now - 1000 * 60 * 60 * 144,
+    updatedBy: actor("user-vice", "이부회장", "vice_president", "이", "부회장"),
+    detailImages: [],
+  },
+  // 홈 히어로에 여러 전시를 고를 때 쓰는 두 번째 전시(UUID). 위 전시보다도 오래됐다.
+  {
+    id: HERO_EXHIBITION_2_ID,
+    title: "봄 소전시",
+    startDate: new Date("2024-05-10").getTime(),
+    endDate: new Date("2024-05-15").getTime(),
+    generationId: "gen-58",
+    place: "연세대학교 위당관",
+    placeAddress: "서울특별시 서대문구 연세로 50",
+    coverImageUrl: "https://images.mock.local/exhibitions/hero-exhibition-2-cover.jpg",
+    description: "<p>58기 봄 소전시입니다.</p>",
+    createdAt: now - 1000 * 60 * 60 * 240,
+    updatedAt: now - 1000 * 60 * 60 * 240,
     updatedBy: actor("user-vice", "이부회장", "vice_president", "이", "부회장"),
     detailImages: [],
   },

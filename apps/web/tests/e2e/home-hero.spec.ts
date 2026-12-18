@@ -1,6 +1,10 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { DEFAULT_GRADUATION_SNAP } from "@yonyoung/contracts/graduation-snap";
-import { HERO_ACTIVITY_ID, HERO_EXHIBITION_ID } from "./mock-api/seed";
+import {
+  HERO_ACTIVITY_ID,
+  HERO_EXHIBITION_2_ID,
+  HERO_EXHIBITION_ID,
+} from "./mock-api/seed";
 import { PUBLIC_CACHE_WRITE } from "./support/public-cache-write";
 import { setMockSession } from "./support/session";
 
@@ -17,18 +21,28 @@ test.describe.configure({ mode: "serial" });
 
 type HeroChoice = "latest-exhibition" | "exhibition" | "activity" | "graduation-snap";
 
+/** 활동은 대상 하나, 전시는 보여 줄 순서대로 여러 개를 고른다. */
 const chooseHomeHero = async (
   page: Page,
   context: BrowserContext,
   choice: HeroChoice,
-  targetId?: string,
+  targetIds: string[] = [],
 ) => {
   await setMockSession(context, { role: "president", namespace: "default" });
   await page.goto("/dashboard/settings/site", { waitUntil: "domcontentloaded" });
   const hero = page.getByTestId("home-hero-settings");
   await page.getByTestId(`home-hero-type-${choice}`).check();
-  if (targetId) {
-    await page.getByTestId("home-hero-target").selectOption(targetId);
+  if (choice === "exhibition") {
+    // 저장된 목록을 비우고 새로 고른다.
+    const remove = page.getByTestId("home-hero-exhibition-item-0-remove");
+    while ((await remove.count()) > 0) {
+      await remove.click();
+    }
+    for (const id of targetIds) {
+      await page.getByTestId("home-hero-exhibition-add").selectOption(id);
+    }
+  } else if (targetIds[0]) {
+    await page.getByTestId("home-hero-target").selectOption(targetIds[0]);
   }
   await page.getByTestId("home-hero-save").click();
   await expect(hero.getByText("홈 첫 화면 설정을 저장했습니다.")).toBeVisible();
@@ -66,7 +80,7 @@ test(
   "대시보드에서 고른 전시가 홈 히어로가 된다",
   { tag: PUBLIC_CACHE_WRITE },
   async ({ page, context }) => {
-    await chooseHomeHero(page, context, "exhibition", HERO_EXHIBITION_ID);
+    await chooseHomeHero(page, context, "exhibition", [HERO_EXHIBITION_ID]);
 
     await page.goto("/", { waitUntil: "domcontentloaded" });
     const link = page.getByTestId(`home-hero-exhibition-card-${HERO_EXHIBITION_ID}`);
@@ -78,6 +92,116 @@ test(
     await expect(page.getByTestId("home-hero-exhibition-meta")).toContainText(
       "가을 소전시",
     );
+    // 하나만 골랐으면 넘기지 않는다(회전 영역 · 점 · 진행 막대가 없다).
+    await expect(page.getByTestId("home-hero-carousel")).toHaveCount(0);
+  },
+);
+
+test(
+  "고른 전시 여러 개는 고른 순서대로 넘기고, 점으로 고른 장을 보여 준다",
+  { tag: PUBLIC_CACHE_WRITE },
+  async ({ page, context }) => {
+    await chooseHomeHero(page, context, "exhibition", [
+      HERO_EXHIBITION_2_ID,
+      HERO_EXHIBITION_ID,
+    ]);
+
+    await page.goto("/", { waitUntil: "load" });
+    const carousel = page.getByTestId("home-hero-carousel");
+    await expect(carousel).toHaveAttribute("aria-roledescription", "carousel");
+    await expect(carousel.locator('[aria-live="off"]')).toHaveCount(1);
+    await expect(carousel.locator('[aria-roledescription="slide"]')).toHaveCount(2);
+    const first = page.getByTestId("home-hero-slide-0");
+    const second = page.getByTestId("home-hero-slide-1");
+    await expect(first).toHaveAttribute("aria-label", "1 / 2");
+    await expect(second).toHaveAttribute("aria-label", "2 / 2");
+
+    // 첫 장은 서버가 그린 LCP 다. 다음 장은 lazy 이고, page load 뒤에 받을 차례가 된다.
+    const firstLink = first.getByTestId(`home-hero-exhibition-card-${HERO_EXHIBITION_2_ID}`);
+    await expect(firstLink).toBeVisible();
+    await expect(first.getByTestId("home-hero-exhibition-meta")).toContainText("봄 소전시");
+    await expect(first.getByTestId("home-hero-exhibition-image")).toHaveAttribute(
+      "fetchpriority",
+      "high",
+    );
+    const secondImage = second.getByTestId("home-hero-exhibition-image");
+    await expect(secondImage).toHaveAttribute("loading", "lazy");
+    await expect(secondImage).not.toHaveAttribute("fetchpriority", /.+/);
+    await expect(second).toHaveAttribute("aria-hidden", "true");
+    await expect(second).toHaveAttribute("data-hero-image", "load");
+    const heightBefore = (await carousel.boundingBox())?.height;
+
+    const firstDot = page.getByTestId("home-hero-carousel-dot-0");
+    const secondDot = page.getByTestId("home-hero-carousel-dot-1");
+    await expect(firstDot).toHaveAttribute("aria-current", "true");
+    await expect(secondDot).toHaveAccessibleName("2번째 전시 보기: 가을 소전시");
+    await secondDot.click();
+
+    await expect(secondDot).toHaveAttribute("aria-current", "true");
+    await expect(firstDot).not.toHaveAttribute("aria-current", /.+/);
+    // 커튼이 다 열리면 이전 장은 치워진다.
+    await expect(second).toHaveAttribute("data-hero-slide-state", "current");
+    await expect(first).toHaveAttribute("data-hero-slide-state", "hidden");
+    await expect(first).toHaveAttribute("aria-hidden", "true");
+    await expect(
+      second.getByTestId(`home-hero-exhibition-card-${HERO_EXHIBITION_ID}`),
+    ).toBeVisible();
+    await expect(second.getByTestId("home-hero-exhibition-meta")).toContainText(
+      "가을 소전시",
+    );
+    await expect(firstLink).toBeHidden();
+    // 모든 장이 한 칸에 겹쳐 있어 넘겨도 높이가 그대로다.
+    expect((await carousel.boundingBox())?.height).toBe(heightBefore);
+    // 점에 포인터·포커스가 있는 동안은 저절로 넘기지 않는다.
+    await expect(carousel).toHaveAttribute("data-paused", "");
+  },
+);
+
+test(
+  "고른 전시 여러 개는 7초마다 저절로 넘어간다",
+  { tag: PUBLIC_CACHE_WRITE },
+  async ({ page, context }) => {
+    await chooseHomeHero(page, context, "exhibition", [
+      HERO_EXHIBITION_2_ID,
+      HERO_EXHIBITION_ID,
+    ]);
+
+    await page.goto("/", { waitUntil: "load" });
+    const carousel = page.getByTestId("home-hero-carousel");
+    await expect(carousel).not.toHaveAttribute("data-paused", /.*/);
+    await expect(page.getByTestId("home-hero-carousel-progress")).toBeVisible();
+    await expect(page.getByTestId("home-hero-carousel-dot-1")).toHaveAttribute(
+      "aria-current",
+      "true",
+      { timeout: 10_000 },
+    );
+    await expect(page.getByTestId("home-hero-slide-1")).toHaveAttribute(
+      "data-hero-slide-state",
+      "current",
+    );
+  },
+);
+
+test(
+  "움직임 줄이기 설정이면 저절로 넘기지 않고, 점으로는 넘긴다",
+  { tag: PUBLIC_CACHE_WRITE },
+  async ({ page, context }) => {
+    await chooseHomeHero(page, context, "exhibition", [
+      HERO_EXHIBITION_2_ID,
+      HERO_EXHIBITION_ID,
+    ]);
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/", { waitUntil: "load" });
+    // 남은 시간 막대가 숨겨져 시간이 흐르지 않는다.
+    await expect(page.getByTestId("home-hero-carousel-progress")).toBeHidden();
+
+    await page.getByTestId("home-hero-carousel-dot-1").click();
+    await expect(page.getByTestId("home-hero-slide-1")).toHaveAttribute(
+      "data-hero-slide-state",
+      "current",
+    );
+    await page.emulateMedia({ reducedMotion: null });
   },
 );
 
@@ -85,7 +209,7 @@ test(
   "대시보드에서 고른 활동은 화면을 덮는 사진으로 보여 준다",
   { tag: PUBLIC_CACHE_WRITE },
   async ({ page, context }) => {
-    await chooseHomeHero(page, context, "activity", HERO_ACTIVITY_ID);
+    await chooseHomeHero(page, context, "activity", [HERO_ACTIVITY_ID]);
 
     await page.goto("/", { waitUntil: "domcontentloaded" });
     const link = page.getByTestId(`home-hero-activity-feature-${HERO_ACTIVITY_ID}`);
