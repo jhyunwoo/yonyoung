@@ -11,8 +11,20 @@ import { WebVitalsReporter } from "@/app/_components/web-vitals-reporter";
 import RevealObserver from "@/app/(home)/_components/reveal-observer";
 import ImageSkeletonObserver from "@/app/(home)/_components/image-skeleton-observer";
 
-const ROOT_FONT_FAMILY =
-  '"Pretendard Variable", "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif';
+/*
+  글꼴은 라틴·숫자·한글 모두 IBM Plex Sans KR(SIL OFL 1.1, public/fonts/ibm-plex-sans-kr/LICENSE.txt)
+  하나다. @font-face 는 globals.css 가 import 하는 font-faces.css(`pnpm fonts:sync` 가 생성)에 있고,
+  font-family 스택도 globals.css 의 body 에 있다.
+
+  굵기마다 유니코드 범위로 나뉜 청크 94개 중 화면에 쓰인 것만 받는다. 그중 92번 청크는 영문
+  대부분과 자주 쓰는 한글을 담고 있어 모든 공개 페이지가 400(본문)·500(제목·라벨)으로 쓴다.
+  CSS 를 다 읽기 전에 받기 시작하도록 이 둘만 미리 받는다. 700 등 나머지는 필요할 때 받는다.
+  패키지를 올리면 청크 번호가 바뀔 수 있으니 이 두 파일이 여전히 있는지 확인한다.
+*/
+const PRELOADED_FONT_FILES = [
+  "/fonts/ibm-plex-sans-kr/IBMPlexSansKR-Regular-92.woff2",
+  "/fonts/ibm-plex-sans-kr/IBMPlexSansKR-Medium-92.woff2",
+];
 
 // 이미지가 별도 오리진(Cloudflare R2 커스텀 도메인)에서 오므로 연결을 미리 열어 둔다
 const IMAGE_CDN_BASE_URL = process.env.NEXT_PUBLIC_IMAGE_CDN_BASE_URL?.trim() || null;
@@ -32,6 +44,16 @@ export default function RootLayout({
   return (
     <html lang="ko" suppressHydrationWarning>
       <head>
+        {PRELOADED_FONT_FILES.map((href) => (
+          <link
+            key={href}
+            rel="preload"
+            href={href}
+            as="font"
+            type="font/woff2"
+            crossOrigin=""
+          />
+        ))}
         {IMAGE_CDN_BASE_URL ? (
           <>
             <link rel="preconnect" href={IMAGE_CDN_BASE_URL} crossOrigin="" />
@@ -40,10 +62,7 @@ export default function RootLayout({
         ) : null}
         <Script src="/theme-init.js" strategy="beforeInteractive" />
       </head>
-      <body
-        className="min-h-screen bg-(--bg-primary) text-(--text-primary) antialiased"
-        style={{ fontFamily: ROOT_FONT_FAMILY }}
-      >
+      <body className="min-h-screen bg-(--bg-primary) text-(--text-primary) antialiased">
         <Suspense fallback={null}>
           <WebVitalsReporter />
         </Suspense>

@@ -6,6 +6,9 @@ import type { AuditAction, AuditResourceType, DataService } from "./services/typ
 /** 사이트 설정(행이 하나뿐인 싱글턴) 감사 로그의 resourceId */
 export const SITE_SETTINGS_AUDIT_RESOURCE_ID = "default";
 
+/** 졸업스냅 페이지 내용(행이 하나뿐인 싱글턴) 감사 로그의 resourceId */
+export const GRADUATION_SNAP_AUDIT_RESOURCE_ID = "default";
+
 const toAuditActor = (actor: Actor) => ({
   id: actor.id,
   name: actor.name,

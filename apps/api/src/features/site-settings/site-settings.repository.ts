@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { DEFAULT_SITE_SETTINGS } from "@yonyoung/contracts";
+import { apiHomeHeroTypeSchema } from "@yonyoung/contracts/site-settings";
 import type createDB from "../../lib/db";
 import { siteSettings } from "../../platform/db/schema";
 import type { SiteSettingsEntity } from "../../lib/services/types";
@@ -11,6 +12,28 @@ const SITE_SETTINGS_SINGLETON_ID = "default";
 
 const normalizeInstagramId = (value: string): string =>
   value.trim().replace(/^@+/, "");
+
+// 저장할 때 검증하므로 모르는 값은 없어야 하지만, 컬럼이 자유 문자열이라 읽을 때 한 번 더 좁힌다.
+const toHomeHeroType = (value: string): SiteSettingsEntity["homeHeroType"] => {
+  const parsed = apiHomeHeroTypeSchema.safeParse(value);
+  return parsed.success ? parsed.data : DEFAULT_SITE_SETTINGS.homeHeroType;
+};
+
+// 컬럼은 JSON 배열 문자열이다. 저장할 때 검증하므로 깨진 값은 없어야 하지만, 읽을 때 한 번 더 좁힌다.
+const toHomeHeroExhibitionIds = (value: string): string[] => {
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return Array.isArray(parsed)
+      ? parsed.filter((id): id is string => typeof id === "string")
+      : [];
+  } catch {
+    return [];
+  }
+};
+
+// 전시 목록은 배열이라 참조가 아니라 값으로 비교한다.
+const isSameValue = (left: unknown, right: unknown): boolean =>
+  JSON.stringify(left) === JSON.stringify(right);
 
 const toSiteSettingsEntity = (
   row: typeof siteSettings.$inferSelect | null,
@@ -28,6 +51,9 @@ const toSiteSettingsEntity = (
     donateBankName: row.donateBankName,
     donateAccountNumber: row.donateAccountNumber,
     donateAccountHolder: row.donateAccountHolder,
+    homeHeroType: toHomeHeroType(row.homeHeroType),
+    homeHeroTargetId: row.homeHeroTargetId,
+    homeHeroExhibitionIds: toHomeHeroExhibitionIds(row.homeHeroExhibitionIds),
   };
 };
 
@@ -65,9 +91,16 @@ export const createSiteSettingsRepository = (db: Database) => {
       const inputKeys = (
         Object.keys(input) as (keyof SiteSettingsEntity)[]
       ).filter((key) => input[key] !== undefined);
-      const changedColumns: Partial<SiteSettingsEntity> = Object.fromEntries(
-        inputKeys.map((key) => [key, next[key]]),
-      );
+      const { homeHeroExhibitionIds, ...changedEntityColumns } =
+        Object.fromEntries(
+          inputKeys.map((key) => [key, next[key]]),
+        ) as Partial<SiteSettingsEntity>;
+      const changedColumns = {
+        ...changedEntityColumns,
+        ...(homeHeroExhibitionIds !== undefined
+          ? { homeHeroExhibitionIds: JSON.stringify(homeHeroExhibitionIds) }
+          : {}),
+      };
 
       const selectRow = () =>
         db
@@ -90,6 +123,9 @@ export const createSiteSettingsRepository = (db: Database) => {
             donateBankName: next.donateBankName,
             donateAccountNumber: next.donateAccountNumber,
             donateAccountHolder: next.donateAccountHolder,
+            homeHeroType: next.homeHeroType,
+            homeHeroTargetId: next.homeHeroTargetId,
+            homeHeroExhibitionIds: JSON.stringify(next.homeHeroExhibitionIds),
           })
           .onConflictDoUpdate({
             target: siteSettings.id,
@@ -107,7 +143,9 @@ export const createSiteSettingsRepository = (db: Database) => {
       const settings = toSiteSettingsEntity(afterRows[0] ?? null);
       return {
         settings,
-        changedFields: inputKeys.filter((key) => before[key] !== settings[key]),
+        changedFields: inputKeys.filter(
+          (key) => !isSameValue(before[key], settings[key]),
+        ),
       };
     },
   };

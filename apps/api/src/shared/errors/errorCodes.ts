@@ -6,6 +6,7 @@ export const ERROR_CODES = {
   FORBIDDEN: "FORBIDDEN",
   NOT_FOUND: "NOT_FOUND",
   CONFLICT: "CONFLICT",
+  VERSION_CONFLICT: "VERSION_CONFLICT",
   INTERNAL_ERROR: "INTERNAL_ERROR",
   VALIDATION_ERROR: "VALIDATION_ERROR",
   AUTH_ERROR: "AUTH_ERROR",
@@ -36,6 +37,8 @@ export const resolveApiErrorCode = (
       return "NOT_FOUND";
     case ERROR_CODES.CONFLICT:
       return "CONFLICT";
+    case ERROR_CODES.VERSION_CONFLICT:
+      return "VERSION_CONFLICT";
     case ERROR_CODES.DB_ERROR:
     case ERROR_CODES.R2_ERROR:
       if (httpStatus === 409) {

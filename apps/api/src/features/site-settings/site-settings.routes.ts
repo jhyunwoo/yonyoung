@@ -39,6 +39,31 @@ const normalizeInstagramId = (value: string): string => {
   return value.trim().replace(/^@+/, "");
 };
 
+/** 고른 전시·활동이 지금 있는지 저장 전에 확인한다(지워진 뒤에는 웹이 남은 전시나 최근 전시로 대신한다). */
+const assertHomeHeroTargetExists = async (
+  dataService: ReturnType<SiteSettingsRouteDependencies["getDataService"]>,
+  input: {
+    homeHeroType?: string;
+    homeHeroTargetId?: string | null;
+    homeHeroExhibitionIds?: string[];
+  },
+) => {
+  const { homeHeroType, homeHeroTargetId, homeHeroExhibitionIds } = input;
+  if (homeHeroType === "exhibition" && homeHeroExhibitionIds) {
+    const exhibitions = await Promise.all(
+      homeHeroExhibitionIds.map((id) => dataService.getExhibitionById(id)),
+    );
+    if (exhibitions.some((exhibition) => !exhibition)) {
+      throw AppError.badRequest("홈 히어로로 고른 전시를 찾을 수 없습니다.");
+    }
+  }
+  if (homeHeroType === "activity" && homeHeroTargetId) {
+    if (!(await dataService.getActivityById(homeHeroTargetId))) {
+      throw AppError.badRequest("홈 히어로로 고른 활동을 찾을 수 없습니다.");
+    }
+  }
+};
+
 const getSiteSettingsRoute = createRoute({
   method: "get",
   path: "/api/site-settings",
@@ -102,9 +127,19 @@ export const registerSiteSettingsRoutes = (
       ...(body.footerInstagramId !== undefined
         ? { footerInstagramId: normalizeInstagramId(body.footerInstagramId) }
         : {}),
+      // 종류를 바꾸면 전시 목록도 함께 정한다. 전시가 아닌 종류는 목록을 비운다(보내지 않아도 된다).
+      ...(body.homeHeroType !== undefined
+        ? {
+            homeHeroExhibitionIds:
+              body.homeHeroType === "exhibition"
+                ? (body.homeHeroExhibitionIds ?? [])
+                : [],
+          }
+        : {}),
     };
 
     const dataService = dependencies.getDataService(c);
+    await assertHomeHeroTargetExists(dataService, normalized);
     // 웹 폼은 저장할 때 모든 항목을 보낸다. 요청 키가 아니라, 저장과 같은 트랜잭션에서
     // 실제로 값이 바뀐 항목만 기록한다(동시 저장 시에도 커밋된 전이와 일치).
     const { settings: data, changedFields } =

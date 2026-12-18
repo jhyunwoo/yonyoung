@@ -5,6 +5,7 @@ export const API_PROXY_ALLOWED_PREFIXES = [
   "audit",
   "exhibitions",
   "generations",
+  "graduation-snap",
   "health",
   "linktree",
   "mcp",

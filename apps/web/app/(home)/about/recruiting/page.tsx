@@ -14,13 +14,17 @@ import {
 } from "@/features/media/rich-text/rich-text-content";
 import { shouldUseUnoptimizedImage } from "@/features/media/images/image-utils";
 import PageTitleHero from "@/app/(home)/_components/page-title-hero";
+import EditorialSection from "@/app/(home)/_components/editorial-section";
+import { eyebrowClass, sectionHeadingClass } from "@/app/(home)/_components/public-ui";
 
 /**
- * 홍보 이미지 한 칸의 표시 폭. 콘텐츠(max-w-300 - px-8 - 섹션 p-5)를 lg 3열(gap-4)로
- * 나누면 354px 을 넘지 않는다.
+ * 홍보 이미지 한 칸의 표시 폭. 본문은 lg 이상에서 12칸 격자(gap-10)의 오른쪽 8칸이다.
+ * ≥1440px: 한 칸 (1312 - 11 × 40) / 12 ≈ 72.7px → 8칸 72.7 × 8 + 7 × 40 ≈ 861px,
+ * 그 안을 2열(gap-6)로 나누면 (861 - 24) / 2 ≈ 419px. lg ~ 1439px 은 같은 계산이 화면의 30% 미만이다.
+ * lg 미만은 본문이 컨테이너 전체라 sm 이상 2열이면 화면의 50% 미만이다.
  */
 const PROMOTION_IMAGE_SIZES =
-  "(min-width: 1200px) 354px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw";
+  "(min-width: 1440px) 419px, (min-width: 1024px) 30vw, (min-width: 640px) 50vw, 100vw";
 
 /**
  * 홍보 이미지는 원본 비율 그대로(`h-auto`) 보여야 해서 next/image 의 `fill` 로 바꿀 수 없다.
@@ -92,23 +96,28 @@ const readRecruitingStatus = (
 };
 
 const STATUS_BADGE_CLASS =
-  "inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold";
+  "inline-flex rounded-full border px-2.5 py-0.5 text-sm font-medium";
 
+/*
+  상태 칩은 무채색으로만 구분한다 — 사이트에서 색은 사진만 가진다.
+  모집중만 채움(가장 알려야 할 상태), 예정은 테두리, 마감은 흐린 글자.
+  예전 원시 팔레트(blue/emerald/slate)는 다크 모드 대응이 없어 칩이 깨졌다.
+*/
 const RECRUITING_STATUS_META: Record<
   RecruitingStatus,
   { label: string; className: string }
 > = {
   upcoming: {
     label: "모집 예정",
-    className: "border-blue-200 bg-blue-50 text-blue-700",
+    className: "border-(--text-primary) text-(--text-primary)",
   },
   open: {
     label: "모집중",
-    className: "border-emerald-200 bg-emerald-50 text-emerald-700",
+    className: "border-(--accent) bg-(--accent) text-(--accent-foreground)",
   },
   closed: {
     label: "모집 마감",
-    className: "border-slate-300 bg-slate-100 text-slate-700",
+    className: "border-(--surface-border) text-(--text-muted)",
   },
 };
 
@@ -159,11 +168,11 @@ async function RecruitingClosedNotice({ endAt }: { endAt: number }) {
 
   return (
     <p
-      className="border border-(--surface-border) bg-(--surface-base) p-4 text-sm text-(--text-primary)"
+      className="bg-(--surface-muted) px-5 py-4 text-base text-(--text-primary)"
       data-testid="about-recruiting-closed-notice"
     >
       이번 모집은 마감되었습니다. 다음 신입 회원 모집은 3월에 진행하며, 일정은{" "}
-      <Link href="/linktree" className="font-semibold underline underline-offset-4">
+      <Link href="/linktree" className="font-medium underline underline-offset-4">
         연영회 공식 채널
       </Link>
       에서 가장 먼저 안내합니다.
@@ -192,133 +201,115 @@ export default async function RecruitingPage() {
           { name: "신입 회원 모집", path: "/about/recruiting" },
         ])}
       />
-      <div className="mx-auto max-w-300 px-4 md:px-8">
+      <div className="public-container pb-16 md:pb-24">
         <PageTitleHero
+          eyebrow="Recruiting"
           title="연영회 신입 회원 모집"
           description="연세대학교 중앙사진동아리 연영회 리크루팅 안내"
         />
-        <div className="mx-auto w-full max-w-300 space-y-10 pb-16 md:pb-20">
-          <section className="space-y-3 border border-(--surface-border) p-5">
-            <h2 className="text-[1.7rem] font-semibold text-(--text-primary)">
-              모집 안내
-            </h2>
-            <p className="text-sm text-(--text-muted)">
-              연영회는 연 1회, 3월 중 리크루팅을 실시합니다.
-            </p>
-          </section>
 
-          <section
-            className="space-y-4 border border-(--surface-border) p-5"
-            data-testid="about-recruiting-plan"
-          >
-            <h2 className="text-[1.7rem] font-semibold text-(--text-primary)">
-              올해 모집 계획
-            </h2>
+        <EditorialSection eyebrow="Overview" title="모집 안내">
+          <p className="text-base text-(--text-secondary)">
+            연영회는 연 1회, 3월 중 리크루팅을 실시합니다.
+          </p>
+        </EditorialSection>
 
-            {currentRecruitingPlan ? (
-              <article className="space-y-4">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-xl font-semibold text-(--text-primary)">
-                    {currentRecruitingPlan.title}
-                  </h3>
-                  <Suspense
-                    fallback={
-                      <span
-                        className={`${STATUS_BADGE_CLASS} border-(--surface-border) bg-(--surface-muted) text-transparent`}
-                        aria-hidden="true"
-                      >
-                        모집 상태
-                      </span>
-                    }
-                  >
-                    <RecruitingStatusBadge
-                      startAt={currentRecruitingPlan.recruitmentStartAt}
-                      endAt={currentRecruitingPlan.recruitmentEndAt}
-                    />
-                  </Suspense>
-                </div>
-
-                <p className="text-sm text-(--text-muted)">
-                  모집 기간:{" "}
-                  {formatKoreanDateTime(currentRecruitingPlan.recruitmentStartAt)} ~{" "}
-                  {formatKoreanDateTime(currentRecruitingPlan.recruitmentEndAt)}
-                </p>
-
-                <Suspense fallback={null}>
-                  <RecruitingClosedNotice
+        <EditorialSection
+          eyebrow="This Year"
+          title="올해 모집 계획"
+          data-testid="about-recruiting-plan"
+        >
+          {currentRecruitingPlan ? (
+            <article className="space-y-6">
+              <div className="flex flex-wrap items-center gap-3">
+                <h3 className={sectionHeadingClass}>{currentRecruitingPlan.title}</h3>
+                <Suspense
+                  fallback={
+                    <span
+                      className={`${STATUS_BADGE_CLASS} border-(--surface-border) text-transparent`}
+                      aria-hidden="true"
+                    >
+                      모집 상태
+                    </span>
+                  }
+                >
+                  <RecruitingStatusBadge
+                    startAt={currentRecruitingPlan.recruitmentStartAt}
                     endAt={currentRecruitingPlan.recruitmentEndAt}
                   />
                 </Suspense>
-
-                <RichTextContent
-                  html={currentRecruitingPlan.content}
-                  className={`${HIGH_CONTRAST_RICH_TEXT_CLASS_NAMES} recruiting-rich-text-contrast`}
-                />
-
-                {currentRecruitingPlan.promotionImageUrls.length > 0 ? (
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    {currentRecruitingPlan.promotionImageUrls.map((imageUrl, index) => (
-                      <div
-                        key={`${imageUrl}-${index + 1}`}
-                        className="overflow-hidden border border-(--surface-border) bg-(--surface-base)"
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          {...buildPromotionImageProps(imageUrl)}
-                          alt={`모집 홍보 이미지 ${index + 1}`}
-                          className="block h-auto w-full"
-                          loading="lazy"
-                        />
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
-              </article>
-            ) : (
-              <div
-                className="border border-(--surface-border) bg-(--surface-base) p-4 text-sm text-(--text-muted)"
-                data-testid="about-recruiting-plan-empty"
-              >
-                올해 모집 계획 준비 중입니다.
               </div>
-            )}
-          </section>
 
-          <section className="space-y-3 border border-(--surface-border) p-5">
-            <h2 className="text-[1.7rem] font-semibold text-(--text-primary)">
-              지원 자격
-            </h2>
-            <ul className="list-disc space-y-1.5 pl-5 text-sm text-(--text-muted)">
-              {qualificationItems.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-          </section>
+              <p className="flex flex-wrap items-baseline gap-x-3 text-sm text-(--text-muted)">
+                <span>모집 기간</span>
+                <span className="tabular-nums">
+                  {formatKoreanDateTime(currentRecruitingPlan.recruitmentStartAt)} ~{" "}
+                  {formatKoreanDateTime(currentRecruitingPlan.recruitmentEndAt)}
+                </span>
+              </p>
 
-          <section className="space-y-3 border border-(--surface-border) p-5">
-            <h2 className="text-[1.7rem] font-semibold text-(--text-primary)">
-              지원 방법
-            </h2>
-            <div className="space-y-3" data-testid="about-recruiting-steps">
-              {applicationSteps.map((step, index) => (
-                <article
-                  key={step.title}
-                  className="flex gap-3 border border-(--surface-border) p-3"
-                >
-                  <div className="inline-flex h-7 w-7 shrink-0 items-center justify-center border border-(--surface-border) text-sm font-semibold text-(--text-primary)">
-                    {index + 1}
-                  </div>
-                  <div>
-                    <h3 className="text-base font-semibold text-(--text-primary)">
-                      {step.title}
-                    </h3>
-                    <p className="text-sm text-(--text-muted)">{step.description}</p>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </section>
-        </div>
+              <Suspense fallback={null}>
+                <RecruitingClosedNotice endAt={currentRecruitingPlan.recruitmentEndAt} />
+              </Suspense>
+
+              <RichTextContent
+                html={currentRecruitingPlan.content}
+                className={`${HIGH_CONTRAST_RICH_TEXT_CLASS_NAMES} recruiting-rich-text-contrast public-rich-text`}
+              />
+
+              {currentRecruitingPlan.promotionImageUrls.length > 0 ? (
+                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                  {currentRecruitingPlan.promotionImageUrls.map((imageUrl, index) => (
+                    <div
+                      key={`${imageUrl}-${index + 1}`}
+                      className="overflow-hidden bg-(--surface-muted)"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        {...buildPromotionImageProps(imageUrl)}
+                        alt={`모집 홍보 이미지 ${index + 1}`}
+                        className="block h-auto w-full"
+                        loading="lazy"
+                      />
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </article>
+          ) : (
+            <p
+              className="text-base text-(--text-muted)"
+              data-testid="about-recruiting-plan-empty"
+            >
+              올해 모집 계획 준비 중입니다.
+            </p>
+          )}
+        </EditorialSection>
+
+        <EditorialSection eyebrow="Who Can Apply" title="지원 자격">
+          <ul className="space-y-3 text-base text-(--text-secondary)">
+            {qualificationItems.map((item) => (
+              <li key={item} className="flex gap-3">
+                <span aria-hidden="true" className="text-(--text-muted)">
+                  —
+                </span>
+                {item}
+              </li>
+            ))}
+          </ul>
+        </EditorialSection>
+
+        <EditorialSection eyebrow="How to Apply" title="지원 방법">
+          <ol className="grid gap-10 md:grid-cols-3" data-testid="about-recruiting-steps">
+            {applicationSteps.map((step, index) => (
+              <li key={step.title}>
+                <p className={eyebrowClass}>Step {String(index + 1).padStart(2, "0")}</p>
+                <h3 className={`mt-3 ${sectionHeadingClass}`}>{step.title}</h3>
+                <p className="mt-2 text-base text-(--text-muted)">{step.description}</p>
+              </li>
+            ))}
+          </ol>
+        </EditorialSection>
       </div>
     </div>
   );

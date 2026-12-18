@@ -10,6 +10,9 @@ import {
   ApiGenerationSchema,
 } from "../generations/generation.contract";
 import {
+  ApiGraduationSnapSchema,
+} from "../graduation-snap/graduation-snap.contract";
+import {
   ApiLinktreeSchema,
 } from "../linktree/linktree.contract";
 import {
@@ -38,6 +41,7 @@ import {
 import { badRequest, internalError, noContent, ok } from "../../lib/http/response";
 import { respondWithPublicCache } from "../../lib/http/public-cache";
 import { type AppDependencies } from "../../lib/services/dependencies";
+import type { GraduationSnapEntity } from "../../lib/services/types";
 import type HonoAppType from "../../types/honoAppType";
 import { sanitizeRichTextHtml } from "../../lib/content/rich-text";
 import { sanitizeExhibitionRichText } from "../../lib/content/exhibition-rich-text";
@@ -55,6 +59,7 @@ import {
 } from "../../lib/views/page-view-target";
 import { isHttpUrl } from "../../lib/validation/url";
 import { DEFAULT_SITE_SETTINGS } from "@yonyoung/contracts";
+import { DEFAULT_GRADUATION_SNAP } from "@yonyoung/contracts/graduation-snap";
 import { AppError } from "../../shared/errors/AppError";
 import { readValidated } from "../../shared/http/validated-input";
 
@@ -172,6 +177,32 @@ const sanitizePublicRecruitingPlan = <
   ...plan,
   content: sanitizeRichTextHtml(plan.content),
   promotionImageUrls: plan.promotionImageUrls.filter(isHttpUrl),
+});
+
+const sanitizePublicGraduationSnapImage = (
+  image: GraduationSnapEntity["posterImage"],
+): GraduationSnapEntity["posterImage"] =>
+  image && isHttpUrl(image.imageUrl) ? image : null;
+
+const sanitizePublicGraduationSnap = (
+  content: GraduationSnapEntity,
+): GraduationSnapEntity => ({
+  ...content,
+  applyUrl: isHttpUrl(content.applyUrl)
+    ? content.applyUrl
+    : DEFAULT_GRADUATION_SNAP.applyUrl,
+  contactUrl: isHttpUrl(content.contactUrl)
+    ? content.contactUrl
+    : DEFAULT_GRADUATION_SNAP.contactUrl,
+  posterImage: sanitizePublicGraduationSnapImage(content.posterImage),
+  featureImage: sanitizePublicGraduationSnapImage(content.featureImage),
+  notices: content.notices.map((notice) => ({
+    ...notice,
+    bodyHtml: sanitizeRichTextHtml(notice.bodyHtml),
+  })),
+  portfolioImages: content.portfolioImages.filter((image) =>
+    isHttpUrl(image.imageUrl),
+  ),
 });
 
 const CONTENT_TYPE_BY_EXTENSION = {
@@ -345,6 +376,19 @@ const getPublicCurrentRecruitingPlanRoute = createRoute({
     200: dataResponse(
       ApiRecruitingPlanSchema.nullable(),
       "공개 현재 연도 모집 계획 조회 성공",
+    ),
+  },
+});
+
+const getPublicGraduationSnapRoute = createRoute({
+  method: "get",
+  path: "/api/public/graduation-snap",
+  tags: ["Public"],
+  operationId: "getPublicGraduationSnap",
+  responses: {
+    200: dataResponse(
+      ApiGraduationSnapSchema,
+      "공개 졸업스냅 페이지 내용 조회 성공",
     ),
   },
 });
@@ -562,6 +606,13 @@ export const registerPublicRoutes = (
     respondWithPublicCache(c, async () => {
       const data = await dependencies.getDataService(c).getCurrentRecruitingPlan();
       return ok(c, data ? sanitizePublicRecruitingPlan(data) : null);
+    }),
+  );
+
+  app.openapi(getPublicGraduationSnapRoute, async (c) =>
+    respondWithPublicCache(c, async () => {
+      const data = await dependencies.getDataService(c).getGraduationSnap();
+      return ok(c, sanitizePublicGraduationSnap(data));
     }),
   );
 

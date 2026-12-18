@@ -4,8 +4,9 @@ import { Suspense } from "react";
 import { getPublicSiteSettings } from "@/features/public/services/public-read-service";
 import CurrentYear from "@/app/(home)/_components/current-year";
 
-const infoLabelClass = "text-[0.85rem] font-bold uppercase text-(--footer-muted)";
-const infoContentClass = "break-all text-[0.9rem] leading-[1.6] text-(--footer-muted)";
+const infoLabelClass =
+  "text-sm font-medium uppercase tracking-[0.08em] text-(--footer-muted)";
+const infoContentClass = "break-all text-sm text-(--footer-muted)";
 const infoLinkClass = `${infoContentClass} inline-flex min-h-11 w-full items-center`;
 
 export default async function SiteFooter() {
@@ -18,7 +19,7 @@ export default async function SiteFooter() {
       className="mt-16 bg-(--footer-bg) pb-6 pt-12 text-(--footer-text) md:pb-8 md:pt-16"
       data-testid="public-footer"
     >
-      <div className="mx-auto max-w-[1200px] px-4 md:px-8">
+      <div className="public-container">
         <div className="mb-6 border-b border-(--surface-strong-border) pb-6 md:mb-8 md:pb-8">
           <div className="flex items-center gap-[0.6rem]">
             <div className="flex h-[1.92rem] items-center justify-center">
@@ -86,14 +87,14 @@ export default async function SiteFooter() {
           </div>
         </div>
         <div className="border-t border-(--surface-strong-border) pt-4 md:pt-5">
-          <p className="text-[0.8rem] leading-normal text-(--footer-muted)">
+          <p className="text-sm text-(--footer-muted)">
             ©{" "}
             <Suspense fallback={null}>
               <CurrentYear />
             </Suspense>{" "}
             연세대학교 중앙사진동아리 연영회. All rights reserved.
           </p>
-          <p className="mt-2 text-[0.75rem] leading-normal text-(--footer-muted)">
+          <p className="mt-2 text-sm text-(--footer-muted)">
             익명 방문 분석을 위해 브라우저에 무작위 식별값을 저장합니다. 개인을 식별하는
             정보는 수집하지 않습니다.
           </p>
@@ -102,7 +103,7 @@ export default async function SiteFooter() {
             href="/dashboard"
             prefetch={false}
             rel="nofollow"
-            className="mt-1 inline-flex min-h-11 items-center text-[0.75rem] text-(--footer-muted) underline-offset-2 transition-colors duration-300 hover:text-(--footer-text) hover:underline"
+            className="mt-1 inline-flex min-h-11 items-center text-sm text-(--footer-muted) underline-offset-2 transition-colors duration-300 hover:text-(--footer-text) hover:underline"
             data-testid="public-footer-dashboard"
           >
             회원 페이지

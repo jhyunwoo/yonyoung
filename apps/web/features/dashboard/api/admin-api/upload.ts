@@ -18,6 +18,8 @@ export const PRESIGN_PATHS = {
   exhibitionCover: "/exhibitions/presign/cover",
   exhibitionDetail: "/exhibitions/presign/detail",
   recruitingImage: "/recruiting/presign/image",
+  // 졸업스냅 포스터·대표 사진·포트폴리오 (회장/부회장 전용)
+  graduationSnapImage: "/graduation-snap/presign/image",
   userProfile: "/users/presign/profile",
   // 후원 페이지 첨부파일 (회장/부회장 전용)
   siteFile: "/site/presign/file",

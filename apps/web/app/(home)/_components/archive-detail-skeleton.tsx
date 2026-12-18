@@ -6,7 +6,7 @@ type ArchiveDetailSkeletonProps = {
   "data-testid"?: string;
 };
 
-const PULSE = "animate-pulse bg-(--surface-muted)";
+const PULSE = "animate-pulse bg-(--surface-muted) motion-reduce:animate-none";
 
 /**
  * 활동·전시 상세의 App Shell에 들어가는 스켈레톤.
@@ -26,8 +26,9 @@ export default function ArchiveDetailSkeleton({
         페이지를 불러오는 중입니다.
       </p>
 
-      <header className="mb-8">
-        <div className={`h-9 w-3/4 max-w-lg md:h-11 ${PULSE}`} />
+      <header className="mb-12 md:mb-16">
+        <div className={`h-4 w-24 ${PULSE}`} />
+        <div className={`mt-4 h-10 w-3/4 max-w-lg md:h-14 ${PULSE}`} />
         {Array.from({ length: metaLines }).map((_, index) => (
           <div
             key={`archive-detail-skeleton-meta-${index}`}
@@ -38,7 +39,7 @@ export default function ArchiveDetailSkeleton({
         <div className={`mt-2 h-4 w-full max-w-xl ${PULSE}`} />
       </header>
 
-      <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
         {Array.from({ length: 6 }).map((_, index) => (
           <div
             key={`archive-detail-skeleton-tile-${index}`}

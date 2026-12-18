@@ -43,6 +43,20 @@ export const PAGE_SEO = {
     path: "/about/recruiting",
     keywords: ["연영회 리크루팅", "연영회 모집", "동아리 모집", "RECRUITING"],
   },
+  graduationSnap: {
+    title: "연영회 졸업스냅 프로젝트 | 연세대학교 졸업사진 촬영",
+    description:
+      "연세대학교 중앙사진동아리 연영회의 졸업스냅 프로젝트를 안내합니다. 촬영 패키지와 금액, 신청·촬영 기간, 사진 제공 방식과 예약 전 유의 사항을 확인하고 신청하세요.",
+    path: "/about/graduation-snap",
+    keywords: ["연영회 졸업스냅", "연세대 졸업사진", "졸업스냅", "졸업 사진 촬영"],
+  },
+  graduationSnapPortfolio: {
+    title: "연영회 졸업스냅 포트폴리오 | 인물사진 작품",
+    description:
+      "연영회 포트레이트 작가들이 촬영한 졸업스냅과 인물사진 포트폴리오입니다. 촬영 분위기를 사진으로 확인하고 졸업스냅 프로젝트를 신청하세요.",
+    path: "/about/graduation-snap/portfolio",
+    keywords: ["연영회 졸업스냅 포트폴리오", "졸업사진 포트폴리오", "인물사진"],
+  },
   archive: {
     title: "아카이브 | 연영회",
     description: "연영회의 활동 기록과 전시 아카이브를 확인하세요.",

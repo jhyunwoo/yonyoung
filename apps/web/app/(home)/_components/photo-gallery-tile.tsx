@@ -11,7 +11,13 @@ type PhotoGalleryTileProps = {
   index: number;
 };
 
-const TILE_SIZES = "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 34vw";
+/*
+  타일 폭은 행마다 다르다(justified rows). 데스크톱은 3장 기준이라 평균은 갤러리 폭의 1/3 이고,
+  한 행에 사진이 적게 들어가 커지는 타일까지 감안해 그 1.25배로 잡는다.
+  ≥1440px: 갤러리 폭 1312px → 1312 / 3 × 1.25 ≈ 548px. 그 아래는 같은 계산이 38vw 이내다.
+*/
+const TILE_SIZES =
+  "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1440px) 38vw, 548px";
 
 // 첫 장은 기록 상세의 LCP 요소라 지연 로딩하지 않고 우선순위도 올린다.
 // 모바일은 한 줄에 한 장이라 둘째 장부터는 화면 밖이다. 데스크톱 첫 줄의 나머지는
@@ -37,7 +43,7 @@ export function PhotoGalleryTile({ item, aspect, index }: PhotoGalleryTileProps)
 
   return (
     <li
-      className="photo-gallery-item border border-(--surface-border) bg-(--surface-muted)"
+      className="photo-gallery-item bg-(--surface-muted)"
       style={{ "--photo-aspect": aspect.toFixed(4) } as CSSProperties}
       data-photo-index={index}
       // 로딩 스켈레톤. 타일에 핸들러를 붙이지 않으려고 상태가 아니라 속성으로 표시한다.

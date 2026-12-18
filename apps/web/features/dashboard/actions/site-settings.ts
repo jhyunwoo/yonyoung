@@ -23,7 +23,10 @@ export const updateSiteSettingsAction = async (
         ? "이메일 형식이 올바르지 않습니다."
         : firstPath === "donateAccountNumber"
           ? "계좌번호는 숫자와 -만 입력할 수 있으며 최대 50자입니다."
-          : "기본 설정 입력값 형식을 확인해 주세요.";
+          : // 홈 히어로 종류·대상 규칙은 계약이 적은 문장을 그대로 보여 준다.
+            firstIssue?.code === "custom"
+            ? firstIssue.message
+            : "기본 설정 입력값 형식을 확인해 주세요.";
 
     return {
       ok: false,

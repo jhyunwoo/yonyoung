@@ -6,6 +6,7 @@ import { createAuditRepository } from "../../features/audit/audit.repository";
 import { createDashboardReadRepository } from "../../features/dashboard/dashboard-read.repository";
 import { createExhibitionRepository } from "../../features/exhibitions/exhibition.repository";
 import { createGenerationRepository } from "../../features/generations/generation.repository";
+import { createGraduationSnapRepository } from "../../features/graduation-snap/graduation-snap.repository";
 import { createLinktreeRepository } from "../../features/linktree/linktree.repository";
 import { createPageViewRepository } from "../../features/page-views/page-view.repository";
 import { createVisitorEventRepository } from "../../features/page-views/visitor-events.repository";
@@ -30,6 +31,7 @@ export const createDbDataService = (database: D1Database): DataService => {
   const attachmentRepository = createAttachmentRepository(db);
   const siteSettingsRepository = createSiteSettingsRepository(db);
   const recruitingPlanRepository = createRecruitingPlanRepository(db);
+  const graduationSnapRepository = createGraduationSnapRepository(db);
   const userRepository = createUserRepository(db);
   const dashboardReadRepository = createDashboardReadRepository(db);
   const pageViewRepository = createPageViewRepository(db);
@@ -92,6 +94,9 @@ export const createDbDataService = (database: D1Database): DataService => {
     getCurrentRecruitingPlan: recruitingPlanRepository.getCurrentRecruitingPlan,
     upsertCurrentRecruitingPlan:
       recruitingPlanRepository.upsertCurrentRecruitingPlan,
+
+    getGraduationSnap: graduationSnapRepository.getGraduationSnap,
+    updateGraduationSnap: graduationSnapRepository.updateGraduationSnap,
 
     listUsers: userRepository.listUsers,
     listUsersByIds: userRepository.listUsersByIds,

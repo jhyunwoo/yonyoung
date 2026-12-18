@@ -117,6 +117,60 @@ describe("R2 orphan sweep", () => {
     );
   });
 
+  it("졸업스냅 포스터·대표 사진·포트폴리오·안내 본문의 업로드는 참조로 보고 남긴다", async () => {
+    const GRADUATION_SNAP_KEYS = {
+      poster: "graduation-snap/user-1/image/1111-poster.png",
+      feature: "graduation-snap/user-1/image/2222-feature.jpg",
+      portfolio: "graduation-snap/user-1/image/3333-portfolio.jpg",
+      noticeLink: "graduation-snap/user-1/image/4444-notice.jpg",
+      orphan: "graduation-snap/user-1/image/5555-removed.jpg",
+    };
+    const image = (key: string) =>
+      JSON.stringify({ imageUrl: signedUrl(key), width: 1448, height: 1920 });
+    const database = {
+      prepare: vi.fn((query: string) => ({
+        all: async () => {
+          if (!query.includes("FROM graduation_snap_content")) {
+            return { results: [] };
+          }
+          return {
+            results: query.includes("notices AS a")
+              ? [
+                  {
+                    a: JSON.stringify([
+                      {
+                        title: "안내",
+                        bodyHtml: `<a href="${signedUrl(GRADUATION_SNAP_KEYS.noticeLink)}">여기</a>`,
+                      },
+                    ]),
+                  },
+                ]
+              : [
+                  {
+                    a: image(GRADUATION_SNAP_KEYS.poster),
+                    b: image(GRADUATION_SNAP_KEYS.feature),
+                    c: `[${image(GRADUATION_SNAP_KEYS.portfolio)}]`,
+                  },
+                ],
+          };
+        },
+      })),
+    };
+    const bucket = createBucket(
+      Object.values(GRADUATION_SNAP_KEYS).map((key) => ({ key, uploaded: OLD })),
+    );
+
+    const result = await runR2OrphanSweep({
+      database: database as never,
+      bucket: bucket as never,
+      enabled: true,
+      now: NOW,
+    });
+
+    expect(result.deletedCount).toBe(1);
+    expect(bucket.delete).toHaveBeenCalledWith([GRADUATION_SNAP_KEYS.orphan]);
+  });
+
   it("한 번에 지우는 수를 제한한다", async () => {
     const { database, bucket } = fixture();
 

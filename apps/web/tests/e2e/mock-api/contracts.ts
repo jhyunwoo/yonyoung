@@ -9,6 +9,7 @@ import type {
   ApiSiteSettings,
   ApiUser,
 } from "@yonyoung/contracts";
+import type { ApiGraduationSnap } from "@yonyoung/contracts/graduation-snap";
 
 export type MockRole =
   "guest" | "unverified" | "member" | "manager" | "vice_president" | "president";
@@ -30,6 +31,7 @@ export type MockState = {
   linktrees: ApiLinktree[];
   recruitingPlan: ApiRecruitingPlan | null;
   siteSettings: ApiSiteSettings;
+  graduationSnap: ApiGraduationSnap;
   uploads: Record<string, MockUploadObject>;
   auditLogs: ApiAuditLog[];
 };

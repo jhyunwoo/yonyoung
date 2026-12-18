@@ -94,6 +94,83 @@ These settings cannot be inferred from Git and must be confirmed during cutover.
   `pnpm db:migrate:remote` step; it is never run as a build side effect and is
   safe to re-run.
 
+### Pending schema migration: 0019 before the API deploy
+
+`0019_home_hero_exhibition_ids` adds `site_settings.home_hero_exhibition_ids`
+(`NOT NULL DEFAULT '[]'`, a JSON array of exhibition ids) and moves an existing
+`home_hero_type = 'exhibition'` choice from `home_hero_target_id` into that list
+(`home_hero_target_id` is now used for activities only). Apply it with
+`pnpm db:migrate:remote` **before** deploying the API/web version that lets the
+home hero rotate through several exhibitions — the new API reads the new column
+and would fail every site settings read without it. While the old API is still
+live after the migration, a saved exhibition hero reads as "no target", so the
+public home shows the latest exhibition until the new version is deployed.
+
+- Demo order: `wrangler d1 migrations apply yonyoung-db-dev --remote --env demo`
+  → deploy the demo API → then push `dev` (the web deploys automatically).
+- Do not save the home hero setting between the migration and the new API
+  deploy. If someone did, re-run the `UPDATE` statement from 0019 after the API
+  deploy.
+
+### Pending schema migration: 0018 before the API deploy
+
+`0018_graduation_snap_and_home_hero` creates the `graduation_snap_content`
+table and adds `site_settings.home_hero_type` (`NOT NULL DEFAULT
+'latest_exhibition'`) and `site_settings.home_hero_target_id` (nullable).
+Apply it to remote D1 with `pnpm db:migrate:remote` **before** deploying the API
+version that contains the graduation snap page and the home hero setting.
+
+- Why the order matters: the new API reads both new `site_settings` columns. If
+  it is deployed first, every site settings read fails with
+  `no such column: home_hero_type`. The public site then falls back to
+  `DEFAULT_SITE_SETTINGS`, so `/donate` shows the placeholder bank account and
+  the footer shows the built-in default contacts instead of the saved ones;
+  saving site settings and every `/api/graduation-snap` request fail too.
+- Why migrating first is safe: the API that is live during the migration never
+  reads the new table, and it names its `site_settings` columns explicitly, so
+  the two extra columns are ignored on read. When it inserts the settings row,
+  the new columns take their default (`latest_exhibition`) and `NULL`, which is
+  the same as "no hero chosen". Nothing is dropped or rewritten.
+- Rollback: rolling the API back after 0018 is safe for the same reason. Leave
+  the migration applied; do not drop the table or columns.
+- Check after the migration and before the deploy:
+  `wrangler d1 migrations list yonyoung-db --remote` (from `apps/api`) no
+  longer lists 0018 as pending.
+
+### Demo environment (dev.yonyoung.moveto.kr)
+
+The `demo` environment in `apps/api/wrangler.jsonc` deploys the Worker
+`yonyoung-api-demo` (https://yonyoung-api-demo.moveto.workers.dev) for the
+client demo at https://dev.yonyoung.moveto.kr. It never touches production
+data:
+
+- D1 `yonyoung-db-dev` is a copy of production `yonyoung-db`, refreshed by hand.
+  To refresh: `wrangler d1 export yonyoung-db --remote --output=prod.sql`, then
+  re-create `yonyoung-db-dev` and import a dump that creates every table and
+  index before any row and inserts parents before children (the raw export
+  creates some tables after rows that reference them, which D1 rejects), then
+  `wrangler d1 migrations apply yonyoung-db-dev --remote --env demo`.
+- R2 `yonyoung-storage-dev` is its own bucket, so deleting or replacing a photo
+  in the demo never deletes a production file. Existing photos still load,
+  because the web rewrites media URLs to the production CDN
+  (`NEXT_PUBLIC_IMAGE_CDN_BASE_URL`).
+- KV `PUBLIC_API_CACHE` uses its own namespace; cache keys have no host part.
+- Secrets `BETTER_AUTH_SECRET` and `R2_PUBLIC_URL_SIGNING_SECRET` are the
+  demo's own. Google sign-in and photo uploads need `GOOGLE_CLIENT_ID`,
+  `GOOGLE_CLIENT_SECRET` (with the redirect URI
+  `https://dev.yonyoung.moveto.kr/api/auth/callback/google`) and R2 S3
+  credentials for `yonyoung-storage-dev`, set with
+  `wrangler secret put <NAME> --env demo`.
+- Deploy: `pnpm --filter @yonyoung/api exec wrangler deploy --env demo --minify`.
+  The web is the Dokploy application "Next.js (demo)" in the Website
+  project's `development` environment, built from the `dev` branch with
+  `API_BASE_URL=https://yonyoung-api-demo.moveto.workers.dev`.
+- DNS: the `dev.yonyoung` A record is DNS only (not proxied). Cloudflare's
+  universal certificate does not cover a second-level subdomain, so the
+  Let's Encrypt certificate from Dokploy serves it directly.
+
+`env.dev` stays the local development configuration (`pnpm dev`).
+
 ### Optional operational settings
 
 These are off by default; the service behaves as before until they are set.

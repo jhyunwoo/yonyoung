@@ -8,6 +8,7 @@ import {
   createExhibition,
   createExhibitionImage,
   createGeneration,
+  createGraduationSnap,
   createLinktree,
   createLinktreeItem,
   createRecruitingPlan,
@@ -787,6 +788,103 @@ describe("public routes", () => {
     expect(body.data.promotionImageUrls).toEqual([
       "https://safe.example/recruiting.jpg",
     ]);
+  });
+
+  it("공개 사이트 설정은 홈 히어로 종류와 대상을 함께 내보낸다", async () => {
+    const app = createTestApp({
+      actor: null,
+      dataService: createDataServiceMock({
+        getSiteSettings: async () =>
+          createSiteSettings({
+            homeHeroType: "exhibition",
+            homeHeroTargetId: null,
+            homeHeroExhibitionIds: [IDs.exhibition, IDs.otherUuid],
+          }),
+      }),
+    });
+
+    const response = await app.request("/api/public/site-settings");
+    const body = await readJson<{
+      data: {
+        homeHeroType: string;
+        homeHeroTargetId: string | null;
+        homeHeroExhibitionIds: string[];
+      };
+    }>(response);
+
+    expect(response.status).toBe(200);
+    expect(body.data.homeHeroType).toBe("exhibition");
+    expect(body.data.homeHeroTargetId).toBeNull();
+    expect(body.data.homeHeroExhibitionIds).toEqual([
+      IDs.exhibition,
+      IDs.otherUuid,
+    ]);
+  });
+
+  it("공개 졸업스냅 내용은 비로그인 상태에서도 조회할 수 있다", async () => {
+    const getGraduationSnap = fn(async () =>
+      createGraduationSnap({ title: "2027 졸업스냅 프로젝트" }),
+    );
+    const app = createTestApp({
+      actor: null,
+      dataService: createDataServiceMock({ getGraduationSnap }),
+    });
+
+    const response = await app.request("/api/public/graduation-snap");
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toContain("s-maxage=120");
+
+    const body = await readJson<{ data: { title: string; applyEndDate: string } }>(
+      response,
+    );
+    expect(body.data.title).toBe("2027 졸업스냅 프로젝트");
+    expect(body.data.applyEndDate).toBe("2027-02-07");
+    expect(getGraduationSnap).toHaveBeenCalledTimes(1);
+  });
+
+  it("공개 졸업스냅 응답은 안내 본문을 sanitize하고 레거시 비-HTTP(S) 링크·사진을 걸러낸다", async () => {
+    const safeImage = {
+      imageUrl: "https://safe.example/portfolio.jpg",
+      width: 1448,
+      height: 1920,
+    };
+    const app = createTestApp({
+      actor: null,
+      dataService: createDataServiceMock({
+        getGraduationSnap: async () =>
+          createGraduationSnap({
+            applyUrl: "javascript:alert(1)",
+            posterImage: { imageUrl: "data:image/png;base64,AAAA", width: 1, height: 1 },
+            featureImage: safeImage,
+            notices: [
+              { title: "안내", bodyHtml: LEGACY_RECRUITING_RICH_TEXT },
+            ],
+            portfolioImages: [
+              safeImage,
+              { imageUrl: "javascript:alert(1)", width: null, height: null },
+            ],
+          }),
+      }),
+    });
+
+    const response = await app.request("/api/public/graduation-snap");
+    const body = await readJson<{
+      data: {
+        applyUrl: string;
+        posterImage: unknown;
+        featureImage: unknown;
+        notices: { bodyHtml: string }[];
+        portfolioImages: unknown[];
+      };
+    }>(response);
+
+    expect(response.status).toBe(200);
+    expect(body.data.applyUrl).toBe(createGraduationSnap().applyUrl);
+    expect(body.data.posterImage).toBeNull();
+    expect(body.data.featureImage).toEqual(safeImage);
+    expect(body.data.notices[0]?.bodyHtml).toContain("<p>정상 공개 본문</p>");
+    expect(body.data.notices[0]?.bodyHtml).not.toContain("data-validation-marker");
+    expect(body.data.portfolioImages).toEqual([safeImage]);
   });
 
   it("공개 기수 목록은 sortOrder 기준 오름차순으로 정렬된다", async () => {

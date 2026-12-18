@@ -1,5 +1,6 @@
 import { type ReactNode } from "react";
 import Reveal from "@/app/(home)/_components/reveal";
+import { eyebrowClass, sectionHeadingClass } from "@/app/(home)/_components/public-ui";
 
 type SectionShellProps = {
   id?: string;
@@ -10,6 +11,11 @@ type SectionShellProps = {
   className?: string;
 };
 
+/**
+ * 공개 페이지의 섹션 — 가운데 정렬된 대문자 eyebrow + 500 굵기 제목 + 짧은 설명.
+ * 매그넘 갤러리의 섹션 머리(가운데 대문자 제목과 짧은 글)를 따른다. 섹션끼리는
+ * 선이 아니라 여백으로 나눈다.
+ */
 export default function SectionShell({
   id,
   eyebrow,
@@ -19,19 +25,13 @@ export default function SectionShell({
   className,
 }: SectionShellProps) {
   return (
-    <section id={id} className={["px-4 py-12 md:px-8 md:py-16", className].join(" ")}>
-      <div className="mx-auto w-full max-w-[1200px]">
-        <Reveal className="mb-10 text-center md:mb-12">
-          {eyebrow ? (
-            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-(--text-muted)">
-              {eyebrow}
-            </p>
-          ) : null}
-          <h2 className="text-[2.2rem] leading-tight tracking-[-0.02em] text-(--text-primary) md:text-[2.5rem]">
-            {title}
-          </h2>
+    <section id={id} className={["py-16 md:py-24", className].join(" ")}>
+      <div className="public-container">
+        <Reveal className="mx-auto mb-12 max-w-3xl text-center md:mb-16">
+          {eyebrow ? <p className={`mb-4 ${eyebrowClass}`}>{eyebrow}</p> : null}
+          <h2 className={sectionHeadingClass}>{title}</h2>
           {description ? (
-            <p className="mx-auto mt-4 max-w-3xl text-sm leading-relaxed text-(--text-muted) md:text-base">
+            <p className="mx-auto mt-5 max-w-2xl text-base text-(--text-muted)">
               {description}
             </p>
           ) : null}

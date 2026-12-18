@@ -8,9 +8,7 @@ test("home exposes club identity and search metadata without JavaScript", async 
 }) => {
   await page.goto("/");
   await expect(page).toHaveTitle("연영회 | 연세대학교 사진 동아리");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    "연세대학교 사진 동아리",
-  );
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("연영회");
   await expect(page.locator('meta[name="description"]')).toHaveAttribute(
     "content",
     /정기 출사.*사진 세미나/,
@@ -33,7 +31,7 @@ test("home exposes club identity and search metadata without JavaScript", async 
   await page.getByRole("link", { name: "사진 동아리 활동 소개", exact: true }).click();
   await expect(page).toHaveURL(/\/about$/);
   await expect(
-    page.getByRole("heading", { name: "대학교 사진 동아리에서는 어떤 활동을 하나요?" }),
+    page.getByRole("heading", { name: "연영회에서는 어떤 활동을 하나요?" }),
   ).toBeVisible();
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     "href",
@@ -48,7 +46,13 @@ test("search crawlers can discover public pages", async ({ request, baseURL }) =
   const sitemap = await request.get("/sitemap.xml");
   expect(sitemap.ok()).toBe(true);
   const xml = await sitemap.text();
-  for (const path of ["/", "/about", "/about/recruiting"]) {
+  for (const path of [
+    "/",
+    "/about",
+    "/about/recruiting",
+    "/about/graduation-snap",
+    "/about/graduation-snap/portfolio",
+  ]) {
     expect(xml).toContain(`<loc>${baseURL}${path}</loc>`);
   }
   expect(xml).not.toContain("/dashboard");

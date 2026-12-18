@@ -3,6 +3,11 @@
 import { captureBrowserException } from "@/lib/observability/sentry-client";
 import { reportClientError } from "@/lib/observability/report-client-error";
 import { useEffect } from "react";
+import {
+  buttonPrimaryClass,
+  eyebrowClass,
+  pageTitleClass,
+} from "@/app/(home)/_components/public-ui";
 
 type HomeErrorPageProps = {
   error: Error & { digest?: string };
@@ -16,22 +21,23 @@ export default function HomeErrorPage({ error, reset }: HomeErrorPageProps) {
   }, [error]);
 
   return (
-    <section className="px-4 pb-16 pt-10 md:px-8 md:pb-20" data-testid="home-error-page">
-      <div className="mx-auto w-full max-w-[1200px] border border-(--surface-border) p-7 md:p-10">
-        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-(--text-muted)">
-          Error
-        </p>
-        <h1 className="mt-3 text-[2.2rem] leading-tight font-semibold text-(--text-primary) md:text-[2.8rem]">
+    <section
+      className="public-container pt-16 pb-20 md:pt-24 md:pb-28"
+      data-testid="home-error-page"
+    >
+      <div className="max-w-3xl">
+        <p className={eyebrowClass}>Error</p>
+        <h1 className={`mt-4 ${pageTitleClass}`}>
           페이지를 불러오는 중 오류가 발생했습니다.
         </h1>
-        <p className="mt-4 text-sm leading-relaxed text-(--text-muted) md:text-base">
+        <p className="mt-5 text-base text-(--text-muted)">
           잠시 후 다시 시도해 주세요. 문제가 반복되면 운영진에게 문의해 주세요.
         </p>
         <button
           type="button"
           data-testid="home-error-reset"
           onClick={reset}
-          className="pressable mt-8 inline-flex border border-(--surface-strong-border) bg-(--text-primary) px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90"
+          className={`mt-10 ${buttonPrimaryClass}`}
         >
           다시 시도
         </button>

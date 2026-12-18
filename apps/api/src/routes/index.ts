@@ -7,6 +7,7 @@ import { registerDashboardRoutes } from "../features/dashboard/dashboard.routes"
 import { registerDocsRoutes } from "../app/docs/docs.routes";
 import { registerExhibitionRoutes } from "../features/exhibitions/exhibition.routes";
 import { registerGenerationRoutes } from "../features/generations/generation.routes";
+import { registerGraduationSnapRoutes } from "../features/graduation-snap/graduation-snap.routes";
 import { registerLinktreeRoutes } from "../features/linktree/linktree.routes";
 import { registerMcpRoutes } from "../features/mcp/mcp.routes";
 import { registerPageViewRoutes } from "../features/page-views/page-view.routes";
@@ -58,6 +59,7 @@ export const mountDomainRouters = (
       registerSiteSettingsRoutes(router, dependencies);
       registerAttachmentRoutes(router, dependencies);
       registerRecruitingPlanRoutes(router, dependencies);
+      registerGraduationSnapRoutes(router, dependencies);
       registerDashboardRoutes(router, dependencies);
       registerAuditRoutes(router, dependencies);
     }, defaultHook),

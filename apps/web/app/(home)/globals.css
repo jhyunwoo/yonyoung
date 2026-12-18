@@ -1,5 +1,20 @@
 @import "tailwindcss";
+/* IBM Plex Sans KR 의 @font-face 선언(굵기마다 94개 유니코드 범위) — 라틴·숫자·한글 모두.
+ * 생성 파일이며 `pnpm fonts:sync` 로 갱신한다(woff2 는 대시보드와 같은 public 사본을 쓴다). */
+@import "./font-faces.css";
 @custom-variant dark (&:where(.dark, .dark *));
+
+/*
+  공개 사이트 글자 크기는 네 단계뿐이다(DESIGN.md Typography).
+    ① 제목 2.25rem → md 3rem · ② 소제목 1.5rem → md 1.75rem  — public-ui.ts 의 클래스 상수
+    ③ 본문 text-base(1rem) · ④ 작은 글씨 text-sm(0.875rem)   — 여기서 행간을 정한다
+  ③ · ④ 는 Tailwind 기본 유틸을 그대로 쓰되 행간을 단계마다 하나로 고정해, 호출부에서
+  leading-[…] 를 따로 붙이지 않게 한다. 대시보드는 다른 globals.css 라 영향이 없다.
+*/
+@theme {
+  --text-sm--line-height: 1.5;
+  --text-base--line-height: 1.75;
+}
 
 /*
   group-hover 를 쓰면 안 되는 자리를 위한 변형이다. Tailwind 는 hover 계열
@@ -12,6 +27,31 @@
   hover 없이는 아예 도달할 수 없는 콘텐츠(헤더 드롭다운 등)에만 이 변형을 쓴다.
 */
 @custom-variant parent-hovered (&:is(:where(.group):hover *));
+
+/*
+  공개 페이지 폭. 매그넘 갤러리 테마의 page-width(최대 1396px, 좌우 25px → 50px)를
+  Tailwind 브레이크포인트로 옮겼다. 사진이 주인공이라 예전 1200px 보다 넓다.
+
+  콘텐츠 폭(= next/image sizes 계산의 기준):
+    < 768px      : 100vw - 40px
+    768 ~ 1279px : 100vw - 80px
+    1280 ~ 1439px: 100vw - 128px
+    ≥ 1440px     : 1312px
+*/
+@utility public-container {
+  width: 100%;
+  max-width: 90rem;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+
+  @media (width >= 48rem) {
+    padding-inline: 2.5rem;
+  }
+
+  @media (width >= 80rem) {
+    padding-inline: 4rem;
+  }
+}
 
 :root {
   --public-header-height-mobile: 72px;
@@ -70,11 +110,17 @@ html {
 body {
   margin: 0;
   font-family:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR",
-    "Helvetica Neue", Arial, sans-serif;
+    "IBM Plex Sans KR", "IBM Plex Sans KR Fallback", "Apple SD Gothic Neo",
+    "Malgun Gothic", sans-serif;
   background-color: var(--bg-primary);
   color: var(--text-primary);
   line-height: 1.6;
+  /*
+   * 한글은 기본값이면 어절 중간에서도 줄이 바뀐다. 편집 디자인처럼 크게 쓰는 제목에서
+   * 특히 눈에 띄어 어절 단위로만 끊는다. 공백 없는 긴 URL 은 break-word 가 받는다.
+   */
+  word-break: keep-all;
+  overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -182,49 +228,132 @@ body {
  * 클라이언트 아일랜드가 rAF 로 --hero-progress (0~1) 에만 써 넣고, 실제 이동량
  * 계산과 페인팅은 CSS 가 한다. 감소 모드에서는 아일랜드가 리스너를 걸지 않고
  * 아래 규칙이 이동을 0 으로 못 박는다.
+ *
+ * 전면 사진 히어로는 사진만 천천히 내려간다. 사진 프레임은 위로 110px 더 크게
+ * 잡혀 있어(hero-showcase.tsx) 끝까지 내려가도 위쪽에 빈 띠가 생기지 않는다.
  */
-.hero-parallax-text {
-  translate: 0 calc(var(--hero-progress, 0) * -80px);
-}
-
 .hero-parallax-image {
   translate: 0 calc(var(--hero-progress, 0) * 110px);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-parallax-text,
   .hero-parallax-image {
     translate: none;
   }
 }
 
 /*
- * 히어로 카드 호버 리프트.
- * framer 의 spring(stiffness 260, damping 20)을 살짝 오버슈트하는
- * cubic-bezier 로 재현한다. 터치 기기의 sticky hover 를 피하려고
- * hover: hover 로 가둔다 — framer 의 whileHover 도 마우스에서만 걸렸다.
+ * 홈 히어로 회전 (`app/(home)/_components/hero-carousel.tsx`) — "커튼 와이프".
+ *
+ * 모든 장이 한 칸에 겹쳐 있고, 아일랜드가 장마다 `data-hero-slide-state` 만 바꾼다.
+ * 들어오는 장(entering)은 아래에서 위로 열리는 clip-path 커튼으로 드러나고, 그 안의 포스터는
+ * 살짝 큰 상태(1.06)에서 제자리로 가라앉으며, 글은 줄마다 시차를 두고 아래에서 떠오른다.
+ * 방금까지 보이던 장(under)은 밑에 깔려 있다가 덮인다. clip-path · scale · translate · opacity
+ * 만 움직여 레이아웃은 그대로다(CLS 0). 글 줄은 커튼(1100ms)보다 먼저 끝나야 커튼이 끝나며
+ * 상태가 current 로 바뀔 때 튀지 않는다: 200 + 3 × 60 + 700 = 1080ms.
+ *
+ * 감소 모드에서는 움직임 없이 0.4초 크로스페이드만 하고, 진행 막대가 숨겨져 저절로 넘기지 않는다.
  */
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .hero-lift {
-    transition:
-      translate 340ms cubic-bezier(0.34, 1.56, 0.64, 1),
-      scale 340ms cubic-bezier(0.34, 1.56, 0.64, 1);
+.hero-carousel-slide {
+  position: relative;
+}
+
+.hero-carousel-slide[data-hero-slide-state="hidden"] {
+  visibility: hidden;
+}
+
+.hero-carousel-slide[data-hero-slide-state="current"],
+.hero-carousel-slide[data-hero-slide-state="under"] {
+  z-index: 1;
+}
+
+.hero-carousel-slide[data-hero-slide-state="entering"] {
+  z-index: 2;
+}
+
+/* 받을 차례가 아닌 장의 포스터(lazy)는 그리지 않아 받지도 않는다. 틀은 그대로라 높이는 같다. */
+.hero-carousel-slide[data-hero-image="defer"] [data-hero-poster] img {
+  display: none;
+}
+
+/* 보이지 않는 장의 로딩 스켈레톤은 훑는 애니메이션을 멈춘다(받지 않는 포스터는 영영 돈다). */
+.hero-carousel-slide[data-hero-slide-state="hidden"] [data-image-skeleton]::before {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-carousel-slide[data-hero-slide-state="entering"] {
+    animation: hero-curtain-open 1100ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
-  .hero-lift-card:hover .hero-lift {
-    translate: 0 -4px;
-    scale: 1.01;
+  .hero-carousel-slide[data-hero-slide-state="entering"] [data-hero-poster] {
+    animation: hero-poster-settle 1100ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
-  .hero-lift-tile {
-    transition:
-      translate 340ms cubic-bezier(0.34, 1.56, 0.64, 1),
-      border-color 200ms ease,
-      background-color 200ms ease;
+  .hero-carousel-slide[data-hero-slide-state="entering"] [data-hero-line] {
+    animation: hero-line-rise 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(200ms + var(--hero-line, 0) * 60ms);
   }
+}
 
-  .hero-lift-tile:hover {
-    translate: 0 -4px;
+@media (prefers-reduced-motion: reduce) {
+  .hero-carousel-slide[data-hero-slide-state="entering"] {
+    animation: hero-fade-in 400ms ease-out both;
+  }
+}
+
+@keyframes hero-curtain-open {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes hero-poster-settle {
+  from {
+    scale: 1.06;
+  }
+  to {
+    scale: 1;
+  }
+}
+
+@keyframes hero-line-rise {
+  from {
+    opacity: 0;
+    translate: 0 1.25rem;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes hero-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* 남은 시간 막대. 길이(animation-duration)와 일시정지(play-state)는 아일랜드가 정한다. */
+.hero-carousel-progress {
+  transform-origin: left center;
+  animation-name: hero-carousel-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+
+@keyframes hero-carousel-progress {
+  from {
+    scale: 0 1;
+  }
+  to {
+    scale: 1 1;
   }
 }
 
@@ -385,6 +514,39 @@ html[data-public-scrolled] .public-header {
   [data-overlay-fade] {
     transition: none;
   }
+}
+
+/*
+ * 공개 사이트의 리치 텍스트(활동 · 전시 상세 본문, 모집 공고, 졸업스냅 안내) 글자 크기.
+ * RichTextContent 의 기본 크기(text-sm, h2 text-lg …)는 대시보드와 같이 쓰는 값이라 여기서
+ * 공개 사이트 네 단계로 바꾼다: 본문 ③ 1rem, 본문 안 소제목 ② 1.5rem → md 1.75rem, 코드 ④.
+ * 기본 크기는 utilities 레이어에 있어 레이어 밖인 이 규칙이 이긴다. 호출부의 ! 유틸
+ * (졸업스냅 안내가 소제목을 본문 크기로 누르는 것)은 이 규칙보다 앞선다.
+ */
+.public-rich-text {
+  font-size: 1rem;
+  line-height: 1.75;
+}
+
+.public-rich-text :is(h2, h3) {
+  font-size: 1.5rem;
+  line-height: 1.3;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+@media (width >= 48rem) {
+  .public-rich-text :is(h2, h3) {
+    font-size: 1.75rem;
+  }
+}
+
+.public-rich-text table {
+  font-size: 1rem;
+}
+
+.public-rich-text :is(pre, code) {
+  font-size: 0.875rem;
 }
 
 .exhibition-description,

@@ -18,6 +18,10 @@ export const metadata: Metadata = createPageMetadata(PAGE_SEO.linktree);
  */
 export const instant = true;
 
+// 그룹 이름은 관리자가 입력한 값이라 eyebrow 의 대문자 · 넓은 자간을 쓰지 않는다
+// (DESIGN.md 대문자 사용 규칙). 작은 muted 라벨이라는 위계만 유지한다.
+const groupHeadingClass = "mb-4 text-sm font-medium text-(--text-muted) wrap-anywhere";
+
 export default async function LinktreePage() {
   const linktrees = await listPublicLinktrees();
 
@@ -28,56 +32,58 @@ export default async function LinktreePage() {
           { name: "공식 링크", path: "/linktree" },
         ])}
       />
-      <div className="mx-auto max-w-[1200px] px-4 md:px-8">
-        <PageTitleHero title="공식 링크" description="연영회 공식 채널 및 서비스" />
+      <div className="public-container pb-16 md:pb-24">
+        <PageTitleHero
+          eyebrow="Links"
+          title="공식 링크"
+          description="연영회 공식 채널 및 서비스"
+        />
 
+        {/* 그룹마다 한 단. 링크는 상자 대신 가는 선으로 나눈 목록이다. */}
         <section
-          className="mx-auto grid max-w-[1400px] grid-cols-5 gap-6 px-8 pb-16 max-[1200px]:grid-cols-3 max-[900px]:grid-cols-2 max-[768px]:grid-cols-1 max-[768px]:gap-6 max-[768px]:px-6 max-[768px]:pb-12"
+          className="grid grid-cols-1 gap-x-10 gap-y-14 sm:grid-cols-2 lg:grid-cols-3"
           data-testid="linktree-groups"
         >
           {linktrees.length === 0 ? (
-            <div className="flex flex-col gap-6">
-              <h2 className="mb-2 border-b-2 border-(--surface-border) pb-2 text-center text-[1.1rem] font-bold text-(--text-primary)">
-                링크
-              </h2>
-              <div className="border border-dashed border-(--surface-border) bg-(--surface-elevated) p-8 text-center text-[0.9rem] text-(--text-muted)">
-                <span>준비 중입니다.</span>
-              </div>
+            <div>
+              <h2 className={groupHeadingClass}>링크</h2>
+              <p className="py-5 text-sm text-(--text-muted)">준비 중입니다.</p>
             </div>
           ) : (
             linktrees.map((group) => (
-              <article
-                key={group.id}
-                className="flex flex-col gap-6"
-                data-testid={`linktree-group-card-${group.id}`}
-              >
-                <h2 className="mb-2 border-b-2 border-(--surface-border) pb-2 text-center text-[1.1rem] font-bold text-(--text-primary)">
-                  {group.name}
-                </h2>
-                <div className="flex flex-col gap-4">
-                  {group.items.length > 0 ? (
-                    group.items.map((item) => (
-                      <a
-                        key={item.id}
-                        href={item.link}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="pressable flex w-full flex-row items-center justify-center border border-(--surface-border) bg-(--surface-elevated) px-4 py-[1.2rem] text-center text-(--text-primary) no-underline shadow-[0_4px_12px_var(--shadow-strong)] hover:-translate-y-[2px] hover:border-(--surface-strong-border) hover:bg-(--surface-muted)"
-                        data-testid={`linktree-item-card-${item.id}`}
-                      >
-                        {/* 공백 없는 긴 링크 이름이 좁은 화면에서 카드를 밀어내지
-                            않도록 임의 위치에서 줄바꿈한다. */}
-                        <span className="min-w-0 text-[0.95rem] font-semibold tracking-[0.02em] wrap-anywhere">
-                          {item.name}
-                        </span>
-                      </a>
-                    ))
-                  ) : (
-                    <div className="border border-dashed border-(--surface-border) bg-(--surface-elevated) p-8 text-center text-[0.9rem] text-(--text-muted)">
-                      <span>준비 중입니다.</span>
-                    </div>
-                  )}
-                </div>
+              <article key={group.id} data-testid={`linktree-group-card-${group.id}`}>
+                <h2 className={groupHeadingClass}>{group.name}</h2>
+                {group.items.length > 0 ? (
+                  <ul className="border-t border-(--surface-border)">
+                    {group.items.map((item) => (
+                      <li key={item.id} className="border-b border-(--surface-border)">
+                        <a
+                          href={item.link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="group flex min-h-14 w-full items-center justify-between gap-4 py-4 text-(--text-primary) no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--text-primary)"
+                          data-testid={`linktree-item-card-${item.id}`}
+                        >
+                          {/* 공백 없는 긴 링크 이름이 좁은 화면에서 줄을 밀어내지
+                              않도록 임의 위치에서 줄바꿈한다. */}
+                          <span className="min-w-0 text-base font-medium wrap-anywhere underline-offset-4 group-hover:underline">
+                            {item.name}
+                          </span>
+                          <span
+                            aria-hidden="true"
+                            className="shrink-0 text-(--text-muted) transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
+                          >
+                            ↗
+                          </span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="border-t border-(--surface-border) py-5 text-sm text-(--text-muted)">
+                    준비 중입니다.
+                  </p>
+                )}
               </article>
             ))
           )}

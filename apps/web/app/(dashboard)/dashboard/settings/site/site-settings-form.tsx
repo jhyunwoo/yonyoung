@@ -31,7 +31,11 @@ const normalizeInput = (state: ApiSiteSettings): ApiUpdateSiteSettingsInput => (
   donateAccountHolder: state.donateAccountHolder.trim(),
 });
 
-type SiteSettingsFieldKey = keyof ApiSiteSettings;
+// 홈 히어로 설정은 이 폼이 다루지 않는다. 저장할 때 보내지 않으므로 서버 값이 그대로 남는다.
+type SiteSettingsFieldKey = Exclude<
+  keyof ApiSiteSettings,
+  "homeHeroType" | "homeHeroTargetId" | "homeHeroExhibitionIds"
+>;
 type SiteSettingsFieldErrors = Partial<Record<SiteSettingsFieldKey, string>>;
 
 const FIELD_LABELS: Record<SiteSettingsFieldKey, string> = {
@@ -99,7 +103,7 @@ export default function SiteSettingsForm({ initialSettings }: SiteSettingsFormPr
   // 저장할 때마다 올려서 변경 이력 패널이 방금 남긴 기록을 다시 읽게 한다.
   const [savedCount, setSavedCount] = useState(0);
 
-  const updateField = (field: keyof ApiSiteSettings, value: string) => {
+  const updateField = (field: SiteSettingsFieldKey, value: string) => {
     setFormState((previous) => ({
       ...previous,
       [field]: value,

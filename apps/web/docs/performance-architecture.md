@@ -17,10 +17,11 @@ Next.js 16.3 / React 19.2 기준. 이 문서는 "무엇이 왜 그렇게 되어 
 
 ## 2. Instant Navigation
 
-공개 라우트 10개가 `export const instant = true` 를 선언한다.
+공개 라우트 12개가 `export const instant = true` 를 선언한다.
 
 ```
 /  /about  /about/photographers  /about/recruiting
+/about/graduation-snap  /about/graduation-snap/portfolio
 /archive/records  /archive/records/[id]
 /archive/exhibitions  /archive/exhibitions/[id]
 /linktree  /donate
@@ -151,6 +152,40 @@ API(`apps/api`)도 공개 응답을 엣지/KV에 최대 120초(+stale 300초) �
 읽거나 쓰지 않고 `no-store` 로 돌려준다. 브라우저가 프록시로 직접 부르는 공개 API
 (조회수 등)에는 붙이지 않는다 — API 캐시는 그 트래픽을 위한 것이다.
 
+### 알려진 문제: 무효화 뒤 사전 렌더된 상세로의 첫 클라이언트 이동 (Next 16.4.x)
+
+관리자 쓰기가 `updateTag` 로 상세 페이지의 태그를 무효화한 뒤, 빌드 때 구운 상세
+(`/archive/records/<id>` · `/archive/exhibitions/<id>`)로 들어온 **첫 요청이 클라이언트
+이동**이면 React #412("Connection closed")가 나고 `(home)/error.tsx` 화면이 뜬다.
+시간이 지나도 저절로 풀리지 않는다. 그 주소로 프리페치나 문서 요청이 먼저 한 번 오면
+다시 구워져 괜찮아지므로, 실제로는 클릭이 프리페치보다 먼저 서버에 닿을 때 걸린다.
+
+e2e 에서는 `home.spec.ts` 의 상세 이동 테스트가 `domain-crud.spec.ts` 의 사이트 설정
+저장과 겹칠 때 간헐적으로 실패했다. 페이지를 열자마자 누르므로 클릭과 프리페치가
+경주한다. mock API 와 달리 Next 의 공개 캐시는 서버 전역이라 다른 테스트의 저장이
+그대로 영향을 준다. 지금은 공개 캐시 태그를 버리는 저장 테스트에
+`@public-cache-write` 태그를 달아 `home-hero` 프로젝트에서 다른 프로젝트가 끝난 뒤
+하나씩 돌리므로 전체 실행에서는 겹치지 않는다(`playwright.config.ts`).
+
+Next 16.4.5(`next start`)에서 일어나는 순서:
+
+1. `(home)` 레이아웃의 푸터가 `public:site-settings` 를 읽으므로 공개 페이지의 ISR
+   항목에는 모두 이 태그가 붙는다. 태그가 만료되면 `FileSystemCache.get` 은 그 항목을
+   stale 이 아니라 **없음**(`null`)으로 돌려준다.
+2. 구운 상세는 `prefetchDataRoute` 가 있어 내비게이션 RSC 요청도 정적 요청으로
+   처리된다. 항목이 없으니 `[id]` 폴백 셸(파라미터를 미룬 셸)을 응답하고, 구체 항목은
+   백그라운드에서 다시 굽는다.
+3. RSC 요청에는 폴백 셸을 resume 없이 그대로 보낸다(`x-nextjs-postponed: 1`).
+   `await params` 하는 본문과 `generateMetadata` 자리가 채워지지 않은 채 스트림이
+   닫히고, 클라이언트 디코더는 부분 스트림을 받지 않으므로 #412 를 던진다.
+
+Next 16.5.0 부터는 이 경우 내비게이션 요청을 동적 RSC 로 렌더한다. `home.spec.ts` 와
+`domain-crud` 를 `--repeat-each=3` 으로 세 번 돌렸을 때 상세 이동 실패가 16.4.5 에서는
+54건 중 12건, 16.5.2 에서는 0건이었다. 앱 쪽 우회는 쓰지 않는다.
+`dynamicParams = false` 는 새 id 를 404 로, `revalidateTag` 의 SWR 은 저장 직후 옛
+데이터를, 상세 사전 렌더를 그만두는 것은 성능 후퇴를 낳는다. Next 를 16.5 이상으로
+올리면 이 절을 지운다.
+
 ### 절대 하지 않는 것
 
 - 인증된 대시보드 데이터를 공용 캐시에 넣지 않는다.
@@ -206,6 +241,7 @@ HTTP 리다이렉트 대신 **200 + 스켈레톤 깜빡임**을 보고 클라이
 | ----------------------------- | --------------------------------------------------------------- |
 | `RevealObserver`              | 페이지 전체의 등장 애니메이션 트리거 (IntersectionObserver 1개) |
 | `HeroParallax`                | 스크롤 진행도를 CSS 변수 하나에 쓴다                            |
+| `HeroCarousel`                | 고른 전시가 여럿일 때만 — 보일 장 · 일시정지만 정한다           |
 | `SiteHeaderScrollState`       | 스크롤 여부를 `<html data-public-scrolled>` 로 알린다           |
 | `SiteHeaderNav`               | 활성 경로 표시 · 드롭다운 · 모바일 메뉴                         |
 | `SiteHeaderThemeSwitcher`     | 테마 상태를 직접 소유한다                                       |
@@ -237,15 +273,39 @@ HTTP 리다이렉트 대신 **200 + 스켈레톤 깜빡임**을 보고 클라이
 
 ## 8. 폰트
 
-공개 라우트는 폰트 요청이 **0건**이다. `@font-face` 선언은 `(dashboard)` 그룹에만
-있고, 공개 그룹은 시스템 폰트 스택으로 렌더된다. 렌더 블로킹 폰트 CSS 도, 폰트
-다운로드도 없으므로 LCP 관점에서는 이미 최선이다.
+공개 라우트는 웹 폰트를 **의도적으로** 싣는다. 2026-12 공개 사이트 개편 때 고객이 요청한
+타이포그래피라서다(`app/(home)/DESIGN.md` 의 Typography). 글꼴은 공개 사이트와 대시보드 모두
+IBM Plex Sans KR(SIL OFL 1.1) 하나로 라틴 · 숫자 · 한글을 그린다. 예전의 "공개 라우트 폰트
+요청 0건(시스템 폰트 스택)"은 더 이상 사실이 아니다.
 
-`(home)/layout.tsx` 의 `font-family` 는 `"Pretendard Variable"` 을 첫 후보로 적고 있어
-의도가 모호하다. 공개 사이트에 Pretendard 를 실제로 싣는 것은 **타이포그래피 변경**이지
-성능 개선이 아니므로 이번 작업 범위에서 제외했다. 판단이 필요한 항목이다.
+| 글꼴             | 파일                                                                                      | 로딩                                                                                                                                                                                    |
+| ---------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| IBM Plex Sans KR | `public/fonts/ibm-plex-sans-kr` 400 · 500 · 600 · 700, 굵기마다 `unicode-range` 청크 94개 | `font-faces.css`(`pnpm fonts:sync` 생성). 화면에 나온 글자가 든 청크만 받는다. 공개 라우트는 영문 대부분이 든 92번 청크(400 · 500)만 preload. 대시보드와 같은 파일이라 캐시를 같이 쓴다 |
 
-대시보드는 92개 동적 서브셋 + `unicode-range` 라 실제 쓰이는 범위만 받는다. 이미 최적이다.
+측정값 — 2026-12-17, `pnpm build && pnpm start` + mock API(e2e 시드), Chromium 1440px 첫 방문(캐시 끔).
+바이트는 응답 본문 크기(woff2 라 압축 전후 같음).
+
+| 라우트                 | 폰트 요청 | 합계    | 400            | 500          | 700          |
+| ---------------------- | --------- | ------- | -------------- | ------------ | ------------ |
+| `/`                    | 24        | 238.6KB | 11건 · 105.8KB | 8건 · 80.6KB | 5건 · 52.3KB |
+| `/archive/records`     | 23        | 231.4KB | 10건 · 98.6KB  | 8건 · 80.6KB | 5건 · 52.3KB |
+| `/archive/exhibitions` | 23        | 231.4KB | 10건 · 98.6KB  | 8건 · 80.6KB | 5건 · 52.3KB |
+| `/about`               | 23        | 229.8KB | 11건 · 105.8KB | 7건 · 71.8KB | 5건 · 52.3KB |
+| `/linktree`            | 21        | 209.8KB | 11건 · 104.2KB | 5건 · 53.4KB | 5건 · 52.3KB |
+| `/donate`              | 23        | 232.1KB | 11건 · 108.0KB | 7건 · 71.8KB | 5건 · 52.3KB |
+
+같은 조건에서 예전 Instrument Sans(라틴 3파일) + Pretendard(한글) 조합은 `/` 가 14건 · 366.0KB 였다.
+청크가 작아(대개 9~10KB, 92번만 약 17KB) 요청 수는 늘었지만 바이트는 약 35% 줄었다. 건수는 화면에
+나온 글자 범위에 따라 달라진다. 실제 게시물은 시드보다 글자가 다양하므로 청크가 몇 개 더 붙을 수 있다.
+700 은 헤더 · 푸터 로고 글자(`font-bold`)라 모든 공개 페이지에서 받지만 preload 하지 않는다.
+
+받아들인 이유:
+
+- 고객이 요청한 글꼴 위계다. 시스템 폰트로는 그 모양이 나오지 않는다.
+- 렌더를 막지 않는다. `font-display: swap` 이고, 대체 서체 `IBM Plex Sans KR Fallback` 은
+  Arial(라틴) · Apple SD Gothic Neo(한글)를 `size-adjust` 로 Plex 폭에 맞춰 교체 때 줄 밀림이 작다
+  (값의 근거는 `scripts/sync-fonts.mjs` 주석).
+- 한 번 받은 청크는 다른 공개 페이지와 대시보드가 같이 쓴다.
 
 ## 9. 분석(Analytics)
 

@@ -7,6 +7,7 @@ export * from "./exhibitions";
 export * from "./linktree";
 export * from "./site-settings";
 export * from "./recruiting-plans";
+export * from "./graduation-snap";
 export * from "./attachments";
 export * from "./uploads";
 export * from "./audit";

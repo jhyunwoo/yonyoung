@@ -81,3 +81,36 @@ for (const route of routeManifest) {
     await resetMockState(request, namespace);
   });
 }
+
+/*
+  가장 좁은 휴대폰 폭에서도 가로 스크롤이 없어야 한다. `word-break: keep-all` 때문에
+  띄어쓰기 없는 긴 제목(시드의 act-long-title · exh-long-title · linktree-long-name)은
+  한 어절이 되어, 제목이 줄바꿈되지 않으면 화면을 밀어낸다.
+*/
+const NARROW_VIEWPORT_WIDTHS = [320, 390];
+const NARROW_OVERFLOW_ROUTE_IDS = [
+  "home",
+  "archive-records",
+  "archive-exhibitions",
+  "linktree",
+];
+
+for (const route of routeManifest.filter((item) =>
+  NARROW_OVERFLOW_ROUTE_IDS.includes(item.id),
+)) {
+  for (const width of NARROW_VIEWPORT_WIDTHS) {
+    test(`narrow overflow: ${route.id} @${width}px`, async ({ page }, testInfo) => {
+      test.skip(getDeviceSetForProject(testInfo.project.name) !== "mobile");
+
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(route.path, { waitUntil: "domcontentloaded" });
+      await waitForRouteReady(page, route);
+      // 글꼴이 바뀌면 글자 폭이 달라지므로 다 받은 뒤에 잰다.
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+      });
+
+      await assertNoHorizontalOverflow(page, `${route.id} @${width}px`);
+    });
+  }
+}

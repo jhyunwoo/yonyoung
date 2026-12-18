@@ -1,8 +1,7 @@
 ---
-version: alpha
+version: beta
 name: 연영회 공개 사이트 (YonYoung Public)
-description: 연세대학교 중앙사진동아리 연영회 공개 사이트의 디자인 시스템. 사진이 유일한 색이 되도록 UI 전체를 무채색 잉크와 1px 헤어라인으로 눌러 둔 "갤러리 도록" 언어 — 각진 모서리(반경 0), 채도 없는 남색 잉크, 그림자 대신 테두리, 크게 쓰되 굵지 않은 제목, 그리고 대문자 라틴 eyebrow.
-
+description: 연세대학교 중앙사진동아리 연영회 공개 사이트의 디자인 시스템. 매그넘 포토스 갤러리의 글꼴 위계와 사진 배치를 기준으로 한 "사진이 여는 페이지" — 전면 사진 히어로, 사진·글 행과 캡션 격자, 상자 대신 여백, IBM Plex Sans KR, 500 굵기 제목과 대문자 라틴 eyebrow, 무채색 잉크 하나.
 colors:
   # ── 배경 ──
   bg-primary: "#ffffff" # 페이지 바탕
@@ -28,221 +27,129 @@ colors:
   shadow-strong: "rgba(44, 51, 87, 0.1)"
 
 typography:
-  display:
-    fontFamily: Pretendard Variable
-    fontSize: 3.75rem # md: 6rem
-    fontWeight: 400
-    lineHeight: 0.96
-    letterSpacing: -0.02em
-  headline:
-    fontFamily: Pretendard Variable
-    fontSize: 2.2rem # md: 2.5rem
-    fontWeight: 400
+  # 글자 크기는 네 단계뿐이다 — ① title ② subheading ③ body ④ small.
+  # label · eyebrow 는 ④ 와 같은 크기 · 행간에 굵기 · 대문자 · 자간만 다른 변형이다.
+  title: # ①
+    fontFamily: IBM Plex Sans KR
+    fontSize: 2.25rem # md: 3rem
+    fontWeight: 500
     lineHeight: 1.15
-    letterSpacing: -0.02em
-  page-title:
-    fontFamily: Pretendard Variable
-    fontSize: 2rem # md: 3rem
-    fontWeight: 400
-    lineHeight: 1.2
-    letterSpacing: -0.02em
-  title-lg:
-    fontFamily: Pretendard Variable
-    fontSize: 1.7rem
-    fontWeight: 400
-    lineHeight: 1.25
-    letterSpacing: -0.02em
-  title-md:
-    fontFamily: Pretendard Variable
-    fontSize: 1.3rem
-    fontWeight: 400
-    lineHeight: 1.2
-    letterSpacing: -0.02em
-  title-sm:
-    fontFamily: Pretendard Variable
-    fontSize: 1.125rem
-    fontWeight: 600
-    lineHeight: 1.4
-    letterSpacing: 0
-  body-lg:
-    fontFamily: Pretendard Variable
-    fontSize: 1.125rem
-    fontWeight: 400
-    lineHeight: 1.6
-    letterSpacing: 0
-  body:
-    fontFamily: Pretendard Variable
+    letterSpacing: -0.01em
+  subheading: # ②
+    fontFamily: IBM Plex Sans KR
+    fontSize: 1.5rem # md: 1.75rem
+    fontWeight: 500
+    lineHeight: 1.3
+    letterSpacing: -0.01em
+  body: # ③
+    fontFamily: IBM Plex Sans KR
     fontSize: 1rem
     fontWeight: 400
-    lineHeight: 1.6
+    lineHeight: 1.75
     letterSpacing: 0
-  body-sm:
-    fontFamily: Pretendard Variable
+  small: # ④
+    fontFamily: IBM Plex Sans KR
     fontSize: 0.875rem
     fontWeight: 400
-    lineHeight: 1.6
+    lineHeight: 1.5
     letterSpacing: 0
-  label:
-    fontFamily: Pretendard Variable
+  label: # ④ 변형 — 버튼 · 내비
+    fontFamily: IBM Plex Sans KR
     fontSize: 0.875rem
-    fontWeight: 600
+    fontWeight: 500
+    lineHeight: 1.5
+    letterSpacing: 0.04em
+  eyebrow: # ④ 변형 — 대문자 라틴 라벨
+    fontFamily: IBM Plex Sans KR
+    fontSize: 0.875rem
+    fontWeight: 500
     lineHeight: 1.5
     letterSpacing: 0.08em
-  eyebrow:
-    fontFamily: Pretendard Variable
-    fontSize: 0.75rem
-    fontWeight: 600
-    lineHeight: 1.35
-    letterSpacing: 0.12em
-  caption:
-    fontFamily: Pretendard Variable
-    fontSize: 0.75rem
-    fontWeight: 400
-    lineHeight: 1.5
-    letterSpacing: 0
 
 rounded:
-  none: 0px # 기본값 — 카드 · 버튼 · 이미지 · 패널 전부
-  full: 9999px # 아이콘 버튼 · 상태 칩 · 카운터 배지 전용
+  none: 0px # 기본값 — 사진 · 버튼 · 패널 전부
+  full: 9999px # 아이콘 버튼 · 상태 칩 · 아바타 전용
 
 spacing:
-  xxs: 4px # gap-1
-  xs: 8px # gap-2
-  sm: 12px # gap-3
-  md: 16px # p-4 · gap-4 · px-4 (모바일 거터)
-  lg: 20px # p-5 (미디어 카드 메타)
-  xl: 24px # p-6 · gap-6
-  xxl: 32px # gap-8 · px-8 (데스크톱 거터)
-  section-y: 48px # py-12 (섹션 세로 여백, 모바일)
-  section-y-md: 64px # md:py-16 (섹션 세로 여백, 데스크톱)
+  gutter: 20px # px-5 — public-container 모바일
+  gutter-md: 40px # md:px-10
+  gutter-xl: 64px # xl:px-16 (≥1440px 에서 콘텐츠 1312px)
+  grid-x: 40px # gap-x-10 — 사진 격자 가로 간격
+  grid-y: 56px # gap-y-14 (md: 64px) — 사진 격자 세로 간격
+  row-gap: 64px # space-y-16 (md: 112px) — 사진·글 행 사이
+  section-y: 64px # py-16 — SectionShell (md: 96px)
+  editorial-y: 40px # py-10 — EditorialSection (md: 56px)
 
 components:
   site-header:
     backgroundColor: "{colors.surface-elevated}"
     textColor: "{colors.text-primary}"
     typography: "{typography.label}"
-    rounded: "{rounded.none}"
     height: 72px # md: 80px
   nav-link:
     textColor: "{colors.text-primary}"
     typography: "{typography.label}"
-    underlineColor: "{colors.text-primary}"
     underlineHeight: 2px
-  nav-dropdown:
-    backgroundColor: "{colors.surface-elevated}"
-    borderTopColor: "{colors.surface-strong-border}"
-    borderTopWidth: 2px
-    textColor: "{colors.text-primary}"
-    typography: "{typography.body-sm}"
-    rounded: "{rounded.none}"
-  theme-toggle:
-    backgroundColor: "{colors.surface-elevated}"
-    borderColor: "{colors.surface-border}"
-    activeBackgroundColor: "{colors.accent}"
-    activeTextColor: "{colors.accent-foreground}"
-    rounded: "{rounded.full}"
-    size: 36px
   button-primary:
     backgroundColor: "{colors.accent}"
     textColor: "{colors.accent-foreground}"
-    borderColor: "{colors.surface-strong-border}"
     typography: "{typography.label}"
     rounded: "{rounded.none}"
-    padding: 12px 24px
-  button-secondary:
+    minHeight: 48px # md: 52px
+    padding: "0 28px" # md: 0 40px
+  button-outline:
     backgroundColor: "transparent"
+    borderColor: "{colors.text-primary}"
+    borderWidth: 2px
     textColor: "{colors.text-primary}"
-    borderColor: "{colors.surface-strong-border}"
     typography: "{typography.label}"
     rounded: "{rounded.none}"
-    padding: 12px 24px
     hoverBackgroundColor: "{colors.text-primary}"
-    hoverTextColor: "{colors.accent-foreground}"
-  card-media:
-    backgroundColor: "{colors.surface-elevated}"
-    borderColor: "{colors.surface-strong-border}"
-    textColor: "{colors.text-primary}"
-    typography: "{typography.title-md}"
-    rounded: "{rounded.none}"
-    padding: "{spacing.lg}"
-    mediaAspectRatio: "4 / 3"
-  card-quicklink:
-    backgroundColor: "{colors.surface-elevated}"
-    borderColor: "{colors.surface-border}"
-    textColor: "{colors.text-primary}"
-    typography: "{typography.body}"
-    rounded: "{rounded.none}"
-    padding: "{spacing.md}"
-    hoverBorderColor: "{colors.surface-strong-border}"
-    hoverBackgroundColor: "{colors.surface-muted}"
-  card-panel:
-    backgroundColor: "{colors.surface-elevated}"
-    borderColor: "{colors.surface-border}"
-    textColor: "{colors.text-primary}"
-    typography: "{typography.body-sm}"
-    rounded: "{rounded.none}"
-    padding: "{spacing.xl}"
-  card-poster:
-    backgroundColor: "#000000"
-    textColor: "#ffffff"
-    typography: "{typography.title-md}"
-    rounded: "{rounded.none}"
-    padding: "{spacing.xl}"
-    mediaAspectRatio: "2 / 3"
-    overlayGradient: "linear-gradient(to top, rgba(0,0,0,0.9), rgba(0,0,0,0.6), transparent)"
-  card-tile:
-    backgroundColor: "{colors.surface-border}"
-    textColor: "#ffffff"
-    typography: "{typography.body-sm}"
-    rounded: "{rounded.none}"
-    padding: "{spacing.md}"
-    mediaAspectRatio: "4 / 3"
-    overlayGradient: "linear-gradient(to top, rgba(0,0,0,0.7), transparent)"
-  eyebrow-label:
+    hoverTextColor: "{colors.bg-primary}"
+  eyebrow:
     textColor: "{colors.text-muted}"
     typography: "{typography.eyebrow}"
     textTransform: uppercase
   section-shell:
-    maxWidth: 1200px
-    padding: "48px 16px" # md: 64px 32px
-    headingTypography: "{typography.headline}"
-    descriptionTypography: "{typography.body-sm}"
-    descriptionColor: "{colors.text-muted}"
+    align: center
+    headingTypography: "{typography.subheading}"
+    descriptionTypography: "{typography.body}"
+    padding: "64px 0" # md: 96px 0
   page-title-hero:
-    borderBottomColor: "{colors.surface-border}"
-    headingTypography: "{typography.page-title}"
-    descriptionTypography: "{typography.body-lg}"
-    descriptionColor: "{colors.text-muted}"
-    padding: "32px 0" # md: 64px 0
+    align: center
+    headingTypography: "{typography.title}"
+    descriptionTypography: "{typography.body}"
+    padding: "48px 0 56px" # md: 80px 0 80px
+  editorial-section:
+    columns: "4 / 8" # lg 이상, 그 아래는 위아래로 쌓음
+    headingTypography: "{typography.subheading}"
+  hero-feature:
+    layouts: "cover | poster" # 가로 사진은 화면을 덮고, 세로 포스터는 자르지 않고 글 옆에 둔다
+    height: "calc((100svh - 72px) * 0.86)" # cover. md: (100svh - 80px) × 0.86 — 첫 화면 아래 흰 바탕이 살짝 보이게
+    overlayGradient: "linear-gradient(to top, rgba(0,0,0,0.75), rgba(0,0,0,0.55) calc(100% - 8rem), transparent)" # cover
+    posterBandMinHeight: "calc((100svh - 72px) * 0.86)" # poster 띠의 최소 높이. md: max(30rem, (100svh - 80px) × 0.86). 포스터는 띠 - 4rem(최대 56rem)을 채우고 옆 글 칸은 최소 18rem
+    titleTypography: "{typography.title}" # <p>. poster 레이아웃은 {typography.subheading}
+  image-with-text-row:
+    mediaWidth: "58%" # portrait(포스터): 38% → lg 34%
+    mediaAspectRatio: "3 / 2" # portrait: 2 / 3
+    gap: "24px" # md: 48px, xl: 64px
+    titleTypography: "{typography.subheading}"
+  photo-caption-card:
+    mediaAspectRatio: "3 / 2"
+    titleTypography: "{typography.subheading}"
+    metaTypography: "{typography.small}"
+  hairline-list:
+    topRuleColor: "{colors.surface-border}" # 머리선도 행 구분선과 같은 연한 헤어라인
+    rowRuleColor: "{colors.surface-border}"
+    rowPadding: "16px 0" # 계좌·사용처는 20px
+  badge-status:
+    typography: "{typography.eyebrow}"
+    rounded: "{rounded.full}"
   site-footer:
     backgroundColor: "{colors.footer-bg}"
     textColor: "{colors.footer-text}"
     mutedColor: "{colors.footer-muted}"
-    dividerColor: "{colors.surface-strong-border}"
-    typography: "{typography.body-sm}"
-    rounded: "{rounded.none}"
-    padding: "48px 16px" # md: 64px 32px
-  photo-gallery-item:
-    backgroundColor: "{colors.surface-muted}"
-    borderColor: "{colors.surface-border}"
-    rounded: "{rounded.none}"
-  photo-lightbox:
-    backgroundColor: "rgba(0, 0, 0, 0.9)"
-    controlBackgroundColor: "rgba(255, 255, 255, 0.1)"
-    controlTextColor: "#ffffff"
-    controlRounded: "{rounded.full}"
-    controlSize: 44px
-  badge-status:
-    typography: "{typography.eyebrow}"
-    rounded: "{rounded.full}"
-    padding: "2px 8px"
-  attachment-row:
-    backgroundColor: "{colors.surface-muted}"
-    borderColor: "{colors.surface-border}"
-    textColor: "{colors.text-primary}"
-    typography: "{typography.body-sm}"
-    rounded: "{rounded.none}"
-    padding: "12px 16px"
+    labelTypography: "{typography.eyebrow}"
 ---
 
 > **적용 범위 — 반드시 먼저 읽을 것**
@@ -251,42 +158,43 @@ components:
 > 저장소 루트의 `DESIGN.md`(Notion Analysis)는 **`app/(dashboard)` 관리자 화면**의 근거 문서다.
 > 두 문서는 의도적으로 다른 디자인 언어를 기술하며, **서로 섞어 쓰면 안 된다.**
 >
-> |           | `MAINDESIGN.md` (공개 사이트)     | `DESIGN.md` (대시보드)           |
-> | --------- | --------------------------------- | -------------------------------- |
-> | 모서리    | **0px** (각짐)                    | 8~16px (둥금)                    |
-> | 구조 표현 | **1px 테두리**                    | 그림자 + 헤어라인                |
-> | 액센트    | 없음 — 잉크 남색 `#2c3357` 하나   | Notion 블루 `#0075de`            |
-> | 바탕      | 순백 `#ffffff`                    | 웜 페이퍼 `#f6f5f4`              |
-> | 제목 굵기 | 큰 글자일수록 **얇게(400)**       | 항상 700                         |
-> | 토큰 접두 | `--bg-*` `--surface-*` `--text-*` | `--canvas` `--surface` `--ink-*` |
+> |           | 이 문서 (공개 사이트)               | 루트 `DESIGN.md` (대시보드)      |
+> | --------- | ----------------------------------- | -------------------------------- |
+> | 글꼴      | IBM Plex Sans KR                    | IBM Plex Sans KR                 |
+> | 모서리    | **0px** (각짐)                      | 8~16px (둥금)                    |
+> | 구조 표현 | **여백**. 선은 목록의 가는 구분선뿐 | 그림자 + 헤어라인                |
+> | 액센트    | 없음 — 잉크 남색 `#2c3357` 하나     | Notion 블루 `#0075de`            |
+> | 바탕      | 순백 `#ffffff`                      | 웜 페이퍼 `#f6f5f4`              |
+> | 제목 굵기 | 크기와 상관없이 **500**             | 항상 700                         |
+> | 토큰 접두 | `--bg-*` `--surface-*` `--text-*`   | `--canvas` `--surface` `--ink-*` |
 >
-> 토큰 실체는 `app/(home)/globals.css`의 `:root` / `.dark` 블록이다. 이 문서와 그 파일이 어긋나면 **CSS가 사실이고 이 문서가 갱신 대상**이다.
+> 토큰 실체는 `app/(home)/globals.css`의 `:root` / `.dark` 블록이고, 반복되는 클래스 묶음은
+> `app/(home)/_components/public-ui.ts` 에 있다. 이 문서와 코드가 어긋나면 **코드가 사실이고 이 문서가 갱신 대상**이다.
 >
-> 문서 마지막의 `Motion`, `Accessibility`, `Imagery`, `현재 코드와의 차이` 섹션은 DESIGN.md 표준 스펙에는 없는 **프로젝트 확장 섹션**이다.
+> 문서 마지막의 `Motion`, `Accessibility`, `Imagery`, `개편 기록` 섹션은 DESIGN.md 표준 스펙에는 없는 **프로젝트 확장 섹션**이다.
 
 ## Overview
 
 연영회 공개 사이트는 **사진을 거는 벽**이다. UI가 색을 가지면 사진이 진다는 전제 하나로 전체 시각 언어가 결정되어 있다.
 
-바탕은 순백이고, 잉크는 채도를 거의 뺀 남색(`{colors.text-primary}` #2c3357) 한 종류다. 이 남색은 제목 색이자 유일한 액션 채움 색(`{colors.accent}`)이기도 하다 — **같은 값을 두 이름으로 부르는 것이 의도**이며, 그래서 이 사이트에는 "브랜드 컬러 버튼"이라는 개념이 존재하지 않는다. 강조는 색이 아니라 **테두리와 여백**이 만든다.
+2026년 12월 개편에서 매그넘 포토스 갤러리 페이지의 **글꼴 위계와 사진 배치**를 기준으로 삼았다(구조와 수치만 참고했고 사진·글·유료 글꼴은 가져오지 않았다). 바뀐 핵심은 세 가지다.
 
-모서리는 전부 각져 있다(`{rounded.none}`). 카드도, 버튼도, 이미지 프레임도 반경이 0이다. 사진의 직사각형 프레임과 UI의 프레임이 같은 기하를 공유해서, 화면 전체가 인화지를 붙인 도록처럼 읽힌다. 둥근 모서리는 아이콘 버튼·상태 칩처럼 **원래 원형인 것**에만 허용된다(`{rounded.full}`).
+1. **사진이 화면을 연다.** 홈은 노출 중인 전시의 사진 한 장이 헤더 아래 화면 전체를 채운다. 목록은 상자 안 썸네일이 아니라 큰 사진과 그 옆·아래의 짧은 글로 읽힌다.
+2. **상자를 걷어 냈다.** 카드의 1px 테두리, 그림자, 둥근 모서리, 왼쪽 강조 바가 없다. 덩어리는 **여백**이 나누고, 선은 목록의 행을 나누는 가는 구분선으로만 남았다.
+3. **글꼴은 하나의 목소리.** 라틴·숫자·한글 모두 IBM Plex Sans KR. 제목은 크기와 상관없이 500, 본문은 400, 라벨과 버튼은 500 대문자다.
 
-깊이는 그림자가 아니라 **1px 선**으로 만든다. 두 단계뿐이다 — 구조를 만드는 진한 테두리(`{colors.surface-strong-border}`)와, 존재만 알리는 흐린 헤어라인(`{colors.surface-border}`). 그림자는 "떠 있는 것"(스크롤된 헤더, 드롭다운)에만 쓴다.
-
-타이포그래피의 서명은 **크기와 굵기의 반비례**다. 홈 히어로의 "연영회"는 96px인데 굵기가 400이다. 섹션 제목도 400이다. 큰 글자는 얇고 자간이 좁게(-0.02em) 눌려 편집 디자인처럼 읽히고, 굵기(600/700)는 12~18px의 작은 라벨에만 남겨 둔다. 한글은 글자당 획이 많아 큰 크기에서 굵게 쓰면 덩어리로 뭉치는데, 이 규칙이 그것을 막는다.
-
-리듬을 만드는 마지막 장치는 **대문자 라틴 eyebrow**다. `Latest Activities`, `Quick Access`, `Since` 처럼 각 블록 위에 12px 대문자 라벨이 자간 0.12em으로 얹히고, 그 아래 한글 제목이 온다. 라틴은 라벨, 한글은 내용 — 이 이중 언어 대비가 사이트의 목소리다.
+바탕은 순백이고 잉크는 채도를 거의 뺀 남색(`{colors.text-primary}` #2c3357) 한 종류다. 이 남색은 제목 색이자 유일한 채움 버튼 색(`{colors.accent}`)이다. 강조는 색이 아니라 **크기와 여백, 채움 여부**가 만든다.
 
 **핵심 특징**
 
-- 반경 0의 각진 기하 — 사진 프레임과 UI 프레임이 동일
-- 무채색 남색 잉크 하나. 별도 브랜드 액센트 없음
-- 그림자 대신 **2단계 1px 테두리**로 위계 표현
-- 큰 제목일수록 얇게(400) + 자간 -0.02em
-- 12px 대문자 라틴 eyebrow가 모든 블록의 머리
+- 전면 사진 히어로와 "사진 한쪽 · 글 한쪽" 행, 사진 아래 캡션 격자
+- 상자 없음 — 여백으로 나누고 목록만 가는 선으로 나눔
+- 반경 0의 각진 기하. 원형은 아바타·아이콘 버튼·상태 칩뿐
+- 제목 500 + 자간 −0.01em, 본문 400 + 넉넉한 행간(1.75)
+- 14px 대문자 라틴 eyebrow가 블록의 머리, 그 아래 한글 제목
+- 글자 크기는 네 단계뿐 — 제목 · 소제목 · 본문 · 작은 글씨
 - 라이트/다크와 무관하게 **항상 어두운 푸터 밴드**
-- 모션은 전부 `useReducedMotion` 게이트 — 예외 없음
+- 모션은 전부 `prefers-reduced-motion` 게이트 — 예외 없음
 
 ## Colors
 
@@ -319,14 +227,14 @@ components:
 - 이 사이트에는 "눈에 띄는 브랜드 색"이 없다. 강조는 **채움 여부**로만 표현된다.
 - 다크 모드에서는 극성이 뒤집힌다 — `accent`가 밝은 회백(`#cfd6e2`), 그 위 글자가 어두워진다. 그래서 **`bg-(--accent)` 위 글자는 반드시 `text-(--accent-foreground)`**를 써야 한다. `text-white`를 하드코딩하면 다크 모드에서 흰 바탕에 흰 글자가 된다.
 
-### 테두리 2단계 규칙
+### 선 규칙
 
-이 시스템은 그림자를 거의 쓰지 않으므로 **테두리가 위계 그 자체**다. 둘 중 하나를 고르는 기준:
+카드 테두리가 없어졌으므로 선은 **목록과 버튼에만** 남는다. 두 가지뿐이다.
 
-- **`{colors.surface-strong-border}` (진한 선)** — 그 자체로 독립된 개체. 클릭 가능한 미디어 카드, 버튼, CTA 박스, 드롭다운 상단 액센트.
-- **`{colors.surface-border}` (흐린 선)** — 목록의 일부이거나 보조적인 것. 퀵링크 카드, 소개 페이지 카드, 구분선, 갤러리 타일, 푸터 내부 구분선.
+- **`{colors.surface-border}` 선** — 목록의 1px 선 전부. 머리선(`border-t`)도 행 구분선(`border-b`)과 같은 연한 헤어라인이다. "진한 윗줄 + 연한 행 줄"로 나누지 않는다(클라이언트 피드백 — 기계로 찍은 듯한 인상). 장식이므로 이 선 하나에 인터랙션 경계를 맡기지 않는다.
+- **`{colors.text-primary}` 선** — 보조 버튼(`button-outline`)의 2px 테두리와 글자 링크 밑줄. "누를 수 있다"를 알린다.
 
-hover 시 **흐린 선 → 진한 선**으로 승격하는 것이 이 사이트의 표준 hover 표현이다(`hover:border-(--surface-strong-border)`).
+`{colors.surface-strong-border}`는 새 코드에서 쓰지 않는다(다크 대비 미달, 아래 표).
 
 ### 대비 (실측)
 
@@ -346,422 +254,333 @@ WCAG 기준 실측값이다. 모든 텍스트 조합은 AA(4.5:1)를 통과한�
 
 **여기서 나오는 강제 규칙 두 가지:**
 
-1. `{colors.surface-border}`는 라이트에서도 1.84:1이라 **비텍스트 3:1 요건을 만족하지 못한다.** 순수 장식용이다. **이 선 하나에만 의존해 인터랙티브 요소의 경계를 알리면 안 된다** — 폼 입력 테두리나 버튼의 유일한 시각 경계로 쓰지 말 것.
-2. `{colors.surface-strong-border}`는 **다크 모드에서 2.39:1**로 3:1에 미달한다. 다크에서 이 선이 버튼의 유일한 경계인 경우(예: `button-secondary`) 경계가 실질적으로 보이지 않는다. 새 인터랙티브 컴포넌트는 **테두리 외에 배경 대비나 텍스트 대비를 함께** 갖게 설계하고, 토큰 자체는 `#5b6779` 이상으로 올리는 것을 권장한다(→ `현재 코드와의 차이` 참조).
+1. `{colors.surface-border}`는 라이트에서도 1.84:1이라 **비텍스트 3:1 요건을 만족하지 못한다.** 순수 장식용이다. **이 선 하나에만 의존해 인터랙티브 요소의 경계를 알리면 안 된다.**
+2. `{colors.surface-strong-border}`는 **다크 모드에서 2.39:1**로 3:1에 미달한다. 그래서 보조 버튼의 테두리는 이 토큰이 아니라 **글자색(`--text-primary`)** 으로 그린다(`public-ui.ts`의 `buttonOutlineClass`). 토큰 값 자체를 올리는 일은 대시보드와 무관한 공개 사이트 토큰이라 별도로 결정한다.
 
-### 상태 색 (미정의 — 신규 정의 필요)
+### 상태 표시 — 무채색으로만
 
-현재 시스템에는 semantic 상태 색 토큰이 **없다**. 리크루팅 페이지만 Tailwind 원시 팔레트(`bg-blue-50` / `bg-emerald-50` / `bg-slate-100`)를 직접 쓰고 있고 `dark:` 변형이 없어 다크 모드에서 깨진다.
+상태 칩(모집 예정/모집중/모집 마감, 협업 가능/불가)은 **색상 팔레트를 쓰지 않고 무채색 위계로** 구분한다. 사이트에서 색은 사진만 가진다.
 
-상태 표시가 필요하면 **원시 팔레트를 쓰지 말고** 아래 토큰을 `globals.css`에 추가한 뒤 참조한다.
+| 상태                | 표현                                                                |
+| ------------------- | ------------------------------------------------------------------- |
+| 가장 알려야 할 상태 | 채움 — `border-(--accent) bg-(--accent) text-(--accent-foreground)` |
+| 보통                | 테두리 — `border-(--text-primary) text-(--text-primary)`            |
+| 끝났거나 불가       | 흐림 — `border-(--surface-border) text-(--text-muted)`              |
 
-```css
-:root {
-  --status-info-bg: #eef2ff;
-  --status-info-text: #3730a3;
-  --status-success-bg: #ecfdf5;
-  --status-success-text: #065f46;
-  --status-neutral-bg: #f1f5f9;
-  --status-neutral-text: #334155;
-}
-.dark {
-  --status-info-bg: #1e1b4b;
-  --status-info-text: #c7d2fe;
-  --status-success-bg: #052e2b;
-  --status-success-text: #6ee7b7;
-  --status-neutral-bg: #1e293b;
-  --status-neutral-text: #cbd5e1;
-}
-```
+예전 원시 팔레트(`blue-50` / `emerald-50` / `slate-100` / `rose-50`)는 다크 변형이 없어 칩이 깨졌다. 전부 걷어 냈다.
 
 ## Typography
 
-### 폰트
+### 글꼴
 
 ```
-"Pretendard Variable", "Pretendard", "Apple SD Gothic Neo",
-"Malgun Gothic", "Noto Sans KR", sans-serif
+"IBM Plex Sans KR", "IBM Plex Sans KR Fallback", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif
 ```
 
-Pretendard 단일 패밀리로 한글·라틴·숫자를 모두 처리한다. 세리프도, 디스플레이 전용 서체도 없다. 예외는 계좌번호 등 **자릿수 정렬이 의미를 갖는 숫자**뿐이며 그때만 `font-mono`를 쓴다.
+| 글꼴             | 맡는 글자               | 파일 · 라이선스                                                                                                       | 로딩                                                                                                                                                       |
+| ---------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| IBM Plex Sans KR | 라틴 · 숫자 · 한글 전부 | `public/fonts/ibm-plex-sans-kr/` 400·500·600·700, 굵기마다 `unicode-range` 청크 94개. SIL OFL 1.1, `LICENSE.txt` 동봉 | `globals.css` 가 `./font-faces.css` 를 import. `scripts/sync-fonts.mjs` 가 `@ibm/plex-sans-kr` 에서 두 라우트 그룹에 같은 파일을 생성한다. `display: swap` |
 
-> ⚠️ **현재 `(home)` 그룹은 Pretendard `@font-face`를 로드하지 않는다.** `app/(dashboard)/globals.css`만 `pretendard-font.css`를 import 하므로, 공개 사이트는 사용자 로컬에 Pretendard가 설치된 경우에만 이 서체로 보이고 아니면 `Apple SD Gothic Neo` / `Malgun Gothic`으로 폴백한다. 자간·굵기 규칙이 설계대로 재현되려면 이 import가 필요하다(→ `현재 코드와의 차이`).
+- 대시보드와 같은 글꼴 · 같은 파일이다. 화면에 나온 글자가 든 청크만 받는다.
+- 로딩 중 대체 서체 `IBM Plex Sans KR Fallback` 은 Arial(라틴)과 Apple SD Gothic Neo(한글)를 `size-adjust` 로 Plex 크기에 맞춘 것이라 교체 때 줄이 덜 밀린다.
+- 매그넘이 쓰는 Neue Haas Grotesk는 유료라 쓰지 않는다.
+- 기울임꼴(italic)은 공개 사이트에서 쓰지 않아 넣지 않았다. 리치 텍스트의 `<em>`은 브라우저가 기울여 그린다.
 
-### 굵기 규칙 — **크기와 굵기는 반비례한다**
+### 굵기 규칙 — 제목 500, 본문 400
 
-이 시스템에서 가장 중요한 타이포 규칙이다. 위반하면 즉시 다른 사이트처럼 보인다.
+| 대상                              | 굵기      | 근거                                                              |
+| --------------------------------- | --------- | ----------------------------------------------------------------- |
+| 모든 제목 (h1~h3, 카드 제목 포함) | **500**   | 매그넘의 제목 굵기. 한글이 뭉치지 않으면서 본문과 확실히 구분된다 |
+| 본문 · 설명 · 메타                | **400**   |                                                                   |
+| 라벨 · 버튼 · eyebrow · 내비      | **500**   | 대문자 라틴 라벨은 500이면 충분히 읽힌다                          |
+| 600 / 700                         | 쓰지 않음 | 헤더 로고 글자(이미지 대체 텍스트 성격)만 예외                    |
 
-| 글자 크기    | 굵기                                 | 근거                                                                                          |
-| ------------ | ------------------------------------ | --------------------------------------------------------------------------------------------- |
-| **≥ 1.7rem** | **400** (`font-normal`, 클래스 생략) | 큰 한글을 굵게 쓰면 획이 뭉쳐 덩어리가 된다. 얇게 + 좁은 자간이 편집 디자인의 목소리를 만든다 |
-| 1.1 ~ 1.3rem | 400 또는 600                         | 카드 제목은 400, 소제목(h3)은 600                                                             |
-| ≤ 1rem       | 600 / 700                            | 작은 글자는 굵어야 라벨로 읽힌다                                                              |
+### 스케일 — 네 단계
 
-Tailwind preflight가 `h1`~`h6`의 `font-weight`를 `inherit`으로 초기화하므로, **굵기 클래스를 생략하면 자동으로 400**이 된다. 큰 제목에는 굵기 클래스를 **쓰지 않는 것이 정답**이다.
+글자 크기는 **네 단계뿐이다**. 화면마다 조금씩 다른 크기를 쓰지 않고, 무엇이든 아래 넷 중 하나에 넣는다. 행간 · 자간도 단계마다 하나다.
 
-### 스케일
+| 단계           | 토큰                      | 크기 (모바일 → md) | 굵기 | 행간 | 자간    | 쓰는 곳                                                                                                                                       | 코드                                          |
+| -------------- | ------------------------- | ------------------ | ---- | ---- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| ① 제목         | `{typography.title}`      | 36px → 48px        | 500  | 1.15 | −0.01em | 페이지 h1(`PageTitleHero` · 상세 · 사진가 · 졸업스냅 · 오류), 홈 h1 "연영회", 홈 전면 사진 히어로 제목(`<p>`)                                 | `pageTitleClass` · `titleTypeClass`           |
+| ② 소제목       | `{typography.subheading}` | 24px → 28px        | 500  | 1.3  | −0.01em | 섹션 제목(`SectionShell` · `EditorialSection`), 사진·글 행 제목, 사진 카드 제목, 블록 제목(h3), 상세 본문 안 소제목, 홈 포스터 히어로 옆 제목 | `sectionHeadingClass` · `subheadingTypeClass` |
+| ③ 본문         | `{typography.body}`       | 16px               | 400  | 1.75 | 0       | 본문 · 설명 · 요약 · 목록 값 · 리치 텍스트 본문                                                                                               | `text-base`                                   |
+| ④ 작은 글씨    | `{typography.small}`      | 14px               | 400  | 1.5  | 0       | 날짜 · 장소 · 메타 · 캡션 · 한글 라벨(은행 · 신청 기간 …) · 푸터 · 저작권                                                                     | `text-sm`                                     |
+| ④ 변형 label   | `{typography.label}`      | 14px               | 500  | 1.5  | +0.04em | 버튼 · 내비 · 배지 (라틴은 대문자)                                                                                                            | `text-sm font-medium …`                       |
+| ④ 변형 eyebrow | `{typography.eyebrow}`    | 14px               | 500  | 1.5  | +0.08em | eyebrow · 푸터 라벨 (대문자)                                                                                                                  | `eyebrowClass`                                |
 
-| 토큰                      | 크기 (모바일 → md) | 굵기 | 행간           | 자간    | Tailwind                                                          | 용도                                         |
-| ------------------------- | ------------------ | ---- | -------------- | ------- | ----------------------------------------------------------------- | -------------------------------------------- |
-| `{typography.display}`    | 3.75rem → 6rem     | 400  | 0.96           | −0.02em | `text-6xl md:text-8xl leading-[0.96] tracking-[-0.02em]`          | 홈 히어로 h1 — **홈에서 단 1회**             |
-| `{typography.headline}`   | 2.2rem → 2.5rem    | 400  | 1.15           | −0.02em | `text-[2.2rem] md:text-[2.5rem] leading-tight tracking-[-0.02em]` | `SectionShell` 섹션 제목 (h2)                |
-| `{typography.page-title}` | 2rem → 3rem        | 400  | 1.2            | −0.02em | `text-[2rem] md:text-[3rem] leading-[1.2] tracking-[-0.02em]`     | `PageTitleHero` 페이지 제목 (h1)             |
-| `{typography.title-lg}`   | 1.7rem             | 400  | 1.25           | −0.02em | `text-[1.7rem] tracking-[-0.02em]`                                | 히어로 전시 카드 제목                        |
-| `{typography.title-md}`   | 1.3rem             | 400  | 1.2            | −0.02em | `text-[1.3rem] leading-tight tracking-[-0.02em]`                  | 미디어 카드 제목 (h3)                        |
-| `{typography.title-sm}`   | 1.125rem           | 600  | 1.4            | 0       | `text-lg font-semibold`                                           | 소개 카드 소제목                             |
-| `{typography.body-lg}`    | 1.125rem           | 400  | 1.6            | 0       | `text-lg`                                                         | 페이지 제목 밑 설명문                        |
-| `{typography.body}`       | 1rem               | 400  | 1.6 (본문 1.8) | 0       | `text-base leading-relaxed`                                       | 일반 본문                                    |
-| `{typography.body-sm}`    | 0.875rem           | 400  | 1.6            | 0       | `text-sm leading-relaxed`                                         | 카드 설명 · 메타 · 푸터 (**가장 많이 쓰임**) |
-| `{typography.label}`      | 0.875rem           | 600  | 1.5            | +0.08em | `text-sm font-semibold uppercase tracking-[0.08em]`               | 버튼 라벨 · 데스크톱 내비                    |
-| `{typography.eyebrow}`    | 0.75rem            | 600  | 1.35           | +0.12em | `text-xs font-semibold uppercase tracking-[0.12em]`               | 섹션 eyebrow · 카드 메타 라벨                |
-| `{typography.caption}`    | 0.75rem            | 400  | 1.5            | 0       | `text-xs`                                                         | 저작권 · 보조 설명                           |
+- ①·②는 `_components/public-ui.ts`의 클래스 상수로만 쓴다. 색이 없는 `titleTypeClass` · `subheadingTypeClass`(사진 위 흰 글자 등)와 잉크 색을 붙인 `pageTitleClass` · `sectionHeadingClass`가 있다.
+- ③·④는 Tailwind 기본 `text-base` · `text-sm`이다. 행간(1.75 · 1.5)은 `globals.css`의 `@theme`이 정하므로 호출부에서 `leading-[…]`를 붙이지 않는다.
+- 리치 텍스트(활동 · 전시 상세 본문, 모집 공고, 졸업스냅 안내)는 `public-rich-text` 클래스를 붙인다. `RichTextContent`의 대시보드용 기본 크기를 본문 ③ · 본문 안 h2/h3 ② · 코드 ④로 바꾼다.
+- `text-xs` · `text-lg` · `text-xl` 이상과 그 밖의 임의 크기(`text-[…rem]`)는 쓰지 않는다. `md:`로 한 단계 키우는 것도 ①·② 상수 안의 것뿐이다.
+- 예외 둘: 헤더 · 푸터 로고 옆 글자(`text-[0.8rem]` 두 줄 = 로고 높이 1.92rem, 로고 그림의 일부)와 사진가 모달의 사진 없는 자리 머리글자(`text-[3rem]`, 글이 아니라 장식).
 
-`SectionShell`의 eyebrow만 자간이 한 단계 넓다(`tracking-[0.16em]`) — 섹션 최상위 라벨이라 의도적으로 더 벌린 것이며 그대로 유지한다.
+### 자간 · 줄바꿈
 
-### 자간 원칙
-
-- **큰 글자는 좁힌다**: 1.3rem 이상은 전부 `tracking-[-0.02em]`. 예외 없음.
-- **작은 대문자는 벌린다**: 대문자 라틴 라벨은 `+0.08em`(버튼) / `+0.12em`(eyebrow) / `+0.16em`(섹션 eyebrow).
-- **본문은 건드리지 않는다**: 1rem 이하 한글 본문에 자간을 주지 않는다.
-- 헤더 로고의 `tracking-[-0.05em]`은 좁은 폭에 긴 기관명을 넣기 위한 국소 예외다. 다른 곳에 복제하지 말 것.
+- **제목만 살짝 좁힌다**: −0.01em. 예전 −0.02em은 한글 획이 붙어 보여 줄였다. 한글에 그 이상 음수 자간을 주지 않는다.
+- **대문자 라벨은 벌린다**: 버튼·내비 +0.04em, eyebrow +0.08em.
+- **본문은 건드리지 않는다.**
+- **줄은 어절 단위로 바꾼다**: `body`에 `word-break: keep-all` + `overflow-wrap: break-word`. 공백 없는 긴 링크 이름과 사용자가 입력한 제목(카드 · 행 제목, 링크트리 그룹 이름)은 해당 요소에서 `wrap-anywhere`로 따로 푼다 — `break-word`는 최소 폭 계산에 들어가지 않아 격자 칸과 `items-start` 열이 가장 긴 어절만큼 넓어진다. 어절 사이에서는 그대로 `keep-all`로 끊긴다.
+- 숫자가 세로로 맞아야 하는 곳(계좌번호, 기수 연도, 사진가 기수)은 `tabular-nums`. 고정폭 글꼴(`font-mono`)은 쓰지 않는다.
 
 ### 대문자 사용 규칙
 
-`uppercase`는 **라틴 문자에만** 적용한다. 한글에는 `uppercase`가 아무 효과가 없어 무해해 보이지만, 라틴이 섞인 문자열에서 의도치 않은 결과를 낳는다.
-
-- ✅ eyebrow (`Latest Activities`, `Quick Access`, `Since`), 버튼 라벨(`ABOUT`, `ARCHIVE`), 내비 항목
-- ❌ 한글 제목, 한글 본문, 사용자 입력 데이터(전시명·활동명)
-
-### 은퇴시킬 임의 크기
-
-아래 값들은 스케일 밖의 잔여물이다. 새 코드에서 쓰지 말고, 기존 코드를 만지면 오른쪽 값으로 정리한다.
-
-| 사용 중                                             | → 대체                       |
-| --------------------------------------------------- | ---------------------------- |
-| `text-[2.8rem]` (에러/404 페이지)                   | `text-[2.5rem]` = `headline` |
-| `text-[1.75rem]`, `text-[1.8rem]`                   | `text-[1.7rem]` = `title-lg` |
-| `text-[1.2rem]`, `text-[1.15rem]`                   | `text-[1.3rem]` = `title-md` |
-| `text-[0.95rem]`, `text-[0.9rem]`, `text-[0.85rem]` | `text-sm` = `body-sm`        |
-| `text-[0.8rem]`                                     | `text-xs` = `caption`        |
+`uppercase`는 **라틴 라벨에만** 적용한다 — eyebrow(`Latest Activities`, `Bank Transfer`), 버튼, 내비. 한글 제목·본문·사용자 데이터(전시명·활동명)에는 쓰지 않는다. 한글 라벨(은행·계좌번호 등)은 eyebrow 대신 `text-sm text-(--text-muted)`로 쓴다.
 
 ## Layout
 
-### 컨테이너
+### 컨테이너 — `public-container` 하나
 
-| 이름       | 폭     | Tailwind         | 용도                                        |
-| ---------- | ------ | ---------------- | ------------------------------------------- |
-| **기본**   | 1200px | `max-w-[1200px]` | 헤더 · 푸터 · 모든 섹션 · 일반 페이지       |
-| **와이드** | 1400px | `max-w-[1400px]` | 활동 기록 그리드처럼 이미지가 주인공인 격자 |
-| **읽기**   | 800px  | `max-w-200`      | 후원 안내처럼 글이 주인공인 페이지          |
-| **문단**   | 768px  | `max-w-3xl`      | 섹션 설명문 (`SectionShell` description)    |
+`globals.css`의 `@utility public-container`. 매그넘의 page-width(최대 1396px, 좌우 25 → 50px)를 Tailwind 브레이크포인트로 옮긴 것이다. 헤더·푸터·모든 페이지가 이것 하나를 쓴다.
 
-> `max-w-300`과 `max-w-[1200px]`는 **완전히 같은 값**이다(Tailwind v4에서 `300 × 0.25rem = 75rem = 1200px`). 두 표기가 코드에 섞여 있는데, 신규 코드는 **`max-w-[1200px]`로 통일**한다. 값이 다르다고 오해해 "고치는" 일을 막기 위한 규칙이다.
+| 화면 폭       | 좌우 여백 | 콘텐츠 폭 (sizes 계산 기준) |
+| ------------- | --------- | --------------------------- |
+| < 768px       | 20px      | `100vw - 40px`              |
+| 768 ~ 1279px  | 40px      | `100vw - 80px`              |
+| 1280 ~ 1439px | 64px      | `100vw - 128px`             |
+| ≥ 1440px      | 64px      | **1312px** 고정             |
 
-### 거터와 섹션 리듬
+글이 주인공인 블록 안에서는 읽기 폭을 따로 좁힌다 — 본문 `max-w-3xl`(768px), 행의 글 칸 `max-w-[34rem]`.
+
+### 섹션 리듬
 
 ```
-페이지 좌우 거터 : px-4 md:px-8          (16px → 32px)
-섹션 상하 여백   : py-12 md:py-16         (48px → 64px)
-섹션 헤더 하단   : mb-10 md:mb-12         (40px → 48px)
+SectionShell (가운데 머리)  : py-16 md:py-24        (64px → 96px), 머리 아래 mb-12 md:mb-16
+EditorialSection (왼쪽 머리): py-10 md:py-14        (40px → 56px), lg 이상 4/8 칸 grid gap-10
+PageTitleHero               : pt-12 pb-14 md:pt-20 md:pb-20
+사진·글 행 사이             : space-y-16 md:space-y-28 (전시 목록은 20 → 32)
+사진 격자                   : gap-x-10, gap-y-14 md:gap-y-16
 ```
 
-`SectionShell` 컴포넌트가 이 리듬을 캡슐화한다. **공개 사이트의 새 섹션은 반드시 `SectionShell`로 감싼다** — 여백을 직접 쓰기 시작하면 리듬이 즉시 무너진다.
+섹션 사이에 선을 긋지 않는다. 다음 섹션은 여백과 eyebrow로 시작한다.
 
-### 간격 스케일
+### 사진 배치 패턴
 
-4px 배수만 쓴다. 홀수 값이나 임의 px 여백은 금지.
-
-| 토큰                     | 값   | Tailwind       | 쓰는 곳                            |
-| ------------------------ | ---- | -------------- | ---------------------------------- |
-| `{spacing.xxs}`          | 4px  | `gap-1`        | 아이콘과 글자 사이                 |
-| `{spacing.xs}`           | 8px  | `gap-2`        | 메타 정보 묶음                     |
-| `{spacing.sm}`           | 12px | `gap-3`        | 버튼 그룹 · 조밀한 그리드          |
-| `{spacing.md}`           | 16px | `p-4` `gap-4`  | 소형 카드 패딩 · 모바일 거터       |
-| `{spacing.lg}`           | 20px | `p-5`          | **미디어 카드 메타 영역 패딩**     |
-| `{spacing.xl}`           | 24px | `p-6` `gap-6`  | 패널 패딩 · 표준 그리드 간격       |
-| `{spacing.xxl}`          | 32px | `gap-8` `px-8` | 미디어 그리드 간격 · 데스크톱 거터 |
-| `{spacing.section-y}`    | 48px | `py-12`        | 섹션 세로 (모바일)                 |
-| `{spacing.section-y-md}` | 64px | `md:py-16`     | 섹션 세로 (데스크톱)               |
-
-**카드 패딩 결정 규칙**: 이미지 밑 메타 영역 = `p-5` / 텍스트만 있는 소형 카드 = `p-4` / 독립 패널·CTA 박스 = `p-6`.
+| 패턴                 | 구성                                                                                       | 쓰는 곳                                                        |
+| -------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
+| **전면 사진 히어로** | 헤더 아래 화면의 86%를 덮는 사진 + 아래쪽 그라디언트 위 eyebrow·제목·메타·링크             | 홈 첫 화면(가로 사진). 세로 포스터는 포스터 띠(`hero-feature`) |
+| **사진 · 글 행**     | 사진 58%(3:2) 또는 포스터 38→34%(2:3) + 글. 행마다 좌우를 바꾼다. 모바일은 사진 위·글 아래 | 홈 최근 활동 앞 2건, 활동 기록 첫 건, 전시 목록                |
+| **캡션 격자**        | 테두리 없는 3:2 사진 + 아래 메타 · 제목 · 요약                                             | 홈 최근 활동 3건째부터(2열), 활동 기록(3열)                    |
+| **원본 비율 갤러리** | justified rows, 크롭 없음, 테두리 없음                                                     | 활동·전시 상세                                                 |
+| **가는 선 목록**     | 머리선 · 행 구분선 모두 1px `surface-border`                                               | 연간 활동 · 연혁 · 계좌 · 사용처 · 첨부 · 링크트리 · 퀵링크    |
 
 ### 브레이크포인트
 
-| 이름 | 폭     | 주요 변화                                                  |
-| ---- | ------ | ---------------------------------------------------------- |
-| 기본 | ~639px | 1열. 헤더 72px + 햄버거 메뉴. 갤러리 1열 고정              |
-| `sm` | 640px  | 카드 그리드 2열. 갤러리 justified rows 수학 시작           |
-| `md` | 768px  | **데스크톱 내비 전환점.** 헤더 80px, 거터 32px, 히어로 2열 |
-| `lg` | 1024px | 카드 그리드 3열. 갤러리 기준 3열                           |
+| 이름 | 폭     | 주요 변화                                                       |
+| ---- | ------ | --------------------------------------------------------------- |
+| 기본 | ~639px | 1열. 헤더 72px + 햄버거. 사진·글 행은 위아래로                  |
+| `sm` | 640px  | 캡션 격자 2열                                                   |
+| `md` | 768px  | **데스크톱 내비 전환점.** 헤더 80px, 여백 40px, 사진·글 행 가로 |
+| `lg` | 1024px | 캡션 격자 3열(활동 기록), EditorialSection 4/8 칸               |
+| `xl` | 1280px | 컨테이너 여백 64px, 행 간격 64px                                |
 
-`md`(768px)가 이 사이트의 실질적 전환점이다. 헤더 높이·내비 형태·거터·히어로 레이아웃이 모두 여기서 바뀐다.
-
-> 아카이브/링크트리 페이지는 `max-[1024px]` `max-[900px]` `max-[768px]` 같은 **max-width 질의**를 쓴다. 나머지 사이트는 모바일 우선(min-width)이다. 신규 코드는 **모바일 우선으로 작성**하고, 기존 max-width 질의는 손댈 때 뒤집는다.
-
-### 그리드 패턴
-
-| 대상                      | 클래스                                                | 간격 |
-| ------------------------- | ----------------------------------------------------- | ---- |
-| 미디어 카드 (활동/전시)   | `grid gap-8 sm:grid-cols-2 lg:grid-cols-3`            | 32px |
-| 텍스트 카드 (퀵링크/소개) | `grid gap-4 sm:grid-cols-2 lg:grid-cols-3`            | 16px |
-| 히어로                    | `grid gap-10 md:grid-cols-[1.1fr_0.9fr] md:items-end` | 40px |
-| 포스터 (전시 목록)        | 3열 → 1열, `aspect-[2/3]`                             | 40px |
-
-**이미지가 있는 그리드는 간격을 넓게(gap-8), 텍스트만 있는 그리드는 좁게(gap-4)** — 사진끼리 붙으면 서로 간섭하기 때문이다.
+모두 모바일 우선(min-width) 질의다. 예전 `max-[1024px]` 류 질의는 걷어 냈다.
 
 ### 헤더 오프셋
 
-헤더가 `position: fixed`이므로 본문은 반드시 `PublicHeaderSafeArea`로 감싼다. 높이는 변수로만 참조한다.
-
-```
---public-header-height-mobile : 72px
---public-header-height-desktop: 80px
-```
-
-`pt-[72px]` 같은 하드코딩 금지. `pt-[var(--public-header-height-mobile)] md:pt-[var(--public-header-height-desktop)]`.
+헤더가 `position: fixed`이므로 본문은 `PublicHeaderSafeArea`로 감싼다. 높이는 변수로만 참조한다(`--public-header-height-mobile` 72px / `-desktop` 80px). 전면 사진 높이도 `calc(100svh - var(--public-header-height-desktop))` 처럼 이 변수에서 계산한다.
 
 ## Elevation & Depth
 
-깊이의 **1차 언어는 그림자가 아니라 테두리**다. 그림자는 "실제로 다른 레이어에 떠 있는 것"에만 허용된다.
+깊이는 거의 쓰지 않는다. 화면은 평평하고, 위계는 크기와 여백이 만든다.
 
-| 레벨                | 처리                                           | 사용처                                         |
-| ------------------- | ---------------------------------------------- | ---------------------------------------------- |
-| **0 — 평면 (기본)** | 그림자 없음. `border` 1px만                    | 모든 카드 · 버튼 · 패널 · 이미지 프레임        |
-| **1 — 부착**        | `shadow-[0_2px_10px_var(--shadow-strong)]`     | 스크롤된 헤더 (`scrollY > 50`)                 |
-| **2 — 떠 있음**     | `shadow-[0_4px_15px_var(--shadow-strong)]`     | 내비 드롭다운 · 링크트리 카드                  |
-| **3 — 오버레이**    | `bg-black/90` 전면 + 컨트롤 `backdrop-blur-sm` | 라이트박스 · 모바일 메뉴 백드롭(`bg-black/25`) |
+| 레벨                | 처리                                           | 사용처                                        |
+| ------------------- | ---------------------------------------------- | --------------------------------------------- |
+| **0 — 평면 (기본)** | 그림자 · 테두리 없음                           | 사진 · 카드 · 섹션 · 버튼 전부                |
+| **1 — 부착**        | `shadow-[0_2px_10px_var(--shadow-strong)]`     | 스크롤된 헤더 (`scrollY > 50`)                |
+| **2 — 떠 있음**     | `shadow-[0_4px_15px_var(--shadow-strong)]`     | 내비 드롭다운 · 사진가 정보 모달              |
+| **3 — 오버레이**    | `bg-black/90` 전면 + 컨트롤 `backdrop-blur-sm` | 라이트박스 · 모달 백드롭 · 모바일 메뉴 백드롭 |
 
-### 그림자 규칙
-
-1. **그림자 색은 반드시 `var(--shadow-strong)`**를 쓴다. `rgba(0,0,0,0.1)` 하드코딩은 다크 모드에서 보이지 않는다(다크의 `--shadow-strong`은 알파 0.48로 훨씬 진하다).
-2. **카드에 기본 그림자를 주지 않는다.** 부양감이 필요하면 그림자 대신 `hover:border-(--surface-strong-border)`로 테두리를 승격시킨다.
-3. hover에서 그림자를 키우지 않는다. 이 사이트의 hover는 **테두리 · 바탕 · 위치**로 표현한다.
-
-### 반투명 표면
-
-어두운 오버레이 위 컨트롤만 반투명을 쓴다: `bg-white/10` + `backdrop-blur-sm`, hover 시 `bg-white/20`. 밝은 배경 위에는 반투명 표면을 쓰지 않는다.
+그림자 색은 반드시 `var(--shadow-strong)`. 카드에 그림자를 주지 않고, hover에서 그림자를 키우지 않는다.
 
 ## Shapes
 
 ### 반경 — 값이 두 개뿐인 시스템
 
-| 토큰             | 값      | 허용 대상                                                          |
-| ---------------- | ------- | ------------------------------------------------------------------ |
-| `{rounded.none}` | **0px** | 카드, 버튼, 패널, 이미지 프레임, 입력, 드롭다운 — **기본값**       |
-| `{rounded.full}` | 9999px  | 아이콘 버튼(테마 토글 36px, 라이트박스 44px), 상태 칩, 카운터 배지 |
+| 토큰             | 값      | 허용 대상                                           |
+| ---------------- | ------- | --------------------------------------------------- |
+| `{rounded.none}` | **0px** | 사진, 버튼, 패널, 모달, 입력, 드롭다운 — **기본값** |
+| `{rounded.full}` | 9999px  | 아바타, 아이콘 버튼(테마 토글, 라이트박스), 상태 칩 |
 
-**중간값은 존재하지 않는다.** `rounded-sm` / `rounded-md` / `rounded-lg` / `rounded-xl` / `rounded-2xl` / `rounded-[5px]`는 전부 이 시스템 밖이다. 각진 모서리가 사진 프레임과 UI를 같은 기하로 묶는 장치이므로, 한 군데만 둥글어져도 그 요소가 다른 시스템에서 온 것처럼 보인다.
-
-판단 기준 한 줄: **원형이어야 할 것만 원형, 나머지는 전부 각짐.**
+`rounded-sm/md/lg/xl/2xl/[5px]`는 이 시스템 밖이다. **원형이어야 할 것만 원형, 나머지는 전부 각짐.**
 
 ### 선 두께
 
-| 두께 | 용도                                                                                   |
-| ---- | -------------------------------------------------------------------------------------- |
-| 1px  | 기본 테두리 전부 (`border`)                                                            |
-| 2px  | 강조 하단선 (`border-b-2` — 링크트리/후원 제목), 내비 밑줄, 드롭다운 상단선, 햄버거 바 |
-| 4px  | 좌측 강조 바 (`border-l-4` — 항목 리스트)                                              |
+| 두께 | 용도                                                    |
+| ---- | ------------------------------------------------------- |
+| 1px  | 목록 머리선 · 행 구분선 · 푸터 내부 구분선              |
+| 2px  | 보조 버튼 테두리, 내비 밑줄, 드롭다운 상단선, 햄버거 바 |
+
+왼쪽 강조 바(`border-l-4`)와 제목 밑 2px 선(`border-b-2`)은 걷어 냈다.
 
 ### 이미지 프레임
 
-| 비율      | Tailwind         | 용도                                                       |
-| --------- | ---------------- | ---------------------------------------------------------- |
-| **4 / 3** | `aspect-4/3`     | 활동 카드, 히어로 전시 카드, 아카이브 타일 — **기본 비율** |
-| **2 / 3** | `aspect-[2/3]`   | 전시 포스터 (세로형)                                       |
-| **1 / 1** | `aspect-square`  | 프로필 아바타                                              |
-| 원본 비율 | `--photo-aspect` | 사진 갤러리 (justified rows — 크롭 없음)                   |
+| 비율      | 용도                                                           |
+| --------- | -------------------------------------------------------------- |
+| **3 / 2** | 활동 사진(행·캡션 격자) — **기본 비율**. 35mm 필름과 같은 비율 |
+| **2 / 3** | 전시 포스터                                                    |
+| 화면 비율 | 홈 전면 사진 (`object-cover`)                                  |
+| **1 / 1** | 아바타 · 사진가 모달 사진                                      |
+| 원본 비율 | 사진 갤러리 (justified rows — 크롭 없음)                       |
 
-프레임은 언제나 각지고(`{rounded.none}`), 이미지는 `object-cover`로 채운다. 단 **사진 갤러리와 라이트박스는 크롭하지 않는다** — 프레임 자체를 사진 비율에 맞춘다(계산은 `app/(home)/globals.css`의 `.photo-gallery` 참조).
+### 사진 위 글자
 
-### 오버레이 그라디언트
-
-이미지 위 텍스트에는 반드시 그라디언트를 깐다.
-
-- 타일(4/3): `bg-gradient-to-t from-[rgba(0,0,0,0.7)] to-transparent`
-- 포스터(2/3): `bg-gradient-to-t from-[rgba(0,0,0,0.9)] via-[rgba(0,0,0,0.6)] to-transparent`, 최소 높이 `min-h-1/2`
-- 포스터 텍스트에는 `[text-shadow:0_2px_4px_rgba(0,0,0,0.5)]`를 추가한다 (밝은 사진 대비)
-
-**모바일에서는 오버레이를 항상 보이게 한다**(`max-[768px]:opacity-100`). hover가 없는 기기에서 정보가 사라지기 때문이다.
+사진 위에 글자를 얹는 곳은 **홈 전면 사진 하나뿐**이다. 글 뒤에는 아래 75%에서 글 위 55%까지 검정을 깔고, 그 위 8rem 에서 투명으로 흐리게 한 그라디언트 한 장을 둔다. 사진이 아무리 밝아도 흰 글자가 4.5:1 이상이다(흰 바탕에서 작은 eyebrow 4.7:1). 목록의 사진에는 글자를 얹지 않는다 — 캡션은 사진 **아래**에 두어 hover 없는 기기에서도 항상 보인다.
 
 ## Components
 
+반복되는 클래스 묶음은 `app/(home)/_components/public-ui.ts`에 있다 — `eyebrowClass`, `buttonPrimaryClass`, `buttonOutlineClass`, `groupButtonLabelClass`, `textLinkClass`, `sectionHeadingClass`, `backLinkClass`. 같은 문자열을 파일마다 다시 쓰지 말고 이것을 import 한다.
+
 ### `site-header` — 고정 헤더
 
-- `fixed inset-x-0 top-0 z-[1000]`, 높이 `72px` → `md:80px`, 바탕 `{colors.surface-elevated}`
-- 기본은 `border-transparent`. **스크롤 50px 초과** 시 `border-b-(--surface-border)` + 레벨 1 그림자. 전환 `duration-300`
-- 내부 컨테이너 `max-w-[1200px] px-4 md:px-8`
-- 좌측 로고(`min-h-11` 확보) · 우측 내비 + 테마 토글 · `md` 미만에서는 햄버거
+- `fixed inset-x-0 top-0`, 높이 72px → `md:80px`, 바탕 `{colors.surface-elevated}`, 안쪽은 `public-container`
+- 스크롤 50px 초과 시 하단 헤어라인 + 레벨 1 그림자
+- 왼쪽 로고, 오른쪽 내비 + 테마 토글. `md` 미만은 햄버거
 
-### `nav-link` — 데스크톱 내비 링크
+### `nav-link` / `nav-dropdown`
 
-- `{typography.label}` 대문자, `py-6`
-- **밑줄 성장 애니메이션**: `::after` 2px 바가 `w-0` → `hover:w-full`, `duration-300`
-- 활성 경로는 `after:w-full` 고정 (모바일은 `after:w-12`)
-- 활성 상태를 **색으로 표시하지 않는다** — 밑줄만으로 표현
+- `{typography.label}` — 14px · 500 · 대문자 · +0.04em
+- 활성·hover는 2px 밑줄이 자라는 것으로만 표시한다(색을 바꾸지 않는다)
+- 하위 메뉴 항목은 14px 400, hover 바탕 `{colors.surface-muted}`
 
-### `nav-dropdown` — 내비 하위 메뉴
+### `button-primary` · `button-outline`
 
-- `border-t-2 border-(--surface-strong-border)`(상단 강조선) + `{colors.surface-elevated}` 바탕 + 레벨 2 그림자
-- `min-w-[150px]`, 중앙 정렬(`left-1/2 -translate-x-1/2`), 반경 0
-- `invisible opacity-0` → 열림 상태에서 `visible opacity-100`, 항목 hover는 `bg-(--surface-muted)`
-- **부모 항목은 이동하지 않는다.** hover(마우스)·focus(키보드)로 펼쳐지고, 클릭/탭은 열기·닫기 토글이다. 실제 이동은 하위 항목 선택으로만 일어난다
-- 열림 여부의 근거는 하이드레이션 이후 `data-open` 하나뿐이다. CSS 로만 여는 경로(`parent-hovered:` / `group-focus-within:`)는 하이드레이션 전 폴백으로만 붙는다 — 남겨 두면 `:hover` 가 "클릭으로 닫기"를 무시해 화면과 `aria-expanded` 가 어긋난다
+| 클래스               | 모양                                                                                       | 쓰는 곳                    |
+| -------------------- | ------------------------------------------------------------------------------------------ | -------------------------- |
+| `buttonPrimaryClass` | `{colors.accent}` 채움 + `accent-foreground` 글자, hover 시 opacity 0.8                    | 한 화면에 하나뿐인 주 행동 |
+| `buttonOutlineClass` | 투명 + 2px `text-primary` 테두리, hover 시 반전(`bg-(--text-primary) text-(--bg-primary)`) | 그 밖의 버튼               |
 
-### `theme-toggle` — 라이트/다크/시스템 3분할
+- 공통: 높이 48px → `md:52px`, 좌우 28px → `md:40px`, 14px · 500 · 대문자 · +0.04em, 반경 0
+- 카드 전체가 링크일 때 안의 "버튼처럼 보이는 표시"는 `groupButtonLabelClass` — 실제 링크는 바깥 `group`이고, 반전도 `group-hover`로 따라간다
+- 글 속 링크는 `textLinkClass`(밑줄 + 44px 터치 높이), 상세 페이지 위 "돌아가기"는 `backLinkClass`(`← ` + 흐린 글자)
 
-- `rounded-full` 컨테이너 + `border-(--surface-border)` + `p-1`
-- 버튼 3개 각 `h-9 w-9 rounded-full`, 아이콘 `h-4 w-4` (lucide `Sun` / `Moon` / `Monitor`)
-- 활성: `bg-(--accent) text-(--accent-foreground)` / 비활성: `text-(--text-primary) hover:bg-(--surface-muted)`
-- `role="group"` + `aria-label` + 각 버튼 `aria-pressed` 필수
+### `eyebrow`
 
-### `button-primary` — 주 CTA
+`eyebrowClass` — ④ 14px · 500 · 대문자 · +0.08em · `{colors.text-muted}`. 블록 머리에 라틴 한두 단어로 쓴다(`Latest Activities`, `Archive`, `Bank Transfer`). 문장을 넣지 않는다.
 
-```
-inline-flex border border-(--surface-strong-border) bg-(--accent)
-px-6 py-3 text-sm font-semibold uppercase tracking-[0.08em]
-text-(--accent-foreground) transition hover:opacity-90
-```
+### `section-shell` — 가운데 머리 섹션
 
-한 화면에 **하나만** 둔다. 채움이 곧 우선순위 신호다.
+`SectionShell` — eyebrow · `{typography.subheading}` 제목 · 짧은 설명을 가운데 정렬로 쌓고 그 아래에 내용을 둔다. 섹션 사이 선 없음. 홈의 "최근 활동 기록", "자주 찾는 링크"가 이것이다.
 
-### `button-secondary` — 보조 CTA
+### `page-title-hero` — 하위 페이지 머리
 
-```
-inline-flex border border-(--surface-strong-border)
-px-6 py-3 text-sm font-semibold uppercase tracking-[0.08em]
-text-(--text-primary) transition hover:bg-(--text-primary) hover:text-white
-```
+`PageTitleHero({ eyebrow?, title, description? })` — 가운데 정렬, `{typography.title}` 제목 · `{typography.body}` 설명, 아래 구분선 없음. 페이지의 `public-container` 안에 둔다.
 
-hover 시 **명암 반전**이 이 사이트의 서명 인터랙션이다.
-⚠️ `hover:text-white`는 다크 모드에서 밝은 바탕 위 흰 글자가 된다 — 신규 코드는 `hover:text-(--bg-primary)`를 쓴다.
+### `editorial-section` — 왼쪽 머리 섹션
 
-### `card-media` — 이미지 카드 (활동/전시)
+`EditorialSection({ eyebrow?, title, headingId?, children })` — `lg` 이상에서 왼쪽 4칸에 eyebrow·제목, 오른쪽 8칸에 본문. 제목은 `{typography.subheading}`(`sectionHeadingClass`). 그 아래 폭에서는 위아래로 쌓는다. 소개·모집·후원처럼 **글이 주인공인 페이지**의 기본 단위다.
 
-```
-group flex flex-col h-full overflow-hidden
-border border-(--surface-strong-border) bg-(--surface-elevated)
-transition-transform duration-300 hover:scale-[1.03]
-```
+### `hero-feature` — 홈 히어로
 
-- 이미지 영역: `relative shrink-0 aspect-4/3 overflow-hidden` + `next/image fill object-cover`
-- 메타 영역: `space-y-2 p-5`
-- 순서 고정: **eyebrow(날짜, `{typography.eyebrow}`) → 제목(`{typography.title-md}`) → 설명(`text-sm line-clamp-2 text-(--text-muted)`)**
-- `aria-label="{제목} 상세 보기"` 필수
+`HeroShowcase` 안의 `HeroFeatureView`. 레이아웃은 아래 모양만 안다(`features/public/model/home-hero-feature.ts`).
 
-### `card-quicklink` — 텍스트 링크 카드
-
-```
-group flex flex-col h-full min-w-0
-border border-(--surface-border) bg-(--surface-elevated) p-4
-transition hover:border-(--surface-strong-border) hover:bg-(--surface-muted)
+```ts
+type HeroFeature = {
+  href;
+  imageUrl; // null 이면 사진 자리에 "포스터 준비 중"
+  imageAlt;
+  eyebrow;
+  title;
+  meta;
+  layout: "cover" | "poster";
+  aspectRatio; // poster 프레임 비율(가로/세로). 모르면 null → 2:3
+  testIds: { link; image; meta };
+};
 ```
 
-- 순서: 그룹명(eyebrow) → 이름(`text-base font-semibold`) → URL(`truncate text-xs`)
-- 외부 링크는 `target="_blank" rel="noopener noreferrer"`
-- **공백 없는 긴 URL 대응**: 이름에 `wrap-anywhere`, URL에 `truncate`, 컨테이너에 `min-w-0`
+대시보드 사이트 설정의 "홈 첫 화면"에서 고른 대상을 `toHeroFeatures()`가 이 모양(장 목록)으로 바꾼다. 기본은 진행 중이거나 다가오는 전시 중 가장 이른 것, 없으면 가장 최근에 끝난 전시다. 특정 전시(여러 개, 최대 10개, 순서대로) · 활동 · 졸업스냅을 고를 수도 있다. 다른 대상을 올리려면 이 모양으로 바꾸는 함수 하나만 추가한다. 보여 줄 전시가 하나도 없으면 전면 사진과 같은 높이의 빈 면에 "준비 중"을 둔다(링크 아님).
 
-### `card-panel` — 안내/CTA 박스
+| 대상     | `layout`                                                                     | eyebrow           | `testIds` (link · image · meta)                                                                    |
+| -------- | ---------------------------------------------------------------------------- | ----------------- | -------------------------------------------------------------------------------------------------- |
+| 전시     | `poster`                                                                     | `Exhibition`      | `home-hero-exhibition-card-<id>` · `home-hero-exhibition-image` · `home-hero-exhibition-meta`      |
+| 활동     | `cover`                                                                      | `Activity`        | `home-hero-activity-feature-<id>` · `home-hero-activity-image` · `home-hero-activity-meta`         |
+| 졸업스냅 | 저장된 사진이 가로로 넓으면 `cover`, 그 밖(세로·정사각·크기 모름)은 `poster` | `Graduation Snap` | `home-hero-graduation-snap` · `home-hero-graduation-snap-image` · `home-hero-graduation-snap-meta` |
 
-```
-border border-(--surface-strong-border) bg-(--surface-elevated) p-6 text-center
-```
+링크에는 `data-hero-layout="cover"` 또는 `"poster"`가 붙는다.
 
-빈 상태 안내와 섹션 하단 CTA에 공용. 빈 상태 문구는 `text-sm text-(--text-muted)`.
+- **`cover` — 전면 사진**: 가로 사진이 헤더 아래 화면 높이의 86%를 덮는다(첫 화면 아래 흰 바탕이 살짝 보이게)(`object-cover`, `sizes="100vw"`). 패럴랙스로 최대 110px 내려가므로 프레임 위로 110px 더 잡는다. 글은 아래쪽 그라디언트 한 장(위 "사진 위 글자") 위에 흰색 eyebrow · 제목 · 메타 · "자세히 보기".
+- **`poster` — 포스터 띠**: 포스터를 자르지 않고(`object-contain`) `bg-secondary` 띠 위 글 옆에 둔다. 띠는 헤더 아래 화면 높이의 86%(최소 높이라 글이 길면 늘어난다)이고 포스터가 띠의 대부분(띠 - 4rem, 최대 56rem)을 채운다. 틀 비율은 포스터 실제 비율(전시는 서버에서 읽은 크기, 모르면 2:3)이다. md 이상 가로 화면에서만 포스터와 글을 나란히 두고 글 칸은 최소 18rem, 그 밖(모바일·세로 태블릿)은 포스터 위 · 글 아래로 쌓는다. 옆 글은 작게(제목 ②) 잉크 색.
+- 제목은 `<p>`다 — `cover`는 `{typography.title}`, `poster`는 포스터가 띠를 채우도록 한 단계 작은 `{typography.subheading}`. 히어로가 페이지 h1("연영회")보다 앞에 나오므로 제목 요소로 두지 않는다.
+- 사진은 두 모양 모두 `priority` + `fetchPriority="high"`(LCP).
+- **여러 전시 — `HeroCarousel`**: 고른 전시 중 공개로 불러온 것이 둘 이상이면 7초마다 다음 장으로 넘긴다(마지막 다음은 처음). 하나면 위와 같이 정적, 하나도 없으면 최근 전시. 모든 장을 서버가 그려 한 칸에 겹쳐 두므로 띠 높이는 가장 긴 장에 맞고 넘겨도 바뀌지 않는다. 첫 장만 `priority`, 나머지는 `loading="lazy"`로 페이지 load 뒤 다음 장 하나씩 미리 받는다. 띠 아래에 남은 시간 막대(2px)와 멈춤/재생 버튼 · 점(모두 44px 버튼, 점은 `aria-current`)을 둔다. 멈춤 버튼(다시 누를 때까지), 마우스 hover, 키보드 포커스(`:focus-visible`만), 탭 숨김이면 멈춘다. 감소 모드에는 막대 · 멈춤 버튼이 없고 저절로 넘기지 않는다. 회전 영역은 `aria-roledescription="carousel"`, 장은 `"slide"` + `aria-label="n / 총"`, 장 목록은 회전 중 `aria-live="off"`, 멈춘 동안 `"polite"`.
+- 키보드 포커스: 링크를 덮는 사진이 링크의 box-shadow 를 가리므로 링크 맨 위의 빈 요소에 두 색 띠를 그린다(안쪽 6px 검정 70%, 가장자리에서 2~4px 흰 선). 밝은 사진 · 어두운 사진 · 포스터 띠(라이트/다크) 어디서든 보인다.
+- 사진 아래 소개 블록: eyebrow · h1 "연영회" + "연세대학교 사진 동아리" · 소개문 · CTA 3개 · `Since 1966` / `Recent Activity` 한 줄
 
-### `card-poster` — 전시 포스터 카드
+### `image-with-text-row` — 사진 · 글 행
 
-- `aspect-[2/3] bg-black overflow-hidden`, hover `-translate-y-[5px]`
-- 하단 그라디언트 + 흰 글자 + `text-shadow`
-- 우상단에 조회수 배지(`rounded-full bg-black/40 px-2.5 py-1 backdrop-blur-sm`)
+`ImageWithTextRow` (`_components/editorial-media.tsx`). 사진과 글 전체가 하나의 링크다.
 
-### `card-tile` — 아카이브 타일
+- `orientation="landscape"`: 사진 58%, 3:2 — `ROW_LANDSCAPE_SIZES`
+- `orientation="portrait"`: 포스터 38% → `lg` 34%, 2:3 — `ROW_PORTRAIT_SIZES`
+- `reverse`로 행마다 좌우를 바꾼다. 글 칸: 부제(`{typography.small}` muted) → `{typography.subheading}` → 메타 → 요약(4줄까지) → `groupButtonLabelClass` 표시
+- hover: 사진만 프레임 안에서 1.03배(감소 모드에서는 고정)
 
-- `aspect-[4/3]`, 바탕 `bg-(--surface-border)`(로딩 중 플레이스홀더), hover `scale-[1.02]`
-- 오버레이는 데스크톱 hover 시에만, **모바일은 항상 표시**
+### `photo-caption-card` — 캡션 격자 카드
 
-### `eyebrow-label` — 대문자 라벨
+`PhotoCaptionCard`. 테두리 없는 3:2 사진, 그 아래 메타(날짜 · 조회수, `{typography.small}`) → `{typography.subheading}`(hover 시 밑줄. 활동 기록 목록 격자는 `compactTitle` 로 `{typography.body}` 500) → 요약 2줄(`{typography.body}`).
 
-```
-text-xs font-semibold uppercase tracking-[0.12em] text-(--text-muted)
-```
+### `hairline-list` — 가는 선 목록
 
-모든 블록의 머리. 라틴 대문자만. 섹션 최상위는 `tracking-[0.16em]`.
-
-### `section-shell` — 섹션 래퍼
-
-`SectionShell` 컴포넌트를 그대로 쓴다. 구조는 **eyebrow → 제목(h2) → 설명** 중앙 정렬 고정이며, 설명은 `mx-auto max-w-3xl`.
-
-### `page-title-hero` — 하위 페이지 제목
-
-`PageTitleHero` 컴포넌트. `border-b border-(--surface-border)` + `py-8 md:py-16` + 중앙 정렬. 하위 페이지는 예외 없이 이것으로 시작한다.
-
-### `site-footer` — 푸터
-
-- **라이트/다크 무관하게 항상 어두운 밴드**(`{colors.footer-bg}`)
-- 구조: 로고 블록 → `border-b` → 5열 정보 그리드(`lg:grid-cols-5`) → `border-t` → 저작권
-- 라벨 `text-[0.85rem] font-bold uppercase text-(--footer-muted)`, 내용 `text-[0.9rem] text-(--footer-muted)`
-- 링크는 `min-h-11 w-full`로 터치 타깃 확보, hover 시 `text-(--footer-text)`로 밝아짐
-- 긴 이메일/URL에 `break-all`
-
-### `photo-gallery-item` — 갤러리 타일
-
-`border-(--surface-border) bg-(--surface-muted)` + 반경 0. 레이아웃 수학은 전부 `globals.css`에 있고 `--photo-aspect`(**순수 숫자만**)로 제어한다. 상세 규칙과 함정 3가지는 `CLAUDE.md` 참조.
-
-### `photo-lightbox` — 확대 보기
-
-- `fixed inset-0 z-[1200] bg-black/90`, **portal 필수**(`.photo-gallery`의 `container-type`이 `fixed`를 가둠)
-- 컨트롤: `h-11 w-11 rounded-full bg-white/10 backdrop-blur-sm`, hover `bg-white/20`
-- 프레임: `width: min(90vw, calc(82svh * var(--photo-aspect)))` — 레터박스 없음
-- 접근성: `role="dialog"` `aria-modal="true"`, Esc·←·→ 지원, 배경 스크롤 잠금, 닫을 때 원래 버튼으로 포커스 복귀
+상자 대신 쓰는 목록 형식. 머리에 `border-t border-(--surface-border)`, 행마다 `border-b border-(--surface-border)` + 위아래 16~20px — 머리선도 행 구분선과 같은 연한 1px 헤어라인이다(진한 머리선을 쓰지 않는다). 연간 활동 · 연혁 · 계좌 정보 · 후원금 사용 내역 · 첨부 자료(`AttachmentList`) · 링크트리 · 퀵링크가 모두 이 형식이다.
 
 ### `badge-status` — 상태 칩
 
-```
-inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold
-```
+`rounded-full border px-2.5 py-0.5 text-sm font-medium` (④ label). 색은 위 "상태 표시 — 무채색으로만" 표를 따른다.
 
-색은 반드시 `--status-*` 토큰(위 Colors 참조)을 쓴다. **Tailwind 원시 팔레트 금지.**
+### `attachment-row` — 첨부 행
 
-### `attachment-row` — 첨부파일 행
+`AttachmentList`. 가는 선 목록의 행 — 아이콘 · 제목(500, hover 밑줄) · 파일명과 크기 또는 URL · 오른쪽 대문자 동작 라벨(`다운로드` / `링크 열기`). 파일은 `<a download>`, 링크는 새 탭.
 
-`border border-(--surface-border) bg-(--surface-muted) px-4 py-3`, 반경 **0**(현재 `rounded-lg` → 수정 대상), 아이콘과 라벨 `gap-3`.
+### `photo-gallery-item` — 상세 갤러리 타일
+
+테두리 없이 `bg-(--surface-muted)` 자리만 깐다. 레이아웃 수학은 전부 `globals.css`의 `.photo-gallery`에 있고 `--photo-aspect`(순수 숫자)로 제어한다.
+
+### `photo-lightbox` — 확대 보기
+
+변경 없음. `fixed inset-0 bg-black/90`, portal 필수, 원형 컨트롤 44px, Esc · ← · →, 닫을 때 포커스 복귀.
+
+### `member-modal` — 사진가 정보
+
+모서리 0, 레벨 2 그림자, 사진은 각진 정사각형, 닫기 버튼은 2px 테두리 버튼. 정보는 가는 선 목록. (예전의 둥근 모서리 · 큰 그림자 · 뒤쪽 빛 번짐은 걷어 냈다.)
+
+### `site-footer` — 푸터
+
+라이트/다크 무관하게 항상 어두운 밴드(`{colors.footer-bg}`). 라벨은 eyebrow(④ 14px · 500 · 대문자), 내용 · 저작권 줄 ④ 14px. 안쪽은 `public-container`. 매그넘은 밝은 회색 푸터지만, 어두운 밴드가 페이지 끝을 분명히 해 주어 유지했다.
 
 ## Do's and Don'ts
 
 ### Do
 
-- 색은 **CSS 변수로만** 참조한다 — `text-(--text-primary)`, `bg-(--surface-elevated)`. 다크 대응이 자동으로 따라온다.
-- 카드·버튼·이미지 프레임은 **반경 0**으로 만든다. 각진 기하가 이 사이트의 정체성이다.
-- **큰 제목일수록 얇게** 쓴다. 1.7rem 이상은 굵기 클래스를 생략(=400)하고 `tracking-[-0.02em]`을 준다.
-- 위계는 **테두리 2단계**로 표현한다 — 독립 개체는 `surface-strong-border`, 목록 구성원은 `surface-border`.
-- hover는 **테두리 승격 · 바탕 변화 · 미세 이동**으로 표현한다(`hover:border-(--surface-strong-border)`, `hover:bg-(--surface-muted)`, `hover:scale-[1.03]`).
-- 새 섹션은 **`SectionShell`**, 하위 페이지 머리는 **`PageTitleHero`**로 시작한다.
-- 모든 블록은 **대문자 라틴 eyebrow → 한글 제목** 순서로 쌓는다.
-- 그림자 색은 **`var(--shadow-strong)`**만 쓴다.
-- `bg-(--accent)` 위 글자는 반드시 **`text-(--accent-foreground)`**를 쓴다.
-- 이미지는 `next/image`에 **`sizes`를 반드시 명시**하고 비율은 4/3(가로) 또는 2/3(포스터)를 쓴다.
-- 모든 애니메이션을 **`useReducedMotion`으로 게이트**한다.
-- 버튼류 요소에 **kebab-case `data-testid`**를 붙인다(계약 테스트가 강제).
-- 터치 타깃은 **최소 44px**(`min-h-11` / `h-11 w-11`)을 확보한다.
+- 색은 **CSS 변수로만** 참조한다 — `text-(--text-primary)`, `bg-(--surface-muted)`.
+- 폭은 **`public-container`** 하나로 잡는다.
+- 덩어리는 **여백**으로 나눈다. 목록이 필요하면 가는 선 목록을 쓴다.
+- 제목은 **500**, 본문은 **400**. 제목 자간은 −0.01em까지만.
+- 글자 크기는 **네 단계**(① 제목 · ② 소제목 · ③ 본문 `text-base` · ④ 작은 글씨 `text-sm`) 중 하나로 고른다. ①·②는 `public-ui.ts` 상수로.
+- 블록은 **대문자 라틴 eyebrow → 한글 제목** 순서로 쌓는다.
+- 버튼은 `public-ui.ts`의 클래스를 쓴다. 주 버튼은 한 화면에 하나.
+- 사진 캡션은 사진 **아래**에 둔다.
+- `next/image`의 `sizes`는 실제 표시 폭으로 계산해 적고, 계산 근거를 주석으로 남긴다(아래 Imagery).
+- 모든 애니메이션은 `prefers-reduced-motion`으로 게이트한다.
+- 버튼류 요소에 kebab-case `data-testid`를 붙인다(계약 테스트가 강제).
+- 터치 타깃은 최소 44px(`min-h-11`).
 
 ### Don't
 
-- **둥근 모서리를 새로 만들지 않는다.** `rounded-sm/md/lg/xl/2xl/[5px]` 전부 금지. 원형이어야 할 것만 `rounded-full`.
-- **hex를 하드코딩하지 않는다.** `#2c3357`, `rgba(0,0,0,0.1)` 직접 사용 금지 — 다크 모드가 깨진다.
-- **Tailwind 원시 팔레트(`blue-500`, `slate-100`, `emerald-50` …)를 쓰지 않는다.** 사이트에 무채색 외의 색은 사진뿐이다.
-- **큰 제목에 `font-bold`를 주지 않는다.** 한글이 뭉쳐 덩어리가 된다.
-- **카드에 기본 그림자를 주지 않는다.** 깊이는 테두리로 만든다.
-- **`hover:text-white`를 쓰지 않는다.** `hover:text-(--bg-primary)`를 쓴다.
-- **`surface-border` 하나로 인터랙티브 요소의 경계를 알리지 않는다**(대비 1.84:1 — 장식 전용).
-- **헤더 높이를 하드코딩하지 않는다.** `var(--public-header-height-*)`를 참조한다.
-- **스케일 밖 임의 크기를 새로 만들지 않는다**(`text-[2.8rem]`, `text-[0.95rem]` 등).
-- **모바일에서 hover에만 의존해 정보를 노출하지 않는다.** 오버레이는 `max-[768px]:opacity-100`으로 항상 보이게.
-- **`(dashboard)` 토큰(`--canvas`, `--ink`, `--hairline` 등)을 공개 사이트로 가져오지 않는다.** 두 그룹은 별도 layout·별도 CSS다.
-- **`SectionShell` 없이 섹션 여백을 직접 쓰지 않는다.** 수직 리듬이 무너진다.
+- **카드에 1px 테두리 상자를 두르지 않는다.** 그림자도 주지 않는다.
+- **둥근 모서리를 만들지 않는다.** 원형이어야 할 것만 `rounded-full`.
+- **왼쪽 강조 바(`border-l-4`), 상자 속 상자, 가운데 정렬 안내 상자를 만들지 않는다.** 예전 후원 페이지가 "AI가 만든 것 같다"는 말을 들은 이유다.
+- **`font-semibold` / `font-bold`를 제목에 쓰지 않는다.**
+- **네 단계 밖의 글자 크기를 만들지 않는다** — `text-xs` · `text-lg` · `text-xl`… · `text-[…rem]` · `md:text-lg` 같은 화면별 키우기 금지(예외는 Typography 스케일 아래 목록뿐).
+- **목록 머리선을 진하게 긋지 않는다.** 목록의 선은 모두 1px `surface-border`.
+- **`font-mono`로 숫자를 쓰지 않는다.** 정렬이 필요하면 `tabular-nums`.
+- **한글에 음수 자간을 크게 주지 않는다**(−0.01em 초과 금지).
+- **hex · Tailwind 원시 팔레트(`blue-500`, `emerald-50` …)를 쓰지 않는다.**
+- **`text-white`를 토큰 대신 쓰지 않는다.** 예외는 항상 어두운 사진 그라디언트 위 글자뿐이다.
+- **사진 위에 글자를 얹지 않는다**(홈 전면 사진 예외). hover에서만 보이는 정보도 만들지 않는다.
+- **`(dashboard)` 토큰과 클래스(`text-title`, `bg-canvas`, `shadow-soft` …)를 가져오지 않는다.** `route-group-isolation` 테스트가 막는다.
 
 ---
 
-> 아래 세 섹션은 DESIGN.md 표준 스펙에 없는 **프로젝트 확장**이다.
+> 아래 섹션들은 DESIGN.md 표준 스펙에 없는 **프로젝트 확장**이다.
 
 ## Motion (확장)
 
@@ -769,29 +588,22 @@ inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold
 
 ### 표준 값
 
-| 상황                   | 값                                                                 |
-| ---------------------- | ------------------------------------------------------------------ |
-| 스크롤 등장 (`Reveal`) | `opacity 0→1`, `y 18→0`, `duration 0.6`, `ease [0.22, 1, 0.36, 1]` |
-| 등장 뷰포트            | `{ once: true, margin: "-10% 0px" }` — **한 번만 재생**            |
-| 목록 스태거            | `delay = index * 0.04`                                             |
-| CSS 전환 (기본)        | `transition duration-300`                                          |
-| CSS 전환 (색상)        | `transition-colors duration-200`                                   |
-| 카드 hover 스프링      | `{ type: "spring", damping: 20, stiffness: 260 }`                  |
-| 모바일 메뉴 스프링     | `{ type: "spring", stiffness: 360, damping: 30, mass: 0.62 }`      |
-| 라이트박스 페이드      | `duration 0.2`, `ease [0.22, 1, 0.36, 1]`                          |
-| 히어로 패럴랙스        | 텍스트 `y 0→-80`, 이미지 `y 0→110` (스크롤 진행률 연동)            |
+| 상황                   | 값                                                                                                                                                                                                          |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 스크롤 등장 (`Reveal`) | `opacity 0→1`, `y 18→0`, `duration 0.6`, `ease [0.22, 1, 0.36, 1]`, 한 번만                                                                                                                                 |
+| 목록 스태거            | `delay = index * 0.04`                                                                                                                                                                                      |
+| CSS 전환 (색상)        | `transition-colors duration-200`                                                                                                                                                                            |
+| 사진 hover             | 프레임 안에서 `scale-[1.03]`, `duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]`                                                                                                                             |
+| 히어로 패럴랙스        | **사진만** `y 0→110px` (스크롤 진행률 연동). 글자는 움직이지 않는다                                                                                                                                         |
+| 히어로 장 넘김         | 커튼 와이프: 새 장 `clip-path inset(100%→0)` + 포스터 `scale 1.06→1` 1.1s, 글 줄 `y 1.25rem→0` · `opacity 0→1` 0.7s(줄마다 +60ms), `ease [0.22, 1, 0.36, 1]`. 감소 모드는 0.4s 크로스페이드, 자동 넘김 없음 |
+| 라이트박스 페이드      | `duration 0.2`, `ease [0.22, 1, 0.36, 1]`                                                                                                                                                                   |
 
 ### 규칙
 
-1. **감소 모드 게이트는 의무다.** 예외 없음. 등장/패럴랙스/호버 리프트는 전부 `@media (prefers-reduced-motion: ...)` 안에서만 정의하고, 감소 모드에서는 콘텐츠가 처음부터 최종 위치에 보인다.
-2. 스크롤 등장은 **`once: true`** — 스크롤을 되돌릴 때 다시 재생하지 않는다.
-3. hover 이동량은 작게: `scale-[1.03]` 또는 `-translate-y-[2px]`~`[5px]`.
-4. **`scroll-behavior: smooth`**가 `html`에 전역 적용되어 있다.
-5. **공개 라우트에서 motion/framer-motion 을 쓰지 않는다.** 위 값들은 전부 `globals.css` 의
-   CSS 전환과 아일랜드 두 개(`RevealObserver`, `HeroParallax`)로 구현돼 있다. 라이브러리를
-   다시 들이면 공개 번들이 gzip 43KB 늘어난다 — `docs/performance-architecture.md` 참고.
-
-> ⚠️ hover 효과가 현재 페이지마다 다르다(`scale-[1.03]` / `scale-[1.02]` / `-translate-y-[5px]` / `-translate-y-[2px]`). 신규 코드는 **미디어 카드 = `hover:scale-[1.03]`**, **목록 행 = `hover:-translate-y-[2px]`** 두 가지만 쓴다.
+1. **감소 모드 게이트는 의무다.** 등장 · 패럴랙스 · 사진 확대는 감소 모드에서 멈추고(`motion-reduce:` 또는 `@media (prefers-reduced-motion)`), 콘텐츠가 처음부터 최종 위치에 보인다. 스켈레톤의 `animate-pulse`도 `motion-reduce:animate-none`.
+2. **LCP 자리에는 등장 애니메이션을 걸지 않는다.** 홈 전면 사진, 활동 기록 첫 행, 전시 목록 첫 행은 처음부터 보인다.
+3. 카드를 들어 올리는 hover(위로 이동 · 그림자)는 쓰지 않는다. hover는 사진 확대 · 제목 밑줄 · 버튼 반전 세 가지다.
+4. **공개 라우트에서 motion/framer-motion 을 쓰지 않는다.** 위 값들은 `globals.css`의 CSS 전환과 아일랜드(`RevealObserver`, `HeroParallax`, 여러 전시일 때 `HeroCarousel`)로 구현돼 있다 — `docs/performance-architecture.md` 참고.
 
 ## Accessibility (확장)
 
@@ -808,33 +620,52 @@ inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold
 
 ## Imagery (확장)
 
-- **`next/image`만 사용한다.** raw `<img>` 금지.
-- **전역 커스텀 로더**(`features/media/images/cloudflare-image-loader.ts`)가 R2 URL을 Cloudflare Image Transformations로 보낸다. `images.loader: "custom"`이라 `/_next/image` 엔드포인트는 **존재하지 않는다**.
-- **`sizes` 필수.** 표준값:
-  - 3열 카드: `(min-width: 1200px) 380px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw`
-  - 히어로: `(min-width: 1264px) 522px, (min-width: 768px) 45vw, 100vw`
-  - 컨테이너가 `max-w-*` 에 닿는 폭부터는 vw 대신 실제 칸 폭(px)을 적는다. vw 만 쓰면 넓은 화면에서 표시 폭보다 큰 변환본을 받는다.
-  - 갤러리 타일: `(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 34vw`
-- **`priority`는 히어로 이미지와 로고에만.** 나머지는 지연 로드.
+- **`next/image`를 쓴다.** 예외는 모집 홍보 이미지(`getImageProps` + `<img>`, 원본 비율 유지)뿐이다.
+- **전역 커스텀 로더**(`features/media/images/cloudflare-image-loader.ts`)가 R2 URL을 Cloudflare Image Transformations로 보낸다. `/_next/image` 엔드포인트는 없다.
+- `(home)`의 모든 `<Image>`는 `data-image-skeleton` 프레임 안에 두고 `suppressHydrationWarning`을 붙인다(`public-image-skeleton-contract` 테스트).
+- **`sizes` 필수.** 기준 폭은 `public-container`의 콘텐츠 폭(위 Layout 표)이고, ≥1440px 에서는 vw 대신 실제 px 를 적는다.
+
+| 자리                      | `sizes`                                                                                            | 계산                               |
+| ------------------------- | -------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| 홈 전면 사진              | `100vw`                                                                                            | 화면 폭 전체                       |
+| 홈 포스터 히어로          | `heroPosterSizes(aspect)` (hero-showcase.tsx)                                                      | 띠 규칙에서 비율별로 계산          |
+| 사진 · 글 행 (가로)       | `(min-width: 1440px) 761px, (min-width: 768px) 56vw, calc(100vw - 40px)`                           | 1312 × 0.58                        |
+| 사진 · 글 행 (포스터)     | `(min-width: 1440px) 446px, (min-width: 1024px) 34vw, (min-width: 768px) 38vw, calc(100vw - 40px)` | 1312 × 0.34                        |
+| 홈 캡션 격자 (2열)        | `(min-width: 1440px) 636px, (min-width: 640px) 46vw, calc(100vw - 40px)`                           | (1312 − 40) / 2                    |
+| 활동 기록 캡션 격자 (3열) | `(min-width: 1440px) 411px, (min-width: 1024px) 30vw, (min-width: 640px) 46vw, calc(100vw - 40px)` | (1312 − 80) / 3                    |
+| 상세 갤러리 타일          | `(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1440px) 38vw, 548px`              | 1312 / 3 × 1.25 (커지는 타일 여유) |
+| 모집 홍보 이미지          | `(min-width: 1440px) 419px, (min-width: 1024px) 30vw, (min-width: 640px) 50vw, 100vw`              | 12칸 중 8칸(861px)을 2열로         |
+
+- **`priority` / `fetchPriority="high"`는 페이지의 LCP 사진 한 장에만.** 홈 히어로 사진(전면 · 포스터), 활동 기록 첫 사진, 전시 목록 첫 포스터, 상세 갤러리 첫 장.
 - 변환 대상이 아닌 자산(로컬 `/public`, 구글 프로필)은 `shouldUseUnoptimizedImage()`로 판정해 `unoptimized`를 넘긴다.
-- `images.deviceSizes` / `imageSizes`는 **Cloudflare 무료 한도(월 5,000 변환)를 위해 축소**해 둔 값이다. 늘리지 말 것.
-- 로딩 중 자리는 `bg-(--surface-muted)` + `animate-pulse` 스켈레톤으로 채우되, **`useReducedMotion`일 때 `animate-pulse`를 끈다**.
+- `images.deviceSizes` / `imageSizes`는 Cloudflare 무료 한도(월 5,000 변환)를 위해 줄여 둔 값이다. 늘리지 말 것.
 
-## 현재 코드와의 차이 (확장)
+## 개편 기록 (확장)
 
-이 문서는 홈페이지를 기준으로 한 **정답**을 기술한다. 아래는 현재 코드가 그 기준에서 벗어난 지점이며, 해당 파일을 만질 때 함께 정리한다. (지금 당장 일괄 수정하라는 뜻은 아니다.)
+### 2026-12 매그넘 갤러리 기준 개편에서 걷어 낸 것
 
-| #   | 위치                                              | 현재                                                                          | 기준                                | 영향                                               |
-| --- | ------------------------------------------------- | ----------------------------------------------------------------------------- | ----------------------------------- | -------------------------------------------------- |
-| 1   | `app/(home)/layout.tsx`                           | Pretendard를 지정하지만 `@font-face`를 로드하지 않음 (`(dashboard)`만 import) | 공개 사이트도 서브셋 폰트를 로드    | **높음** — 자간·굵기 규칙이 설계대로 재현되지 않음 |
-| 2   | `globals.css` `.dark`                             | `--surface-strong-border: #465162` (2.39:1)                                   | 3:1 이상 (`#5b6779` 이상)           | **높음** — 다크에서 버튼 경계가 안 보임            |
-| 3   | `about/recruiting/page.tsx`                       | `bg-blue-50` / `emerald-50` / `slate-100`, `dark:` 없음                       | `--status-*` 토큰                   | **높음** — 다크 모드에서 칩이 깨짐                 |
-| 4   | `donate/page.tsx`                                 | `rounded-lg` / `rounded-xl` / `rounded-[5px]`                                 | `{rounded.none}`                    | 중간 — 사이트에서 유일하게 둥근 페이지             |
-| 5   | `_components/attachment-list.tsx`                 | `rounded-lg`                                                                  | `{rounded.none}`                    | 중간                                               |
-| 6   | `about/photographers/generation-members-grid.tsx` | `rounded-2xl`, `rounded-lg`                                                   | `{rounded.none}` / `{rounded.full}` | 중간                                               |
-| 7   | `archive/exhibitions/page.tsx`                    | `shadow-[0_4px_15px_rgba(0,0,0,0.1)]` 하드코딩                                | `var(--shadow-strong)`              | 중간 — 다크에서 그림자 소실                        |
-| 8   | `PageTitleHero`, `linktree`, `donate` 제목        | `font-bold` / `font-semibold`                                                 | 400 (굵기 클래스 생략)              | 중간 — 홈과 하위 페이지의 목소리 불일치            |
-| 9   | 히어로·홈 CTA                                     | `hover:text-white`                                                            | `hover:text-(--bg-primary)`         | 낮음 — 다크에서 대비 저하                          |
-| 10  | 여러 파일                                         | `text-[2.8rem]` `[1.75rem]` `[0.95rem]` `[0.9rem]` `[0.85rem]` `[0.8rem]`     | 스케일 토큰                         | 낮음                                               |
-| 11  | `archive/*`, `linktree`                           | `max-[1024px]` 등 max-width 질의                                              | 모바일 우선(min-width)              | 낮음                                               |
-| 12  | 여러 파일                                         | `max-w-300`과 `max-w-[1200px]` 혼용 (같은 값)                                 | `max-w-[1200px]`로 통일             | 낮음                                               |
+| 걷어 낸 것                                                  | 있던 곳                                                                     | 대신                                          |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------- |
+| 카드의 1px 테두리 상자                                      | 홈 활동 · 퀵링크, 소개 3카드, 모집 섹션, 오류 페이지, 링크트리, 갤러리 타일 | 여백 · 가는 선 목록                           |
+| 둥근 모서리 `rounded-lg/xl/2xl/[5px]`                       | 후원, 첨부 목록, 사진가 모달                                                | 반경 0                                        |
+| 카드 그림자 (`shadow-[0_2px_4px…]`, 하드코딩 rgba 포함)     | 후원 카드, 링크트리 카드, 전시 포스터                                       | 없음                                          |
+| 왼쪽 강조 바 `border-l-4`, 상자 속 상자                     | 후원 "사용 내역"                                                            | 가는 선 목록                                  |
+| 고정폭 글꼴 `font-mono` 계좌 정보, "계좌번호: …" 한 줄      | 후원                                                                        | 라벨/값 분리, 큰 `tabular-nums`, `select-all` |
+| 가운데 정렬 둥근 안내 상자                                  | 후원 맺음말                                                                 | 본문 칸에 맞춘 짧은 글                        |
+| 같은 제목 반복("후원 안내" h1 + h2)과 일반론 문단           | 후원                                                                        | 계좌 → 사용 내역 → 회계 자료 → 맺음말         |
+| 원시 팔레트 상태 칩 (blue/emerald/slate/rose)               | 모집 상태, 사진가 협업 여부                                                 | 무채색 칩                                     |
+| 모달 뒤 빛 번짐(radial-gradient blur) · ring · 큰 그림자    | 사진가 모달                                                                 | 레벨 2 그림자 하나                            |
+| 사진 위 hover 오버레이 정보                                 | 활동 기록 타일, 전시 포스터                                                 | 사진 아래 캡션                                |
+| 히어로 타일 hover 리프트(`.hero-lift*`), 글자 패럴랙스      | 홈 히어로                                                                   | 사진만 패럴랙스                               |
+| 제목 `font-semibold` / `font-bold`, 자간 −0.02em            | 하위 페이지 제목 전반                                                       | 500, −0.01em                                  |
+| `max-w-[1200px]` / `max-w-300` 혼용, `max-[1024px]` 류 질의 | 전 페이지                                                                   | `public-container`, 모바일 우선 질의          |
+| 공개 그룹에 Pretendard `@font-face` 없음                    | `layout.tsx`                                                                | `font-faces.css` import (IBM Plex Sans KR)    |
+
+### 남은 차이
+
+| 위치                  | 현재                                        | 기준                                | 영향                                       |
+| --------------------- | ------------------------------------------- | ----------------------------------- | ------------------------------------------ |
+| `globals.css` `.dark` | `--surface-strong-border: #465162` (2.39:1) | 3:1 이상                            | 낮음 — 새 컴포넌트는 이 토큰을 쓰지 않는다 |
+| 헤더 · 푸터 로고 글자 | `font-bold tracking-[-0.02em]`              | 로고 이미지와 한 덩어리라 예외로 둠 | 없음                                       |
+| 테마 토글             | `rounded-full` 분할 버튼                    | 원형 아이콘 버튼 규칙 안            | 없음                                       |
+| 글꼴                  | IBM Plex Sans KR (무료)                     | 매그넘은 Neue Haas Grotesk (유료)   | 고객 확인 후 구매 시 글꼴 파일과 스택 교체 |

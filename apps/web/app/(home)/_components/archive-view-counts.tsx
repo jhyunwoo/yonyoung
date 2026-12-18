@@ -49,5 +49,5 @@ export default function ArchiveViewCounts({
     return null;
   }
 
-  return <ViewCountBadge count={count} className={`text-white/90 ${className}`} />;
+  return <ViewCountBadge count={count} className={className} />;
 }

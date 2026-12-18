@@ -24,7 +24,7 @@ const formatViewCount = (count: number): string => {
 export default function ViewCountBadge({ count, className = "" }: ViewCountBadgeProps) {
   return (
     <span
-      className={`inline-flex items-center gap-1 text-xs tabular-nums ${className}`}
+      className={`inline-flex items-center gap-1 text-sm tabular-nums ${className}`}
       aria-label={`조회수 ${count}`}
     >
       <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

@@ -10,9 +10,11 @@ import { getProxyClientIpSecret } from "@/server/env";
  */
 export const buildClientIpHeaders = (request: NextRequest): Record<string, string> => {
   const secret = getProxyClientIpSecret();
+  // `x-real-ip`를 먼저 본다. 운영에서는 앞단(Traefik)이 덮어써 방문자가 정할 수 없다(수집 라우트와 같은 기준).
+  // `x-forwarded-for`의 맨 왼쪽 값은 방문자가 보낸 헤더가 그대로 남을 수 있어, `x-real-ip`가 없을 때(로컬 실행)만 쓴다.
   const clientIp =
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    request.headers.get("x-real-ip")?.trim();
+    request.headers.get("x-real-ip")?.trim() ||
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
   if (!secret || !clientIp) {
     return {};
   }

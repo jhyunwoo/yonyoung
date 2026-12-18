@@ -1,17 +1,37 @@
 import { serverAuthGuard } from "@/features/auth/server/auth-guard";
+import HomeHeroSettingsForm from "@/app/(dashboard)/dashboard/settings/site/home-hero-settings-form";
 import SiteSettingsForm from "@/app/(dashboard)/dashboard/settings/site/site-settings-form";
 import AttachmentManager from "@/app/(dashboard)/_components/attachment-manager";
 import AdminReadErrorNotice from "@/app/(dashboard)/_components/admin-read-error";
 import { getAdminSiteSettings } from "@/features/dashboard/services/admin-read-service";
+import { toHomeHeroTargetOptions } from "@/features/dashboard/settings/home-hero-options";
+import {
+  listPublicActivities,
+  listPublicExhibitions,
+} from "@/features/public/services/public-read-service";
 
 export default async function SettingsSitePage() {
   await serverAuthGuard.requirePresidentAccess();
-  const settingsResult = await getAdminSiteSettings();
+  // 홈 첫 화면 후보는 공개 홈이 실제로 그릴 수 있는 공개 전시·활동이다. 읽지 못하면 빈 목록이 온다.
+  const [settingsResult, exhibitions, activities] = await Promise.all([
+    getAdminSiteSettings(),
+    listPublicExhibitions(),
+    listPublicActivities(),
+  ]);
 
   return (
     <div className="space-y-8 px-4 py-6 md:px-8 md:py-8">
       {settingsResult.ok ? (
-        <SiteSettingsForm initialSettings={settingsResult.data} />
+        <>
+          <SiteSettingsForm initialSettings={settingsResult.data} />
+          <HomeHeroSettingsForm
+            initialType={settingsResult.data.homeHeroType}
+            initialTargetId={settingsResult.data.homeHeroTargetId}
+            initialExhibitionIds={settingsResult.data.homeHeroExhibitionIds}
+            exhibitions={toHomeHeroTargetOptions(exhibitions)}
+            activities={toHomeHeroTargetOptions(activities)}
+          />
+        </>
       ) : (
         // 읽기 실패 시 기본값 폼을 보여 주면 저장 한 번에 실제 설정이 예시 값으로 바뀐다.
         <section

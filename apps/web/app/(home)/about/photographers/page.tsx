@@ -7,6 +7,11 @@ import { PAGE_SEO } from "@/features/seo/metadata/page-seo";
 import JsonLd from "@/features/seo/structured-data/json-ld";
 import { buildSectionPageJsonLd } from "@/features/seo/structured-data/schema-builders";
 import GenerationMembersGrid from "@/app/(home)/about/photographers/generation-members-grid";
+import {
+  eyebrowClass,
+  pageTitleClass,
+  sectionHeadingClass,
+} from "@/app/(home)/_components/public-ui";
 
 export const metadata: Metadata = createPageMetadata(PAGE_SEO.photographers);
 
@@ -25,7 +30,7 @@ export default async function PhotographersPage() {
 
   return (
     <div
-      className="bg-(--bg-primary) pb-14 md:pb-20 md:pt-10"
+      className="bg-(--bg-primary) pb-16 md:pb-24"
       data-testid="about-photographers-page"
     >
       <JsonLd
@@ -40,13 +45,14 @@ export default async function PhotographersPage() {
         )}
       />
       <div
-        className="mx-auto w-full max-w-300 space-y-10 px-4 md:space-y-20 md:px-8"
+        className="public-container space-y-12 md:space-y-20"
         data-testid="about-photographers-main"
       >
-        <section className="space-y-6 pt-6 md:space-y-10 md:pt-10">
-          <h1 className="text-4xl leading-none font-normal tracking-[-0.02em] text-(--text-primary) md:text-6xl">
-            연영회 사진가
-          </h1>
+        <section className="space-y-8 pt-12 md:space-y-10 md:pt-20">
+          <div>
+            <p className={`mb-4 ${eyebrowClass}`}>Photographers</p>
+            <h1 className={pageTitleClass}>연영회 사진가</h1>
+          </div>
           {generations.length > 0 ? (
             <nav aria-label="기수 바로가기">
               <ul className="flex flex-wrap items-center gap-x-6 gap-y-1 md:gap-x-8 md:gap-y-2">
@@ -54,7 +60,7 @@ export default async function PhotographersPage() {
                   <li key={`photographers-anchor-${generation.id}`}>
                     <Link
                       href={`#gen-${generation.sortOrder}`}
-                      className="inline-flex text-base leading-tight font-normal text-(--text-muted) transition-colors hover:text-(--text-primary) md:text-lg"
+                      className="inline-flex min-h-11 items-center text-base font-medium text-(--text-muted) tabular-nums transition-colors hover:text-(--text-primary)"
                     >
                       {generation.sortOrder}기
                     </Link>
@@ -67,7 +73,7 @@ export default async function PhotographersPage() {
         </section>
 
         {generations.length === 0 ? (
-          <section className="border border-(--surface-border) p-5 text-sm text-(--text-muted)">
+          <section className="text-base text-(--text-muted)">
             공개된 기수 정보가 없습니다.
           </section>
         ) : (
@@ -84,7 +90,7 @@ export default async function PhotographersPage() {
               >
                 <header>
                   <div className="inline-flex flex-col items-start">
-                    <h2 className="text-xl leading-none font-medium tracking-tight text-(--text-primary) md:text-2xl underline underline-offset-4  ">
+                    <h2 className={`tabular-nums ${sectionHeadingClass}`}>
                       {generation.sortOrder}기
                     </h2>
                   </div>
