@@ -110,6 +110,7 @@ export default async function ArchiveRecordsPage() {
                         </>
                       }
                       title={activity.title}
+                      compactTitle
                     />
                   ))}
                 </div>

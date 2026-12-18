@@ -515,7 +515,7 @@ type HeroFeature = {
 
 ### `photo-caption-card` — 캡션 격자 카드
 
-`PhotoCaptionCard`. 테두리 없는 3:2 사진, 그 아래 메타(날짜 · 조회수, `{typography.small}`) → `{typography.subheading}`(hover 시 밑줄) → 요약 2줄(`{typography.body}`).
+`PhotoCaptionCard`. 테두리 없는 3:2 사진, 그 아래 메타(날짜 · 조회수, `{typography.small}`) → `{typography.subheading}`(hover 시 밑줄. 활동 기록 목록 격자는 `compactTitle` 로 `{typography.body}` 500) → 요약 2줄(`{typography.body}`).
 
 ### `hairline-list` — 가는 선 목록
 

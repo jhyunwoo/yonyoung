@@ -153,6 +153,8 @@ type PhotoCaptionCardProps = MediaLinkProps & {
   /** 사진 바로 아래 작은 줄 (날짜 · 조회수 등) */
   meta?: ReactNode;
   summary?: string;
+  /** true 면 제목을 ② 소제목 대신 ③ 본문 크기(text-base)로 — 활동 기록 목록 격자 */
+  compactTitle?: boolean;
 };
 
 export function PhotoCaptionCard({
@@ -166,6 +168,7 @@ export function PhotoCaptionCard({
   title,
   meta,
   summary,
+  compactTitle = false,
 }: PhotoCaptionCardProps) {
   return (
     <Link
@@ -187,7 +190,9 @@ export function PhotoCaptionCard({
         </div>
       ) : null}
       <h3
-        className={`mt-2 wrap-anywhere underline-offset-4 group-hover:underline ${sectionHeadingClass}`}
+        className={`mt-2 wrap-anywhere underline-offset-4 group-hover:underline ${
+          compactTitle ? "text-base font-medium text-(--text-primary)" : sectionHeadingClass
+        }`}
       >
         {title}
       </h3>
