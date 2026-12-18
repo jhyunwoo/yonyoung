@@ -241,6 +241,7 @@ HTTP 리다이렉트 대신 **200 + 스켈레톤 깜빡임**을 보고 클라이
 | ----------------------------- | --------------------------------------------------------------- |
 | `RevealObserver`              | 페이지 전체의 등장 애니메이션 트리거 (IntersectionObserver 1개) |
 | `HeroParallax`                | 스크롤 진행도를 CSS 변수 하나에 쓴다                            |
+| `HeroCarousel`                | 고른 전시가 여럿일 때만 — 보일 장 · 일시정지만 정한다            |
 | `SiteHeaderScrollState`       | 스크롤 여부를 `<html data-public-scrolled>` 로 알린다           |
 | `SiteHeaderNav`               | 활성 경로 표시 · 드롭다운 · 모바일 메뉴                         |
 | `SiteHeaderThemeSwitcher`     | 테마 상태를 직접 소유한다                                       |

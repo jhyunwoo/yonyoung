@@ -94,6 +94,18 @@ These settings cannot be inferred from Git and must be confirmed during cutover.
   `pnpm db:migrate:remote` step; it is never run as a build side effect and is
   safe to re-run.
 
+### Pending schema migration: 0019 before the API deploy
+
+`0019_home_hero_exhibition_ids` adds `site_settings.home_hero_exhibition_ids`
+(`NOT NULL DEFAULT '[]'`, a JSON array of exhibition ids) and moves an existing
+`home_hero_type = 'exhibition'` choice from `home_hero_target_id` into that list
+(`home_hero_target_id` is now used for activities only). Apply it with
+`pnpm db:migrate:remote` **before** deploying the API/web version that lets the
+home hero rotate through several exhibitions — the new API reads the new column
+and would fail every site settings read without it. While the old API is still
+live after the migration, a saved exhibition hero reads as "no target", so the
+public home shows the latest exhibition until the new version is deployed.
+
 ### Pending schema migration: 0018 before the API deploy
 
 `0018_graduation_snap_and_home_hero` creates the `graduation_snap_content`

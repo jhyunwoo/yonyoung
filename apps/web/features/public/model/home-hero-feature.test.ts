@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import type { ApiActivity, ApiExhibition } from "@yonyoung/contracts";
 import { DEFAULT_GRADUATION_SNAP } from "@yonyoung/contracts/graduation-snap";
 import {
-  getHeroExhibition,
-  toHeroFeature,
+  getHeroExhibitions,
+  toHeroFeatures,
 } from "@/features/public/model/home-hero-feature";
+import type { PublicHomeHero } from "@/features/public/model/home-hero";
 import { formatKoreanDateRange } from "@/shared/utils/date-formatters";
 
 const START = Date.parse("2026-05-01T12:00:00+09:00");
@@ -18,6 +19,26 @@ const exhibition = {
   endDate: END,
   place: "학생회관",
 } as ApiExhibition;
+
+const exhibition2 = {
+  ...exhibition,
+  id: "e2",
+  title: "졸업 사진전",
+  coverImageUrl: "https://storage.yonyoung.moveto.kr/exhibitions/e2.jpg",
+} as ApiExhibition;
+
+/** 전시 하나를 그리는 히어로(최근 전시 · 고른 전시 하나) */
+const EXHIBITION_HEROES: PublicHomeHero[] = [
+  { type: "latest_exhibition", exhibition },
+  { type: "exhibition", exhibitions: [exhibition] },
+];
+
+/** 한 장만 그리는 히어로의 그 한 장 */
+const toHeroFeature = (...args: Parameters<typeof toHeroFeatures>) => {
+  const features = toHeroFeatures(...args);
+  expect(features.length).toBeLessThanOrEqual(1);
+  return features[0] ?? null;
+};
 
 const activity = {
   id: "a1",
@@ -38,12 +59,9 @@ const WIDE_FEATURE = {
   height: 1080,
 };
 
-describe("toHeroFeature", () => {
+describe("toHeroFeatures", () => {
   it("전시(최근·고른 전시 모두)는 포스터 전체를 글 옆에 두고 기존 testid 를 쓴다", () => {
-    for (const hero of [
-      { type: "latest_exhibition", exhibition } as const,
-      { type: "exhibition", exhibition } as const,
-    ]) {
+    for (const hero of EXHIBITION_HEROES) {
       expect(toHeroFeature(hero)).toEqual({
         href: "/archive/exhibitions/e1",
         imageUrl: exhibition.coverImageUrl,
@@ -64,31 +82,49 @@ describe("toHeroFeature", () => {
 
   it("전시 포스터의 원본 크기를 알면 가로여도 덮지 않고 그 비율의 포스터 틀로 둔다", () => {
     const landscape = { width: 1684, height: 1190 };
-    for (const hero of [
-      { type: "latest_exhibition", exhibition } as const,
-      { type: "exhibition", exhibition } as const,
-    ]) {
-      expect(toHeroFeature(hero, landscape)).toMatchObject({
+    for (const hero of EXHIBITION_HEROES) {
+      expect(toHeroFeature(hero, [landscape])).toMatchObject({
         layout: "poster",
         aspectRatio: 1684 / 1190,
       });
     }
     expect(
-      toHeroFeature({ type: "exhibition", exhibition }, { width: 800, height: 1200 }),
+      toHeroFeature({ type: "exhibition", exhibitions: [exhibition] }, [
+        { width: 800, height: 1200 },
+      ]),
     ).toMatchObject({ layout: "poster", aspectRatio: 800 / 1200 });
   });
 
   it("전시가 아닌 히어로는 넘긴 포스터 크기를 쓰지 않는다", () => {
     expect(
-      toHeroFeature({ type: "activity", activity }, { width: 1684, height: 1190 }),
+      toHeroFeature({ type: "activity", activity }, [{ width: 1684, height: 1190 }]),
     ).toMatchObject({ layout: "cover", aspectRatio: null });
   });
 
+  it("고른 전시가 여럿이면 순서대로 장마다 그리고, 포스터 크기를 장마다 맞춘다", () => {
+    const features = toHeroFeatures(
+      { type: "exhibition", exhibitions: [exhibition2, exhibition] },
+      [{ width: 1000, height: 1000 }, null],
+    );
+
+    expect(features.map((feature) => [feature.href, feature.aspectRatio])).toEqual([
+      ["/archive/exhibitions/e2", 1],
+      ["/archive/exhibitions/e1", null],
+    ]);
+    expect(features[0]?.testIds.link).toBe("home-hero-exhibition-card-e2");
+  });
+
   it("히어로가 보여 주는 전시만 크기를 읽을 대상으로 고른다", () => {
-    expect(getHeroExhibition({ type: "latest_exhibition", exhibition })).toBe(exhibition);
-    expect(getHeroExhibition({ type: "exhibition", exhibition })).toBe(exhibition);
-    expect(getHeroExhibition({ type: "latest_exhibition", exhibition: null })).toBeNull();
-    expect(getHeroExhibition({ type: "activity", activity })).toBeNull();
+    expect(getHeroExhibitions({ type: "latest_exhibition", exhibition })).toEqual([
+      exhibition,
+    ]);
+    expect(
+      getHeroExhibitions({ type: "exhibition", exhibitions: [exhibition2, exhibition] }),
+    ).toEqual([exhibition2, exhibition]);
+    expect(getHeroExhibitions({ type: "latest_exhibition", exhibition: null })).toEqual(
+      [],
+    );
+    expect(getHeroExhibitions({ type: "activity", activity })).toEqual([]);
   });
 
   it("전시가 하나도 없으면 그릴 것이 없다", () => {

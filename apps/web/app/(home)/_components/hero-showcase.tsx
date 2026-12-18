@@ -5,11 +5,12 @@ import type { ApiActivity } from "@yonyoung/contracts";
 import type { ImageDimensions } from "@/features/media/images/read-image-dimensions";
 import type { PublicHomeHero } from "@/features/public/model/home-hero";
 import {
-  toHeroFeature,
+  toHeroFeatures,
   type HeroFeature,
 } from "@/features/public/model/home-hero-feature";
 import { shouldUseUnoptimizedImage } from "@/features/media/images/image-utils";
 import HeroParallax from "@/app/(home)/_components/hero-parallax";
+import HeroCarousel from "@/app/(home)/_components/hero-carousel";
 import {
   buttonOutlineClass,
   buttonPrimaryClass,
@@ -22,8 +23,11 @@ import {
 type HeroShowcaseProps = {
   /** 사이트 설정으로 고른 히어로 (`getPublicHomeHero`) — 서버 캐시 안에서 이미 정해져 온다 */
   hero: PublicHomeHero;
-  /** 전시 포스터의 원본 크기 — 서버가 캐시된 읽기로 넘긴다. 전시가 아니거나 읽지 못하면 null */
-  exhibitionPosterDimensions: ImageDimensions | null;
+  /**
+   * 전시 포스터의 원본 크기 — 서버가 캐시된 읽기로 넘긴다(`getHeroExhibitions` 순서).
+   * 전시가 아니면 빈 목록, 읽지 못한 포스터는 null
+   */
+  exhibitionPosterDimensions: ReadonlyArray<ImageDimensions | null>;
   recentActivities: ApiActivity[];
 };
 
@@ -74,6 +78,9 @@ const HERO_TITLE_CLASS = `mt-3 wrap-anywhere ${titleTypeClass}`;
 /** 포스터 옆 제목 — 포스터가 띠를 채우도록 가로 사진 위 제목(①)보다 한 단계 작은 ② 로 둔다 */
 const HERO_POSTER_TITLE_CLASS = `mt-2 wrap-anywhere ${subheadingTypeClass}`;
 
+/** 새 장이 들어올 때 글 줄마다 시차를 두는 순번(globals.css 의 `--hero-line`) */
+const heroLineStyle = (index: number) => ({ "--hero-line": index }) as CSSProperties;
+
 /*
   히어로 링크의 키보드 포커스 표시. 검정(안쪽 6px, 70%) 위에 흰 선(2~4px)을 겹친 두 색 띠라
   밝은 사진 · 어두운 사진 · 포스터 띠(라이트/다크) 어디서든 보인다. 링크를 덮는 사진이 링크의
@@ -92,9 +99,11 @@ function HeroFocusRing() {
 function HeroFeaturePhoto({
   feature,
   imageUrl,
+  imagePriority,
 }: {
   feature: HeroFeature;
   imageUrl: string;
+  imagePriority: boolean;
 }) {
   return (
     <Link
@@ -114,8 +123,8 @@ function HeroFeaturePhoto({
           src={imageUrl}
           alt={feature.imageAlt}
           fill
-          priority
-          fetchPriority="high"
+          priority={imagePriority}
+          fetchPriority={imagePriority ? "high" : undefined}
           unoptimized={shouldUseUnoptimizedImage(imageUrl)}
           // 화면 폭 전체를 덮는 전면 사진이다.
           sizes="100vw"
@@ -157,8 +166,17 @@ function HeroFeaturePhoto({
  * 포스터를 화면에 맞춰 덮으면 가운데 가는 띠만 남으므로 자르지 않는다(가로 포스터도). 틀은
  * 원본 비율이고, 원본 크기를 모르면 2:3 틀에 `object-contain` 으로 넣어 비율이 조금 달라도
  * 잘리지 않고 남는 자리는 띠와 같은 바탕이 된다. 포스터는 움직이지 않는다(패럴랙스는 가로 사진에만).
+ *
+ * `data-hero-poster` · `data-hero-line` 은 여러 전시를 넘길 때(`HeroCarousel`) 새 장이 들어오는
+ * 애니메이션이 잡는 자리다. 한 장일 때는 아무 일도 하지 않는다.
  */
-function HeroFeaturePoster({ feature }: { feature: HeroFeature }) {
+function HeroFeaturePoster({
+  feature,
+  imagePriority,
+}: {
+  feature: HeroFeature;
+  imagePriority: boolean;
+}) {
   const aspect = feature.aspectRatio ?? DEFAULT_POSTER_ASPECT;
 
   return (
@@ -186,6 +204,7 @@ function HeroFeaturePoster({ feature }: { feature: HeroFeature }) {
               className="absolute inset-x-0 top-0 mx-auto h-[min(100cqh,calc(100cqw/var(--hero-poster-aspect)))] w-[min(100cqw,calc(100cqh*var(--hero-poster-aspect)))]"
               // 로딩 스켈레톤은 사진이 있을 때만 깐다. 자리 표시 문구를 덮으면 안 된다.
               {...(feature.imageUrl ? { "data-image-skeleton": "" } : {})}
+              data-hero-poster
               suppressHydrationWarning
             >
               {feature.imageUrl ? (
@@ -193,8 +212,11 @@ function HeroFeaturePoster({ feature }: { feature: HeroFeature }) {
                   src={feature.imageUrl}
                   alt={feature.imageAlt}
                   fill
-                  priority
-                  fetchPriority="high"
+                  // 여러 장을 넘길 때는 첫 장만 LCP 다. 나머지는 lazy 로 두고 HeroCarousel 이
+                  // 받을 차례가 된 장만 그리게 한다(그 전에는 CSS 가 숨겨 받지 않는다).
+                  priority={imagePriority}
+                  fetchPriority={imagePriority ? "high" : undefined}
+                  loading={imagePriority ? undefined : "lazy"}
                   unoptimized={shouldUseUnoptimizedImage(feature.imageUrl)}
                   sizes={heroPosterSizes(aspect)}
                   className="object-contain"
@@ -212,16 +234,29 @@ function HeroFeaturePoster({ feature }: { feature: HeroFeature }) {
           className="w-full min-w-0 md:landscape:max-w-md"
           data-testid={feature.testIds.meta}
         >
-          <p className={eyebrowClass}>{feature.eyebrow}</p>
-          <p className={`text-(--text-primary) ${HERO_POSTER_TITLE_CLASS}`}>
+          <p className={eyebrowClass} data-hero-line style={heroLineStyle(0)}>
+            {feature.eyebrow}
+          </p>
+          <p
+            className={`text-(--text-primary) ${HERO_POSTER_TITLE_CLASS}`}
+            data-hero-line
+            style={heroLineStyle(1)}
+          >
             {feature.title}
           </p>
           {feature.meta ? (
-            <p className="mt-3 text-sm tabular-nums text-(--text-muted) wrap-anywhere">
+            <p
+              className="mt-3 text-sm tabular-nums text-(--text-muted) wrap-anywhere"
+              data-hero-line
+              style={heroLineStyle(2)}
+            >
               {feature.meta}
             </p>
           ) : null}
-          <span className="mt-5 inline-flex border-b border-(--text-primary) pb-1 text-sm font-medium uppercase tracking-[0.04em] text-(--text-primary) transition-colors group-hover:text-(--text-muted) md:mt-6">
+          <span
+            data-hero-line
+            style={heroLineStyle(3)}
+            className="mt-5 inline-flex border-b border-(--text-primary) pb-1 text-sm font-medium uppercase tracking-[0.04em] text-(--text-primary) transition-colors group-hover:text-(--text-muted) md:mt-6">
             자세히 보기
           </span>
         </div>
@@ -231,11 +266,22 @@ function HeroFeaturePoster({ feature }: { feature: HeroFeature }) {
   );
 }
 
-function HeroFeatureView({ feature }: { feature: HeroFeature }) {
+function HeroFeatureView({
+  feature,
+  imagePriority = true,
+}: {
+  feature: HeroFeature;
+  /** LCP 이미지인지. 여러 장을 넘길 때 첫 장 밖은 false */
+  imagePriority?: boolean;
+}) {
   return feature.layout === "cover" && feature.imageUrl ? (
-    <HeroFeaturePhoto feature={feature} imageUrl={feature.imageUrl} />
+    <HeroFeaturePhoto
+      feature={feature}
+      imageUrl={feature.imageUrl}
+      imagePriority={imagePriority}
+    />
   ) : (
-    <HeroFeaturePoster feature={feature} />
+    <HeroFeaturePoster feature={feature} imagePriority={imagePriority} />
   );
 }
 
@@ -259,21 +305,38 @@ function HeroFeaturePlaceholder() {
  *
  * 사이트 설정으로 고른 대상(전시 · 활동 · 졸업스냅) 한 장으로 시작하고, 그 아래에
  * 동아리 소개를 가운데 정렬로 둔다(매그넘 갤러리의 전면 사진 → 가운데 제목과 짧은 글).
+ * 전시를 여러 개 골랐으면 `HeroCarousel` 이 차례로 넘긴다.
  *
- * 클라이언트로 내려가는 것은 스크롤 진행도만 쓰는 `HeroParallax` 껍데기 하나뿐이라
- * LCP 이미지를 포함한 히어로 전체가 서버 HTML 로만 그려진다.
+ * 클라이언트로 내려가는 것은 스크롤 진행도만 쓰는 `HeroParallax` 껍데기와, 여러 장일 때 어느
+ * 장을 보일지만 정하는 `HeroCarousel` 껍데기뿐이다. 장마다의 내용은 서버가 그려 넘기므로
+ * LCP 이미지를 포함한 첫 장은 서버 HTML 로 그려진다.
  */
 export default function HeroShowcase({
   hero,
   exhibitionPosterDimensions,
   recentActivities,
 }: HeroShowcaseProps) {
-  const feature = toHeroFeature(hero, exhibitionPosterDimensions);
+  const features = toHeroFeatures(hero, exhibitionPosterDimensions);
   const firstActivity = recentActivities[0];
 
   return (
     <HeroParallax className="relative" data-testid="home-hero">
-      {feature ? <HeroFeatureView feature={feature} /> : <HeroFeaturePlaceholder />}
+      {features.length > 1 ? (
+        <HeroCarousel
+          titles={features.map((feature) => feature.title)}
+          slides={features.map((feature, index) => (
+            <HeroFeatureView
+              key={feature.href}
+              feature={feature}
+              imagePriority={index === 0}
+            />
+          ))}
+        />
+      ) : features[0] ? (
+        <HeroFeatureView feature={features[0]} />
+      ) : (
+        <HeroFeaturePlaceholder />
+      )}
 
       <div className="public-container pt-16 pb-4 text-center md:pt-24 md:pb-8">
         <p className={eyebrowClass}>Yonsei University Photography Club</p>

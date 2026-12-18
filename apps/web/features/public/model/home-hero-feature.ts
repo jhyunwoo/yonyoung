@@ -97,28 +97,36 @@ const toGraduationSnapFeature = (snap: ApiGraduationSnap): HeroFeature => {
   };
 };
 
-/** 히어로가 전시를 보여 줄 때 그 전시(포스터 크기를 읽을 대상). 그 밖이면 null. */
-export const getHeroExhibition = (hero: PublicHomeHero): ApiExhibition | null =>
-  hero.type === "latest_exhibition" || hero.type === "exhibition" ? hero.exhibition : null;
-
-/**
- * 사이트 설정으로 고른 히어로를 그릴 모양으로 바꾼다. 보여 줄 전시가 하나도 없으면 null.
- * `exhibitionPosterDimensions` 는 전시 포스터의 원본 크기(서버가 읽은 것, 모르면 null)다.
- */
-export const toHeroFeature = (
-  hero: PublicHomeHero,
-  exhibitionPosterDimensions: ImageDimensions | null = null,
-): HeroFeature | null => {
+/** 히어로가 보여 줄 전시들(포스터 크기를 읽을 대상), 그리는 순서대로. 전시가 아니면 빈 목록. */
+export const getHeroExhibitions = (hero: PublicHomeHero): ApiExhibition[] => {
   switch (hero.type) {
     case "latest_exhibition":
-      return hero.exhibition
-        ? toExhibitionFeature(hero.exhibition, exhibitionPosterDimensions)
-        : null;
+      return hero.exhibition ? [hero.exhibition] : [];
     case "exhibition":
-      return toExhibitionFeature(hero.exhibition, exhibitionPosterDimensions);
+      return hero.exhibitions;
+    default:
+      return [];
+  }
+};
+
+/**
+ * 사이트 설정으로 고른 히어로를 그릴 모양으로 바꾼다. 고른 전시가 여럿이면 여러 장(차례로 넘긴다),
+ * 보여 줄 전시가 하나도 없으면 빈 목록.
+ * `exhibitionPosterDimensions` 는 `getHeroExhibitions` 순서대로 읽은 포스터 원본 크기(모르면 null)다.
+ */
+export const toHeroFeatures = (
+  hero: PublicHomeHero,
+  exhibitionPosterDimensions: ReadonlyArray<ImageDimensions | null> = [],
+): HeroFeature[] => {
+  switch (hero.type) {
+    case "latest_exhibition":
+    case "exhibition":
+      return getHeroExhibitions(hero).map((exhibition, index) =>
+        toExhibitionFeature(exhibition, exhibitionPosterDimensions[index] ?? null),
+      );
     case "activity":
-      return toActivityFeature(hero.activity);
+      return [toActivityFeature(hero.activity)];
     case "graduation_snap":
-      return toGraduationSnapFeature(hero.graduationSnap);
+      return [toGraduationSnapFeature(hero.graduationSnap)];
   }
 };

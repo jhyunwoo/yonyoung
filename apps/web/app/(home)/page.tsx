@@ -16,7 +16,7 @@ import {
   listPublicActivities,
   listPublicLinktrees,
 } from "@/features/public/services/public-read-service";
-import { getHeroExhibition } from "@/features/public/model/home-hero-feature";
+import { getHeroExhibitions } from "@/features/public/model/home-hero-feature";
 import { readRemoteImageDimensions } from "@/features/media/images/remote-image-dimensions";
 import { resolveSiteUrl } from "@/features/seo/metadata/seo";
 import { PAGE_SEO } from "@/features/seo/metadata/page-seo";
@@ -31,8 +31,11 @@ const getHomeHero = async () => {
   const hero = await getPublicHomeHero();
   // 전시 포스터는 원본 크기를 저장하지 않아 서버에서 앞부분 바이트로 읽는다(`"use cache"`,
   // 전시 목록과 같은 읽기). 히어로 포스터 틀을 실제 비율로 잡는 데 쓰고, 읽지 못하면 null(2:3).
-  const exhibitionPosterDimensions = await readRemoteImageDimensions(
-    getHeroExhibition(hero)?.coverImageUrl,
+  // 고른 전시가 여럿이면 장마다 비율이 다르므로 모두 읽는다.
+  const exhibitionPosterDimensions = await Promise.all(
+    getHeroExhibitions(hero).map((exhibition) =>
+      readRemoteImageDimensions(exhibition.coverImageUrl),
+    ),
   );
   return { hero, exhibitionPosterDimensions };
 };

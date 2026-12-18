@@ -314,11 +314,12 @@ export const getPublicGraduationSnap = async (): Promise<ApiGraduationSnap> => {
  * 홈 히어로에 그릴 것을 사이트 설정에 따라 고른다.
  *
  * 캐시된 읽기(사이트 설정·전시·활동·졸업스냅)를 조합만 하므로 자체 캐시를 두지 않는다.
- * 고른 대상이 지워졌거나 읽지 못하면 가장 최근 전시로 대신한다(`resolvePublicHomeHero`).
+ * 고른 전시 중 지워졌거나 읽지 못한 것은 건너뛰고, 고른 대상이 하나도 남지 않으면 가장 최근
+ * 전시로 대신한다(`resolvePublicHomeHero`).
  */
 export const getPublicHomeHero = async (): Promise<PublicHomeHero> => {
   const settings = await getPublicSiteSettings();
-  const { homeHeroType, homeHeroTargetId } = settings;
+  const { homeHeroType, homeHeroTargetId, homeHeroExhibitionIds } = settings;
   // 상세 읽기는 400/404 밖의 실패를 던진다. 히어로 하나 때문에 홈 전체가 깨지지 않게 대신한다.
   const readTarget = async <T>(read: () => Promise<T | null>): Promise<T | null> => {
     try {
@@ -328,12 +329,16 @@ export const getPublicHomeHero = async (): Promise<PublicHomeHero> => {
     }
   };
 
-  const [latestExhibition, targetExhibition, targetActivity, graduationSnap] =
+  const [latestExhibition, targetExhibitions, targetActivity, graduationSnap] =
     await Promise.all([
       getFeaturedPublicExhibition(),
-      homeHeroType === "exhibition" && homeHeroTargetId
-        ? readTarget(() => getPublicExhibitionById(homeHeroTargetId))
-        : null,
+      homeHeroType === "exhibition"
+        ? Promise.all(
+            homeHeroExhibitionIds.map((id) =>
+              readTarget(() => getPublicExhibitionById(id)),
+            ),
+          ).then((exhibitions) => exhibitions.filter((exhibition) => exhibition !== null))
+        : [],
       homeHeroType === "activity" && homeHeroTargetId
         ? readTarget(() => getPublicActivityById(homeHeroTargetId))
         : null,
@@ -343,7 +348,7 @@ export const getPublicHomeHero = async (): Promise<PublicHomeHero> => {
   return resolvePublicHomeHero({
     settings,
     latestExhibition,
-    targetExhibition,
+    targetExhibitions,
     targetActivity,
     graduationSnap,
   });

@@ -149,6 +149,65 @@ describe("public-read-service", () => {
     );
   });
 
+  it("reads every chosen hero exhibition in order and skips the ones that are gone", async () => {
+    const { DEFAULT_SITE_SETTINGS } = await import("@yonyoung/contracts");
+    const exhibition = (id: string) => ({
+      id,
+      title: `전시 ${id}`,
+      startDate: 1700000000000,
+      endDate: 1700003600000,
+      generationId: "gen-1",
+      place: "연희관",
+      coverImageUrl: `https://cdn.example.com/${id}.jpg`,
+      description: "설명",
+      createdAt: 1700000000000,
+      updatedAt: 1700003600000,
+      updatedBy: null,
+      detailImages: [],
+    });
+    const json = (body: unknown, status = 200) =>
+      new Response(JSON.stringify(body), {
+        status,
+        headers: { "content-type": "application/json" },
+      });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url.includes("/api/public/site-settings")) {
+          return json({
+            data: {
+              ...DEFAULT_SITE_SETTINGS,
+              homeHeroType: "exhibition",
+              homeHeroTargetId: null,
+              homeHeroExhibitionIds: ["exh-2", "deleted", "exh-1"],
+            },
+          });
+        }
+        for (const id of ["exh-1", "exh-2"]) {
+          if (url.includes(`/api/public/exhibitions/${id}`)) {
+            return json({ data: exhibition(id) });
+          }
+        }
+        if (url.includes("/api/public/exhibitions?") || url.endsWith("/api/public/exhibitions")) {
+          return json({ data: [exhibition("exh-1")] });
+        }
+        return json(
+          { error: { code: "NOT_FOUND", message: "없음" }, requestId: "req-1" },
+          404,
+        );
+      }),
+    );
+
+    const { getPublicHomeHero } =
+      await import("@/features/public/services/public-read-service");
+    const hero = await getPublicHomeHero();
+
+    expect(hero.type).toBe("exhibition");
+    expect(
+      hero.type === "exhibition" && hero.exhibitions.map((exhibition) => exhibition.id),
+    ).toEqual(["exh-2", "exh-1"]);
+  });
+
   describe("cacheLife", () => {
     const cacheLife = vi.fn();
 
