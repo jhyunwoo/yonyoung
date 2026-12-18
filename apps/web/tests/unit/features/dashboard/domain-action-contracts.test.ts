@@ -426,7 +426,8 @@ const actionContracts: ActionContract[] = [
     invoke: () =>
       updateSiteSettingsAction({
         homeHeroType: "exhibition",
-        homeHeroTargetId: "40000000-0000-4000-8000-000000000001",
+        homeHeroTargetId: null,
+        homeHeroExhibitionIds: ["40000000-0000-4000-8000-000000000001"],
       }),
     path: "/site-settings",
     method: "PATCH",
@@ -527,7 +528,7 @@ describe("dashboard domain action contracts", () => {
     expect(homeHero).toMatchObject({
       ok: false,
       status: 400,
-      errorMessage: "홈 히어로로 보여 줄 전시나 활동을 골라야 합니다.",
+      errorMessage: "홈 히어로로 보여 줄 활동을 골라야 합니다.",
     });
   });
 

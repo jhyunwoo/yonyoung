@@ -27,6 +27,7 @@ export default async function SettingsSitePage() {
           <HomeHeroSettingsForm
             initialType={settingsResult.data.homeHeroType}
             initialTargetId={settingsResult.data.homeHeroTargetId}
+            initialExhibitionIds={settingsResult.data.homeHeroExhibitionIds}
             exhibitions={toHomeHeroTargetOptions(exhibitions)}
             activities={toHomeHeroTargetOptions(activities)}
           />

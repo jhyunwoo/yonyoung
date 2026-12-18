@@ -34,7 +34,7 @@ const normalizeInput = (state: ApiSiteSettings): ApiUpdateSiteSettingsInput => (
 // 홈 히어로 설정은 이 폼이 다루지 않는다. 저장할 때 보내지 않으므로 서버 값이 그대로 남는다.
 type SiteSettingsFieldKey = Exclude<
   keyof ApiSiteSettings,
-  "homeHeroType" | "homeHeroTargetId"
+  "homeHeroType" | "homeHeroTargetId" | "homeHeroExhibitionIds"
 >;
 type SiteSettingsFieldErrors = Partial<Record<SiteSettingsFieldKey, string>>;
 
