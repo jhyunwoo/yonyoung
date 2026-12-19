@@ -157,6 +157,19 @@ test(
     const secondDot = page.getByTestId("home-hero-carousel-dot-1");
     await expect(firstDot).toHaveAttribute("aria-current", "true");
     await expect(secondDot).toHaveAccessibleName("2번째 장 보기: 가을 소전시");
+    // 키보드로 옮긴 포커스(:focus-visible)가 안에 있으면 멈추고, 장 목록을 읽게 한다.
+    await firstDot.focus();
+    await page.keyboard.press("Tab");
+    await expect(secondDot).toBeFocused();
+    await expect(carousel).toHaveAttribute("data-paused", "");
+    await expect(page.getByTestId("home-hero-carousel-slides")).toHaveAttribute(
+      "aria-live",
+      "polite",
+    );
+    await secondDot.blur();
+    await page.mouse.move(0, 0);
+    await expect(carousel).not.toHaveAttribute("data-paused", /.*/);
+
     await secondDot.click();
 
     await expect(secondDot).toHaveAttribute("aria-current", "true");
@@ -175,18 +188,16 @@ test(
     // 모든 장이 한 칸에 겹쳐 있어 넘겨도 높이가 그대로다.
     expect((await carousel.boundingBox())?.height).toBe(heightBefore);
 
-    // 포인터가 빠지면, 눌러서(터치·클릭) 남은 포커스로는 멈추지 않는다.
+    // 점을 누른 뒤로는 포인터가 빠져도 멈춘 채이고, 7초가 지나도 넘기지 않는다.
+    await secondDot.blur();
     await page.mouse.move(0, 0);
-    await expect(carousel).not.toHaveAttribute("data-paused", /.*/);
-    // 키보드로 옮긴 포커스(:focus-visible)가 안에 있으면 멈추고, 장 목록을 읽게 한다.
-    await firstDot.focus();
-    await page.keyboard.press("Tab");
-    await expect(secondDot).toBeFocused();
     await expect(carousel).toHaveAttribute("data-paused", "");
     await expect(page.getByTestId("home-hero-carousel-slides")).toHaveAttribute(
       "aria-live",
       "polite",
     );
+    await page.waitForTimeout(8_000);
+    await expect(secondDot).toHaveAttribute("aria-current", "true");
   },
 );
 

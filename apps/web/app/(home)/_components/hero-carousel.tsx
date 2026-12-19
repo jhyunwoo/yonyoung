@@ -63,8 +63,9 @@ const withLoaded = (current: ReadonlySet<number>, indices: number[]) =>
  * 장 밑에는 몇 번째 장인지 보여 주는 점만 둔다. 시간은 보이지 않는 타이머 요소의 CSS 애니메이션이
  * 잰다 — 애니메이션이 끝나면(animationend) 다음 장으로 간다. 그래서 일시정지는 타이머를
  * `animation-play-state: paused` 로 멈추는 것으로 충분하고, 다시 움직이면 남은 시간부터 이어진다.
- * 멈추는 까닭은 셋이다: 마우스 hover, 키보드 포커스(:focus-visible — 터치로 누른 뒤 남은
- * 포커스로는 멈추지 않는다), 탭 숨김. 멈춘 동안에는 장 목록을 aria-live="polite" 로 두어 점으로
+ * 멈추는 까닭은 넷이다: 점을 누름(그 뒤로는 다시 돌지 않는다 — 멈춤 버튼 대신 터치·화면 낭독기
+ * 사용자도 멈출 수 있게, WCAG 2.2.2), 마우스 hover, 키보드 포커스(:focus-visible — 터치로 누른 뒤
+ * 남은 포커스로는 멈추지 않는다), 탭 숨김. 멈춘 동안에는 장 목록을 aria-live="polite" 로 두어 점으로
  * 넘긴 장을 화면 낭독기가 읽는다.
  *
  * 감소 모드에서는 타이머가 숨겨져(motion-reduce:hidden — display:none 이라 애니메이션이 돌지
@@ -82,11 +83,13 @@ export default function HeroCarousel({ slides, titles }: HeroCarouselProps) {
   });
   // 포스터를 받을 장(첫 장은 서버가 priority 로 받는다).
   const [loaded, setLoaded] = useState<ReadonlySet<number>>(() => new Set([0]));
+  // 점을 한 번이라도 누르면 자동 넘김을 그만둔다.
+  const [stopped, setStopped] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [pageHidden, setPageHidden] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(false);
-  const paused = hovered || focused || pageHidden;
+  const paused = stopped || hovered || focused || pageHidden;
   const rotating = !paused && !reduceMotion;
 
   useEffect(() => {
@@ -226,7 +229,10 @@ export default function HeroCarousel({ slides, titles }: HeroCarouselProps) {
                 aria-current={isActive ? "true" : undefined}
                 className="group inline-flex h-11 w-11 items-center justify-center focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-(--text-primary)"
                 data-testid={`home-hero-carousel-dot-${index}`}
-                onClick={() => goTo(index)}
+                onClick={() => {
+                  setStopped(true);
+                  goTo(index);
+                }}
               >
                 <span
                   aria-hidden
