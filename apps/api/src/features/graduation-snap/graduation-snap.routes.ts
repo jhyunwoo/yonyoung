@@ -7,7 +7,7 @@ import type {
   GraduationSnapRepository,
   GraduationSnapEntity,
 } from "./graduation-snap.model";
-import { scheduleRemovedUploadCleanup } from "../../shared/http/removed-upload-cleanup";
+import { scheduleRemovedUploadCleanup } from "../../shared/http/schedule-upload-cleanup";
 import {
   requireAuthenticatedActor,
   type ActorDependencies,

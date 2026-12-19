@@ -12,7 +12,7 @@ import {
 } from "../../shared/http/route-guards";
 import { readValidated } from "../../shared/http/validated-input";
 import { respondWithPublicCache } from "../../shared/http/public-cache";
-import { scheduleRemovedUploadCleanup } from "../../shared/http/removed-upload-cleanup";
+import { scheduleRemovedUploadCleanup } from "../../shared/http/schedule-upload-cleanup";
 import type { AttachmentRepository, AttachmentScope } from "./attachment.model";
 import {
   parseManagedFileUrl,

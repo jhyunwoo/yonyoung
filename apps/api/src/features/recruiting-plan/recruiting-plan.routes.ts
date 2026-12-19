@@ -3,7 +3,7 @@ import type { HonoAppEnv } from "../../shared/env/bindings";
 import type { Context } from "hono";
 import type { RecruitingPlanRepository } from "./recruiting-plan.model";
 import { ok } from "../../shared/http/response";
-import { scheduleRemovedUploadCleanup } from "../../shared/http/removed-upload-cleanup";
+import { scheduleRemovedUploadCleanup } from "../../shared/http/schedule-upload-cleanup";
 import { readBeforeUploadCleanup } from "../../shared/storage/upload-cleanup";
 import {
   requireAuthenticatedActor,

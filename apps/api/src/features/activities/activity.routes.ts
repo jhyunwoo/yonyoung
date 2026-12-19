@@ -5,7 +5,7 @@ import type { AuditRepository } from "../audit/audit.model";
 import type { AttachmentRepository } from "../attachments/attachment.model";
 import { noContent, ok } from "../../shared/http/response";
 import type { ActivityRepository } from "./activity.model";
-import { scheduleRemovedUploadCleanup } from "../../shared/http/removed-upload-cleanup";
+import { scheduleRemovedUploadCleanup } from "../../shared/http/schedule-upload-cleanup";
 import { AppError } from "../../shared/errors/AppError";
 import {
   assertPermission,

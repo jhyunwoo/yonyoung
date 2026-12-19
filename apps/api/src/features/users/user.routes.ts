@@ -5,7 +5,7 @@ import type { Context } from "hono";
 import type { AuditRepository } from "../audit/audit.model";
 import { noContent, ok } from "../../shared/http/response";
 import type { UserRepository } from "./user.model";
-import { scheduleRemovedUploadCleanup } from "../../shared/http/removed-upload-cleanup";
+import { scheduleRemovedUploadCleanup } from "../../shared/http/schedule-upload-cleanup";
 import {
   requireAuthenticatedActor,
   type ActorDependencies,
