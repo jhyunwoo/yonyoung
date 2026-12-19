@@ -12,7 +12,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: refreshMock, push: vi.fn(), replace: vi.fn() }),
 }));
 
-vi.mock("@/features/dashboard/api/admin-api/resources", () => ({
+vi.mock("@/features/dashboard/client/admin-api", () => ({
   adminResourceApi: {
     reorderGenerations: reorderGenerationsMock,
   },

@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ApiExhibition } from "@yonyoung/contracts";
-import { adminResourceApi } from "@/features/dashboard/api/admin-api/resources";
+import { adminResourceApi } from "@/features/dashboard/client/admin-api";
 import {
   readNewUploadImageItems,
   type UploadedDetailImage,

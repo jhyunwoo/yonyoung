@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { Alert } from "@/app/(dashboard)/_components/ui/alert";
 import { Card } from "@/app/(dashboard)/_components/ui/card";
 import { Pagination } from "@/app/(dashboard)/_components/ui/pagination";
-import { adminResourceApi } from "@/features/dashboard/api/admin-api/resources";
+import { adminResourceApi } from "@/features/dashboard/client/admin-api";
 import { buildDashboardGenerationPath } from "@/features/dashboard/model/dashboard-generation-route";
 import type {
   ApiUserResourceHistory,

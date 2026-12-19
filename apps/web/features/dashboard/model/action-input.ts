@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import type { AdminWriteActionFailure } from "@/features/dashboard/actions/admin-write-core";
+import type { AdminWriteActionFailure } from "@/features/dashboard/model/admin-write-result";
 
 /*
  * 서버 액션 입력 검증. 서버 전용 의존성이 없는 순수 모듈이라 액션 파일과 테스트가

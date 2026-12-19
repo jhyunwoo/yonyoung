@@ -4,7 +4,7 @@ import AdminReadErrorNotice from "@/app/(dashboard)/_components/admin-read-error
 import { findLinktreeItemById } from "@/app/(dashboard)/_components/linktree-shared";
 import { serverAuthGuard } from "@/features/auth/server/auth-guard";
 import { isAdminRole } from "@/features/auth/model/auth-shared";
-import { getAdminLinktreeById } from "@/features/dashboard/services/admin-read-service";
+import { getAdminLinktreeById } from "@/features/dashboard/server/admin-read-service";
 
 export default async function SettingsLinktreeItemDetailPage({
   params,

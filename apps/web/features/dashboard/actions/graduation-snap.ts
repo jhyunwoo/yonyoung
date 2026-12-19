@@ -1,10 +1,8 @@
 "use server";
 
-import {
-  writeRequest,
-  type AdminWriteActionResult,
-} from "@/features/dashboard/actions/admin-write-core";
-import { describeValidationIssue } from "@/features/dashboard/actions/action-input";
+import type { AdminWriteActionResult } from "@/features/dashboard/model/admin-write-result";
+import { writeRequest } from "@/features/dashboard/server/admin-write-core";
+import { describeValidationIssue } from "@/features/dashboard/model/action-input";
 import { CACHE_TAGS } from "@/server/cache/tags";
 import {
   apiGraduationSnapSchema,

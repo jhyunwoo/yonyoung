@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { listAdminGenerationMembers } from "@/features/dashboard/services/admin-read-service";
+import { listAdminGenerationMembers } from "@/features/dashboard/server/admin-read-service";
 import AdminReadErrorNotice from "@/app/(dashboard)/_components/admin-read-error";
 import {
   buildMemberDisplayInitial,

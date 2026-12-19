@@ -3,7 +3,7 @@ import { HardDrive } from "lucide-react";
 import { Card, CardHeader } from "@/app/(dashboard)/_components/ui/card";
 import { EmptyState } from "@/app/(dashboard)/_components/ui/empty-state";
 import type { ApiAdminDashboardStats } from "@yonyoung/contracts";
-import type { AdminReadError } from "@/features/dashboard/services/admin-read-service";
+import type { AdminReadError } from "@/features/dashboard/server/admin-read-service";
 
 const DEFAULT_R2_STORAGE_LIMIT_BYTES = 10 * 1024 * 1024 * 1024;
 

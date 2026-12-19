@@ -9,7 +9,7 @@ import type {
 } from "@yonyoung/contracts";
 import { IMAGE_UPLOAD_ACCEPT } from "@yonyoung/contracts";
 import { readErrorMessage } from "@/shared/http/read-error-message";
-import { adminResourceApi } from "@/features/dashboard/api/admin-api/resources";
+import { adminResourceApi } from "@/features/dashboard/client/admin-api";
 import { PRESIGN_PATHS, uploadWithPresign } from "@/features/media/client/presign-upload";
 import {
   MEMBER_ROLE_OPTIONS,

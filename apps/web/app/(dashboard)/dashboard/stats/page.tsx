@@ -1,5 +1,5 @@
 import { PageContainer } from "@/app/(dashboard)/_components/ui/layout-parts";
-import { getAdminVisitorInsights } from "@/features/dashboard/services/admin-read-service";
+import { getAdminVisitorInsights } from "@/features/dashboard/server/admin-read-service";
 import {
   kstToday,
   parseStatsSearchParams,

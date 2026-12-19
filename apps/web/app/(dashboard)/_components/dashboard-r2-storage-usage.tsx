@@ -1,4 +1,4 @@
-import { getAdminDashboardStats } from "@/features/dashboard/services/admin-read-service";
+import { getAdminDashboardStats } from "@/features/dashboard/server/admin-read-service";
 import R2StorageUsageCard from "@/app/(dashboard)/_components/r2-storage-usage-card";
 
 export default async function DashboardR2StorageUsage() {

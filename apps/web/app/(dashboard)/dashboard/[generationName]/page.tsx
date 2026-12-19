@@ -7,7 +7,7 @@ import {
   listAdminActivities,
   listAdminExhibitions,
   listAdminGenerationMembers,
-} from "@/features/dashboard/services/admin-read-service";
+} from "@/features/dashboard/server/admin-read-service";
 import { Skeleton } from "@/components/ui/skeleton";
 import DashboardR2StorageUsage from "@/app/(dashboard)/_components/dashboard-r2-storage-usage";
 import { requireDashboardGeneration } from "@/app/(dashboard)/dashboard/[generationName]/_lib/resolve-generation";

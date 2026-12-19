@@ -7,11 +7,13 @@ import {
   isSessionUnavailableError,
   type SessionUnavailableError,
 } from "@/features/auth/server/auth-server";
-import {
-  assertAdminWriteAccess,
-  type AdminWriteAccessScope,
-} from "@/features/dashboard/actions/admin-write-access";
-import { parseActionInput } from "@/features/dashboard/actions/action-input";
+import type {
+  AdminWriteActionFailure,
+  AdminWriteActionResult,
+} from "@/features/dashboard/model/admin-write-result";
+import { assertAdminWriteAccess } from "@/features/dashboard/server/admin-write-access";
+import type { AdminWriteAccessScope } from "@/features/dashboard/model/admin-write-access";
+import { parseActionInput } from "@/features/dashboard/model/action-input";
 import type { AdminCacheTag, PublicCacheTag } from "@/server/cache/tags";
 import {
   HonoApiError,
@@ -32,21 +34,6 @@ import { readCookieHeader } from "@/server/http/cookie-header";
 const ADMIN_API_BASE_PATH = "/api";
 
 type CacheTag = AdminCacheTag | PublicCacheTag;
-
-export type AdminWriteActionFailure = {
-  ok: false;
-  errorMessage: string;
-  status: number;
-  code: string;
-  requestId: string | null;
-};
-
-export type AdminWriteActionResult<T> =
-  | {
-      ok: true;
-      data: T;
-    }
-  | AdminWriteActionFailure;
 
 /** 쓰기 성공 후 관련 캐시 태그를 일괄 무효화합니다. */
 const tagsToUpdate = (tags: readonly CacheTag[]): void => {

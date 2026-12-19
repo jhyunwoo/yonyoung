@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ApiActivity } from "@yonyoung/contracts";
-import { adminResourceApi } from "@/features/dashboard/api/admin-api/resources";
+import { adminResourceApi } from "@/features/dashboard/client/admin-api";
 import { PRESIGN_PATHS } from "@/features/media/client/presign-upload";
 import {
   type UploadedCover,

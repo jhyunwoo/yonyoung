@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { adminResourceApi } from "@/features/dashboard/api/admin-api/resources";
+import { adminResourceApi } from "@/features/dashboard/client/admin-api";
 import type { ApiAuditLog, ApiAuditResourceType } from "@yonyoung/contracts";
 import { formatKoreanDate } from "@/shared/utils/date-formatters";
 import {

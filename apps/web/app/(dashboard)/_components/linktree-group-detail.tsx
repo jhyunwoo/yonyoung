@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ApiLinktree } from "@yonyoung/contracts";
-import { adminResourceApi } from "@/features/dashboard/api/admin-api/resources";
+import { adminResourceApi } from "@/features/dashboard/client/admin-api";
 import { formatAuditActor } from "@/features/dashboard/model/audit-display";
 import { formatKoreanDate } from "@/shared/utils/date-formatters";
 import AuditHistoryPanel from "@/app/(dashboard)/_components/audit-history-panel";

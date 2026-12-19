@@ -18,7 +18,7 @@ const { execFileMock, readFileMock, statMock } = vi.hoisted(() => ({
 vi.mock("node:child_process", () => ({ execFile: execFileMock }));
 vi.mock("node:fs/promises", () => ({ readFile: readFileMock, stat: statMock }));
 
-import { readDashboardRuntimeMeta } from "@/features/dashboard/system/dashboard-runtime-meta";
+import { readDashboardRuntimeMeta } from "@/features/dashboard/server/dashboard-runtime-meta";
 
 describe("readDashboardRuntimeMeta", () => {
   it("web과 워크스페이스의 apps/api 디렉터리 기준 커밋 시각을 한 번만 읽는다", async () => {

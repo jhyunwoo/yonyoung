@@ -22,7 +22,7 @@ vi.mock("@/features/auth/server/auth-guard", () => ({
   },
 }));
 
-vi.mock("@/features/dashboard/actions/admin-write-access", () => ({
+vi.mock("@/features/dashboard/server/admin-write-access", () => ({
   assertAdminWriteAccess: vi.fn(),
 }));
 
@@ -34,11 +34,11 @@ vi.mock("@/server/http/hono-client", async (importOriginal) => {
   };
 });
 
-import { writeRequest } from "@/features/dashboard/actions/admin-write-core";
+import { writeRequest } from "@/features/dashboard/server/admin-write-core";
 import {
   describeValidationIssue,
   parseActionInput,
-} from "@/features/dashboard/actions/action-input";
+} from "@/features/dashboard/model/action-input";
 import { HonoApiError, INVALID_RESPONSE_CODE } from "@/server/http/hono-client";
 import { createActivityAction } from "@/features/dashboard/actions/activities";
 import { createAttachmentAction } from "@/features/dashboard/actions/attachments";

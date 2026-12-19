@@ -11,7 +11,7 @@ const { writeRequestMock } = vi.hoisted(() => ({
   writeRequestMock: vi.fn(async () => ({ ok: true, data: null })),
 }));
 
-vi.mock("@/features/dashboard/actions/admin-write-core", () => ({
+vi.mock("@/features/dashboard/server/admin-write-core", () => ({
   writeRequest: writeRequestMock,
   readNoContentSchema: { __noContent: true },
 }));

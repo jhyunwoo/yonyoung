@@ -3,7 +3,7 @@
 import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import type { ApiGeneration, ApiUser } from "@yonyoung/contracts";
 import { readErrorMessage } from "@/shared/http/read-error-message";
-import { adminResourceApi } from "@/features/dashboard/api/admin-api/resources";
+import { adminResourceApi } from "@/features/dashboard/client/admin-api";
 import { type BulkMemberRoleValue } from "@/features/dashboard/model/member-role-options";
 import { buildMemberRoleLabel } from "@/features/auth/model/member-role-label";
 import {

@@ -7,7 +7,7 @@ import {
   getAdminUserById,
   listAdminGenerationMembers,
   listAdminGenerations,
-} from "@/features/dashboard/services/admin-read-service";
+} from "@/features/dashboard/server/admin-read-service";
 import { decodeMemberId } from "@/features/dashboard/model/decode-member-id";
 import { buildMemberGenerationNamesById } from "@/features/dashboard/model/member-directory";
 import {

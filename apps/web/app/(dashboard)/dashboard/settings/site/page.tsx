@@ -3,7 +3,7 @@ import HomeHeroSettingsForm from "@/app/(dashboard)/dashboard/settings/site/home
 import SiteSettingsForm from "@/app/(dashboard)/dashboard/settings/site/site-settings-form";
 import AttachmentManager from "@/app/(dashboard)/_components/attachment-manager";
 import AdminReadErrorNotice from "@/app/(dashboard)/_components/admin-read-error";
-import { getAdminSiteSettings } from "@/features/dashboard/services/admin-read-service";
+import { getAdminSiteSettings } from "@/features/dashboard/server/admin-read-service";
 import { toHomeHeroTargetOptions } from "@/features/dashboard/model/home-hero-options";
 import {
   listPublicActivities,

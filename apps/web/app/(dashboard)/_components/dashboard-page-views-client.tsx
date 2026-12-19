@@ -7,7 +7,7 @@ import PageViewChart from "@/app/(dashboard)/_components/dashboard-page-views-ch
 import { ArrowDownIcon, ArrowUpIcon, BarChart3 } from "lucide-react";
 import { Card, CardHeader } from "@/app/(dashboard)/_components/ui/card";
 import { EmptyState } from "@/app/(dashboard)/_components/ui/empty-state";
-import { adminRequest } from "@/shared/http/admin-request";
+import { adminResourceApi } from "@/features/dashboard/client/admin-api";
 import {
   formatRefreshTime,
   useLiveRefresh,
@@ -84,7 +84,7 @@ export default function DashboardPageViewsCard({
   // 갱신이 실패해도 마지막으로 불러온 통계는 그대로 둔다. 오류 화면은 아직 받은 값이 없을 때만 보인다.
   useLiveRefresh({
     intervalMs: 10_000,
-    load: () => adminRequest<ApiPageViewStats>("/admin/page-views/dashboard", "GET"),
+    load: () => adminResourceApi.getDashboardPageViewStats(),
     onData: (data) => {
       setStats(data);
       setError(null);

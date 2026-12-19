@@ -1,3 +1,4 @@
+import "server-only";
 import { z } from "zod";
 import { cacheLife, cacheTag } from "next/cache";
 import { CACHE_TAGS } from "@/server/cache/tags";

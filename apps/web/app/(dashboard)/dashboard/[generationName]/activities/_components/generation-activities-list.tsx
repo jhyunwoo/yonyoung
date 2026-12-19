@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { listAdminActivities } from "@/features/dashboard/services/admin-read-service";
+import { listAdminActivities } from "@/features/dashboard/server/admin-read-service";
 import AdminReadErrorNotice from "@/app/(dashboard)/_components/admin-read-error";
 import { formatAuditActor } from "@/features/dashboard/model/audit-display";
 import { formatKoreanDate, formatKoreanDateRange } from "@/shared/utils/date-formatters";

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 
 import type { ApiGeneration, ApiUser } from "@yonyoung/contracts";
 import { readErrorMessage } from "@/shared/http/read-error-message";
-import { adminResourceApi } from "@/features/dashboard/api/admin-api/resources";
+import { adminResourceApi } from "@/features/dashboard/client/admin-api";
 import { useConfirm } from "@/app/(dashboard)/_components/ui/confirm-provider";
 import {
   USER_ROLE_FILTER_ALL,

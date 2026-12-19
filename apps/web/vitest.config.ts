@@ -36,7 +36,8 @@ export default defineConfig({
         "features/media/client/read-image-dimensions.ts",
         "features/media/client/image-upload-state.ts",
         "features/auth/model/auth-shared.ts",
-        "features/dashboard/actions/admin-write-access.ts",
+        "features/dashboard/model/admin-write-access.ts",
+        "features/dashboard/server/admin-write-access.ts",
       ],
       thresholds: {
         lines: 95,

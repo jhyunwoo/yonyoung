@@ -4,7 +4,7 @@ import { IMAGE_UPLOAD_ACCEPT } from "@yonyoung/contracts";
 import type { ApiRecruitingPlan } from "@yonyoung/contracts";
 import { type ChangeEvent, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { adminResourceApi } from "@/features/dashboard/api/admin-api/resources";
+import { adminResourceApi } from "@/features/dashboard/client/admin-api";
 import { PRESIGN_PATHS } from "@/features/media/client/presign-upload";
 import { uploadFilesWithPresign } from "@/features/media/client/presign-upload-batch";
 import { readErrorMessage } from "@/shared/http/read-error-message";

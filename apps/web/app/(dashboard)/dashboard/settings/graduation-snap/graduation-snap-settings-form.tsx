@@ -26,7 +26,7 @@ import {
   NoticesEditor,
   PackagesEditor,
 } from "@/app/(dashboard)/dashboard/settings/graduation-snap/graduation-snap-list-editors";
-import { adminResourceApi } from "@/features/dashboard/api/admin-api/resources";
+import { adminResourceApi } from "@/features/dashboard/client/admin-api";
 import { PRESIGN_PATHS } from "@/features/media/client/presign-upload";
 import {
   buildGraduationSnapTextInput,

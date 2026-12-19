@@ -46,7 +46,7 @@ const { noContentSchema, writeRequestMock } = vi.hoisted(() => ({
     }),
 }));
 
-vi.mock("@/features/dashboard/actions/admin-write-core", () => ({
+vi.mock("@/features/dashboard/server/admin-write-core", () => ({
   readNoContentSchema: noContentSchema,
   writeRequest: writeRequestMock,
 }));

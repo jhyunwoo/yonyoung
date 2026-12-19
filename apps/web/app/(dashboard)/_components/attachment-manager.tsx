@@ -7,7 +7,7 @@ import {
   type ApiAttachment,
   type ApiAttachmentScope,
 } from "@yonyoung/contracts";
-import { adminResourceApi } from "@/features/dashboard/api/admin-api/resources";
+import { adminResourceApi } from "@/features/dashboard/client/admin-api";
 import {
   PRESIGN_PATHS,
   resolveUploadContentType,

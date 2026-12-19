@@ -10,7 +10,7 @@ import {
 } from "@yonyoung/contracts/site-settings";
 import { apiUpdateSiteSettingsInputSchema } from "@yonyoung/contracts/schemas";
 import FormSubmitButton from "@/app/(dashboard)/_components/form-submit-button";
-import { adminResourceApi } from "@/features/dashboard/api/admin-api/resources";
+import { adminResourceApi } from "@/features/dashboard/client/admin-api";
 import type { HomeHeroTargetOption } from "@/features/dashboard/model/home-hero-options";
 import { readErrorMessage } from "@/shared/http/read-error-message";
 import { useGuardedSubmit } from "@/shared/react/use-guarded-submit";

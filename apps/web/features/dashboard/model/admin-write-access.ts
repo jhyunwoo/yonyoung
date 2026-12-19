@@ -1,4 +1,3 @@
-import { forbidden } from "next/navigation";
 import type { AuthSession } from "@/features/auth/model/auth-shared";
 import {
   canAccessAdminPage,
@@ -25,14 +24,5 @@ export const canPerformAdminWrite = (
       return canManageGlobalUsers(session);
     default:
       return false;
-  }
-};
-
-export const assertAdminWriteAccess = (
-  session: AuthSession | null | undefined,
-  scope: AdminWriteAccessScope,
-): void => {
-  if (!canPerformAdminWrite(session, scope)) {
-    forbidden();
   }
 };

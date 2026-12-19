@@ -4,10 +4,13 @@ import type {
   ApiAuditLog,
   ApiAuditResourceType,
   ApiLinktree,
+  ApiPageViewStats,
   ApiUserResourceHistory,
+  ApiVisitorInsights,
 } from "@yonyoung/contracts";
 import { adminRequest } from "@/shared/http/admin-request";
-import { bindAdminWriteAction } from "@/features/dashboard/api/admin-api/action-results";
+import { AdminApiError } from "@/shared/http/http";
+import type { AdminWriteActionResult } from "@/features/dashboard/model/admin-write-result";
 import {
   createAttachmentAction,
   deleteAttachmentAction,
@@ -51,6 +54,26 @@ import {
   updateUserAction,
 } from "@/features/dashboard/actions/users";
 
+export const unwrapAdminWriteActionResult = <T>(result: AdminWriteActionResult<T>): T => {
+  if (result.ok) {
+    return result.data;
+  }
+
+  throw new AdminApiError({
+    status: result.status,
+    code: result.code,
+    message: result.errorMessage,
+    requestId: result.requestId,
+  });
+};
+
+export const bindAdminWriteAction = <TArgs extends unknown[], TResult>(
+  action: (...args: TArgs) => Promise<AdminWriteActionResult<TResult>>,
+) => {
+  return async (...args: TArgs): Promise<TResult> =>
+    unwrapAdminWriteActionResult(await action(...args));
+};
+
 const withOptionalQuery = (
   path: string,
   query: Record<string, string | undefined>,
@@ -81,6 +104,10 @@ export const adminResourceApi = {
       `/audit/${resourceType}/${encodedResourceId}?limit=${safeLimit}`,
     );
   },
+  getVisitorInsights: (search: string) =>
+    apiRequest.get<ApiVisitorInsights>(`/admin/page-views/insights?${search}`),
+  getDashboardPageViewStats: () =>
+    apiRequest.get<ApiPageViewStats>("/admin/page-views/dashboard"),
 
   createGeneration: bindAdminWriteAction(createGenerationAction),
   updateGeneration: bindAdminWriteAction(updateGenerationAction),

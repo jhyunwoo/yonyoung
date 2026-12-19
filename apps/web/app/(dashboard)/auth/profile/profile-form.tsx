@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { adminResourceApi } from "@/features/dashboard/api/admin-api/resources";
+import { adminResourceApi } from "@/features/dashboard/client/admin-api";
 import { PRESIGN_PATHS, uploadWithPresign } from "@/features/media/client/presign-upload";
 import { readErrorMessage } from "@/shared/http/read-error-message";
 import {
