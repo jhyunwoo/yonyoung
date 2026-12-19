@@ -4,7 +4,7 @@ import { createAuth } from "../../lib/auth";
 import { resolveDocsEnabled } from "../../shared/env/runtime-env";
 import { resolveTrustedClientIp } from "../../lib/http/client-ip";
 import { notFound } from "../../lib/http/response";
-import { resolveD1Database } from "../../infra/db/client";
+import { resolveD1Database } from "../../platform/db/client";
 import type { HonoAppEnv } from "../../shared/env/bindings";
 
 type App = OpenAPIHono<HonoAppEnv>;

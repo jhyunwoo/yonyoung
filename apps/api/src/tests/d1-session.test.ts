@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   createD1SequentialSession,
   resolveD1SessionMode,
-} from "../lib/db/d1-session";
+} from "../platform/db/d1-session";
 
 describe("d1 session wrapper", () => {
   it("세션 모드가 off면 원본 DB를 그대로 반환한다", () => {

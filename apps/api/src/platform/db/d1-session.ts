@@ -6,7 +6,9 @@ type D1SequentialSessionResult = {
   bookmark: string | null;
 };
 
-export const resolveD1SessionMode = (value: string | undefined): D1SessionMode => {
+export const resolveD1SessionMode = (
+  value: string | undefined,
+): D1SessionMode => {
   const normalized = value?.trim().toLowerCase();
   if (
     normalized === "first-primary" ||

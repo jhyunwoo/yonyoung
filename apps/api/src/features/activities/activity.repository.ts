@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 import { runAtomically } from "../../platform/db/batch";
-import type createDB from "../../lib/db";
+import type { DbClient } from "../../platform/db/client";
 import {
   activities,
   activityImages,
@@ -19,7 +19,7 @@ import {
 } from "../../platform/db/row-values";
 import { listLatestAuditActorsByResourceId } from "../audit/audit.repository";
 
-type Database = ReturnType<typeof createDB>;
+type Database = DbClient;
 type ActivityRow = typeof activities.$inferSelect;
 
 export type CreateActivityInput = {

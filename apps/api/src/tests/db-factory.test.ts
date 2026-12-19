@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../lib/db", () => ({
-  default: vi.fn((database: D1Database) => ({ database, kind: "client" })),
+vi.mock("../platform/db/client", () => ({
+  createDb: vi.fn((database: D1Database) => ({ database, kind: "client" })),
 }));
 
 vi.mock("../platform/db/data-service-composition", () => ({
@@ -11,7 +11,7 @@ vi.mock("../platform/db/data-service-composition", () => ({
   })),
 }));
 
-import createDB from "../lib/db";
+import { createDb } from "../platform/db/client";
 import { getDbClient, getDbDataService } from "../lib/db/factory";
 import { createDbDataService } from "../platform/db/data-service-composition";
 
@@ -20,7 +20,7 @@ const createDatabase = (): D1Database => {
 };
 
 describe("db factory cache", () => {
-  const createDbMock = vi.mocked(createDB);
+  const createDbMock = vi.mocked(createDb);
   const createDbDataServiceMock = vi.mocked(createDbDataService);
 
   beforeEach(() => {

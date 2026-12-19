@@ -1,5 +1,5 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
-import type createDB from "../../lib/db";
+import type { DbClient } from "../../platform/db/client";
 import {
   activities,
   exhibitions,
@@ -12,7 +12,7 @@ import {
 import type { AdminDashboardStatsEntity } from "../../lib/services/types";
 import { isMissingUserGenerationsTableError } from "../../platform/db/legacy-schema";
 
-type Database = ReturnType<typeof createDB>;
+type Database = DbClient;
 
 export const createDashboardReadRepository = (db: Database) => ({
   async getAdminDashboardStats(

@@ -1,4 +1,4 @@
-import createDB from "../../lib/db";
+import { createDb } from "./client";
 import type { DataService } from "../../lib/services/types";
 import { createActivityRepository } from "../../features/activities/activity.repository";
 import { createAttachmentRepository } from "../../features/attachments/attachment.repository";
@@ -22,7 +22,7 @@ import { createUserRepository } from "../../features/users/user.repository";
  * 호환 계층이다. feature가 필요한 repository만 주입받도록 옮겨질수록 이 파사드는 얇아진다.
  */
 export const createDbDataService = (database: D1Database): DataService => {
-  const db = createDB(database);
+  const db = createDb(database);
   const auditRepository = createAuditRepository(db);
   const generationRepository = createGenerationRepository(db);
   const activityRepository = createActivityRepository(db, database);

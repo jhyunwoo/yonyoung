@@ -15,7 +15,7 @@ vi.mock("../lib/db/factory", () => ({
   getDbClient: getDbClientMock,
 }));
 
-vi.mock("../infra/db/client", () => ({
+vi.mock("../platform/db/client", () => ({
   resolveD1Database: resolveD1DatabaseMock,
 }));
 

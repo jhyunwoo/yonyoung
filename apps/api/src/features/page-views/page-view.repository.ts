@@ -1,5 +1,5 @@
 import { and, eq, gte, isNull, lt, sql } from "drizzle-orm";
-import type createDB from "../../lib/db";
+import type { DbClient } from "../../platform/db/client";
 import {
   activities,
   exhibitions,
@@ -27,7 +27,7 @@ import {
   weekdayAverages,
 } from "./page-view-analytics";
 
-type Database = ReturnType<typeof createDB>;
+type Database = DbClient;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;

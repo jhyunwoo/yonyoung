@@ -1,5 +1,5 @@
 import { and, asc, eq, isNull } from "drizzle-orm";
-import type createDB from "../../lib/db";
+import type { DbClient } from "../../platform/db/client";
 import { activities, attachments } from "../../platform/db/schema";
 import type {
   AttachmentEntity,
@@ -7,7 +7,7 @@ import type {
   CreateAttachmentInput,
 } from "../../lib/services/types";
 
-type Database = ReturnType<typeof createDB>;
+type Database = DbClient;
 
 const toAttachmentEntity = (
   row: typeof attachments.$inferSelect,

@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
-import type createDB from "../../lib/db";
+import type { DbClient } from "../../platform/db/client";
 import {
   account,
   activities,
@@ -25,7 +25,7 @@ import { parseJsonStringArray } from "../../platform/db/row-values";
 import { isMissingUserGenerationsTableError } from "../../platform/db/legacy-schema";
 import { listLatestAuditActorsByResourceId } from "../audit/audit.repository";
 
-type Database = ReturnType<typeof createDB>;
+type Database = DbClient;
 
 const USER_RESOURCE_HISTORY_RESOURCE_TYPES = [
   "activity",

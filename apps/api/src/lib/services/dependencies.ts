@@ -14,16 +14,16 @@ import { createAuth } from "../auth";
 import { type Actor } from "../authorization/types";
 import type { HonoAppEnv } from "../../shared/env/bindings";
 import { parseBooleanEnv, parseNumberEnv } from "../../shared/env/env";
-import { resolveD1Database } from "../../infra/db/client";
-import { resolveR2Bucket } from "../../infra/r2/client";
+import { resolveD1Database } from "../../platform/db/client";
+import { resolveR2Bucket } from "../../platform/storage/r2-client";
 import { deleteUnreferencedObjects } from "../storage/removed-upload-cleanup";
 import { type DataService, type PresignService } from "./types";
 import { createR2PresignService } from "../storage/presign";
 import type { OpenAPIDocument } from "../openapi/merge";
 import { getDbDataService } from "../db/factory";
 import { resolveDocsEnabled } from "../../shared/env/runtime-env";
-import { createD1SequentialSession, resolveD1SessionMode } from "../db/d1-session";
-import { createRetryingD1Database } from "../db/d1-client";
+import { createD1SequentialSession, resolveD1SessionMode } from "../../platform/db/d1-session";
+import { createRetryingD1Database } from "../../platform/db/d1-client";
 import {
   invalidateR2UsageCache,
   readR2TotalUsageBytesCached,

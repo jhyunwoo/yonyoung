@@ -5,11 +5,11 @@ import {
   apiHomeHeroTypeSchema,
   type ApiHomeHeroItem,
 } from "@yonyoung/contracts/site-settings";
-import type createDB from "../../lib/db";
+import type { DbClient } from "../../platform/db/client";
 import { siteSettings } from "../../platform/db/schema";
 import type { SiteSettingsEntity } from "../../lib/services/types";
 
-type Database = ReturnType<typeof createDB>;
+type Database = DbClient;
 
 // 사이트 설정은 행이 하나뿐인 싱글턴 테이블이다.
 const SITE_SETTINGS_SINGLETON_ID = "default";

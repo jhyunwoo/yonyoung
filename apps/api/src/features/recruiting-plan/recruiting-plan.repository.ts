@@ -1,10 +1,10 @@
 import { asc, eq, gte } from "drizzle-orm";
-import type createDB from "../../lib/db";
+import type { DbClient } from "../../platform/db/client";
 import { recruitingPlans } from "../../platform/db/schema";
 import type { RecruitingPlanEntity } from "../../lib/services/types";
 import { parseJsonStringArray } from "../../platform/db/row-values";
 
-type Database = ReturnType<typeof createDB>;
+type Database = DbClient;
 
 // "현재 모집 계획"은 UTC가 아니라 한국 기준 연도로 결정된다.
 const KOREA_TIME_ZONE = "Asia/Seoul";

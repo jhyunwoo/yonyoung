@@ -5,8 +5,8 @@ import { generations } from "../platform/db/schema";
 
 const createDBMock = vi.hoisted(() => vi.fn());
 
-vi.mock("../lib/db", () => ({
-  default: createDBMock,
+vi.mock("../platform/db/client", () => ({
+  createDb: createDBMock,
 }));
 
 import { createDbDataService } from "../platform/db/data-service-composition";

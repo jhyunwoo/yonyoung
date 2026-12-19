@@ -44,7 +44,7 @@ import { type AppDependencies } from "../../lib/services/dependencies";
 import type { GraduationSnapEntity } from "../../lib/services/types";
 import type { HonoAppEnv } from "../../shared/env/bindings";
 import { sanitizeRichTextHtml } from "../../lib/content/rich-text";
-import { createR2Client, resolveR2Bucket } from "../../infra/r2/client";
+import { createR2Client, resolveR2Bucket } from "../../platform/storage/r2-client";
 import {
   ALLOWED_ATTACHMENT_CONTENT_TYPES,
   ALLOWED_IMAGE_CONTENT_TYPES,

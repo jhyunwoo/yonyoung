@@ -7,7 +7,7 @@ import {
   apiGraduationSnapNoticeSchema,
   apiGraduationSnapPackageSchema,
 } from "@yonyoung/contracts/graduation-snap";
-import type createDB from "../../lib/db";
+import type { DbClient } from "../../platform/db/client";
 import { graduationSnapContent } from "../../platform/db/schema";
 import type {
   DataService,
@@ -15,7 +15,7 @@ import type {
   GraduationSnapUpdate,
 } from "../../lib/services/types";
 
-type Database = ReturnType<typeof createDB>;
+type Database = DbClient;
 type GraduationSnapRow = typeof graduationSnapContent.$inferSelect;
 type GraduationSnapImage = GraduationSnapEntity["portfolioImages"][number];
 

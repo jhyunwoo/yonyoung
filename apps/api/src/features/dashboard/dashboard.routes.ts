@@ -15,7 +15,7 @@ import {
   readR2TotalUsageBytesCached,
   R2_STORAGE_LIMIT_BYTES,
 } from "../../lib/storage/usage";
-import { resolveR2Bucket } from "../../infra/r2/client";
+import { resolveR2Bucket } from "../../platform/storage/r2-client";
 import { logError } from "../../app/middleware/logger";
 import { AppError } from "../../shared/errors/AppError";
 

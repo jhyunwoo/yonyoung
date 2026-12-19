@@ -72,7 +72,9 @@ export const isRetryableD1WriteError = (error: unknown): boolean => {
     return false;
   }
 
-  if (NON_RETRYABLE_D1_PATTERNS.some((pattern) => pattern.test(error.message))) {
+  if (
+    NON_RETRYABLE_D1_PATTERNS.some((pattern) => pattern.test(error.message))
+  ) {
     return false;
   }
 

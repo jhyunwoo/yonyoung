@@ -16,7 +16,7 @@ vi.mock("better-auth/plugins", () => ({
   openAPI: vi.fn(() => ({ id: "open-api-mock" })),
   jwt: vi.fn(() => ({ id: "jwt-mock" })),
 }));
-vi.mock("../lib/db", () => ({ default: vi.fn(() => ({ db: "mock" })) }));
+vi.mock("../platform/db/client", () => ({ createDb: vi.fn(() => ({ db: "mock" })) }));
 
 import { createAuth } from "../lib/auth";
 

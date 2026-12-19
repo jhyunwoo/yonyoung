@@ -1,4 +1,4 @@
-import { createR2Client } from "../../infra/r2/client";
+import { createR2Client } from "../../platform/storage/r2-client";
 
 export const R2_STORAGE_LIMIT_BYTES = 10 * 1024 * 1024 * 1024;
 

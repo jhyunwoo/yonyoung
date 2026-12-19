@@ -1,6 +1,6 @@
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { runAtomically } from "../../platform/db/batch";
-import type createDB from "../../lib/db";
+import type { DbClient } from "../../platform/db/client";
 import { generations } from "../../platform/db/schema";
 import type { GenerationEntity } from "../../lib/services/types";
 import {
@@ -8,7 +8,7 @@ import {
   listLatestAuditActorsByResourceId,
 } from "../audit/audit.repository";
 
-type Database = ReturnType<typeof createDB>;
+type Database = DbClient;
 
 export type CreateGenerationInput = {
   name: string;

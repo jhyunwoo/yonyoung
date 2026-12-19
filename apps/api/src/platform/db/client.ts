@@ -1,7 +1,7 @@
 import { drizzle } from "drizzle-orm/d1";
 import type { Bindings } from "../../shared/env/bindings";
 import { AppError } from "../../shared/errors/AppError";
-import * as schema from "../../platform/db/schema";
+import * as schema from "./schema";
 
 export const resolveD1Database = (
   env: Pick<Bindings, "DB" | "db">,

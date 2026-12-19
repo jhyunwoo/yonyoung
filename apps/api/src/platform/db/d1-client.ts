@@ -1,6 +1,7 @@
 import { runWithD1WriteRetry, type D1WriteRetryOptions } from "./d1-retry";
 
-const WRITE_QUERY_PREFIX = /^(insert|update|delete|replace|create|alter|drop|pragma)\b/i;
+const WRITE_QUERY_PREFIX =
+  /^(insert|update|delete|replace|create|alter|drop|pragma)\b/i;
 
 const isWriteQuery = (query: string): boolean => {
   return WRITE_QUERY_PREFIX.test(query.trim());

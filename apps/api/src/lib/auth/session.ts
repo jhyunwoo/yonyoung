@@ -6,7 +6,7 @@ import { generations, user, userGenerations } from "../../platform/db/schema";
 import { createAuth } from "../auth";
 import type { HonoAppEnv } from "../../shared/env/bindings";
 import { getDbClient } from "../db/factory";
-import { resolveD1Database } from "../../infra/db/client";
+import { resolveD1Database } from "../../platform/db/client";
 
 const isMissingUserGenerationsTableError = (error: unknown): boolean => {
   if (!(error instanceof Error)) {

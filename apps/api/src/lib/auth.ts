@@ -4,7 +4,7 @@ import { mcp } from "@better-auth/mcp";
 import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import * as schema from "../platform/db/schema";
-import createDB from "./db";
+import { createDb } from "../platform/db/client";
 import type { AppBindings } from "../shared/env/bindings";
 import {
   resolveAuthRuntimeEnv,
@@ -156,7 +156,7 @@ export const shouldEnableCrossSubDomainCookies = (
 };
 
 export const createAuthWithEnv = (database: D1Database, env: AuthRuntimeEnv) => {
-  const db = createDB(database);
+  const db = createDb(database);
   const crossSubDomainCookieDomain = resolveCrossSubDomainCookieDomain(
     env.baseURL,
   );
