@@ -21,7 +21,7 @@ import {
   useSortable,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { shouldUseUnoptimizedImage } from "@/features/media/images/image-utils";
+import { shouldUseUnoptimizedImage } from "@/features/media/model/image-utils";
 
 type SortableImageGridItem = {
   id: string;

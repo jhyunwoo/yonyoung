@@ -1,7 +1,7 @@
 import {
   type PresignPath,
   uploadWithPresign,
-} from "@/features/dashboard/api/admin-api/upload";
+} from "@/features/media/client/presign-upload";
 
 export type UploadedCover = { file: File; url: string };
 

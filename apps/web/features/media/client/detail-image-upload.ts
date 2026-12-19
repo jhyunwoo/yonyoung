@@ -1,7 +1,7 @@
-import { uploadFilesWithPresign } from "@/features/dashboard/api/admin-api/upload-batch";
-import type { PresignPath } from "@/features/dashboard/api/admin-api/upload";
-import { readImageDimensions } from "@/features/media/images/read-image-dimensions";
-import type { UploadImageItem } from "@/features/media/upload/image-upload-state";
+import { uploadFilesWithPresign } from "@/features/media/client/presign-upload-batch";
+import type { PresignPath } from "@/features/media/client/presign-upload";
+import { readImageDimensions } from "@/features/media/client/read-image-dimensions";
+import type { UploadImageItem } from "@/features/media/client/image-upload-state";
 import { mapWithConcurrency } from "@/shared/utils/map-with-concurrency";
 
 const DIMENSION_READ_CONCURRENCY = 2;

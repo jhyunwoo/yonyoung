@@ -4,7 +4,7 @@ import {
   PRESIGN_PATHS,
   UPLOAD_STALL_TIMEOUT_MS,
   uploadWithPresign,
-} from "@/features/dashboard/api/admin-api/upload";
+} from "@/features/media/client/presign-upload";
 
 vi.mock("@/shared/http/admin-request", () => ({
   adminRequest: vi.fn(),

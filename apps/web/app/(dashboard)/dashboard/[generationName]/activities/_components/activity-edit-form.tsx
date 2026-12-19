@@ -5,23 +5,23 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ApiActivity } from "@yonyoung/contracts";
 import { adminResourceApi } from "@/features/dashboard/api/admin-api/resources";
-import { PRESIGN_PATHS } from "@/features/dashboard/api/admin-api/upload";
+import { PRESIGN_PATHS } from "@/features/media/client/presign-upload";
 import {
   type UploadedCover,
   uploadCoverOnce,
-} from "@/features/media/upload/upload-cover-once";
+} from "@/features/media/client/upload-cover-once";
 import {
   readNewUploadImageItems,
   type UploadedDetailImage,
-} from "@/features/media/upload/detail-image-upload";
-import { syncDetailImages } from "@/features/media/upload/detail-image-sync";
-import { createWeightedUploadProgressTracker } from "@/features/media/upload/weighted-upload-progress";
-import { useSelectedImageFile } from "@/features/media/upload/use-selected-image-file";
-import { hasMeaningfulRichTextHtml } from "@/features/media/rich-text/rich-text";
+} from "@/features/media/client/detail-image-upload";
+import { syncDetailImages } from "@/features/media/client/detail-image-sync";
+import { createWeightedUploadProgressTracker } from "@/features/media/model/weighted-upload-progress";
+import { useSelectedImageFile } from "@/features/media/client/use-selected-image-file";
+import { hasMeaningfulRichTextHtml } from "@/features/media/model/rich-text";
 import {
   toSortedDetailImageItems,
   useDetailImageField,
-} from "@/features/media/upload/use-detail-image-field";
+} from "@/features/media/client/use-detail-image-field";
 import AuditHistoryPanel from "@/app/(dashboard)/_components/audit-history-panel";
 import FormSubmitButton from "@/app/(dashboard)/_components/form-submit-button";
 import { useGuardedSubmit } from "@/shared/react/use-guarded-submit";

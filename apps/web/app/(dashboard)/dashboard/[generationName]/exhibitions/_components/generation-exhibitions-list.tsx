@@ -4,8 +4,8 @@ import { listAdminExhibitions } from "@/features/dashboard/services/admin-read-s
 import AdminReadErrorNotice from "@/app/(dashboard)/_components/admin-read-error";
 import { formatAuditActor } from "@/features/dashboard/ui/audit-display";
 import { formatKoreanDate, formatKoreanDateRange } from "@/shared/utils/date-formatters";
-import { shouldUseUnoptimizedImage } from "@/features/media/images/image-utils";
-import { summarizeRichTextHtml } from "@/features/media/rich-text/rich-text";
+import { shouldUseUnoptimizedImage } from "@/features/media/model/image-utils";
+import { summarizeRichTextHtml } from "@/features/media/model/rich-text";
 import { sortByStartDateDesc } from "@/shared/utils/date-input";
 
 type GenerationExhibitionsListProps = {

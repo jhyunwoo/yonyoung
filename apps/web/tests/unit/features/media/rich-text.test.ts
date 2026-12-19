@@ -5,7 +5,7 @@ import {
   hasMeaningfulRichTextHtml,
   sanitizeRichTextHtml,
   summarizeRichTextHtml,
-} from "@/features/media/rich-text/rich-text";
+} from "@/features/media/model/rich-text";
 
 // 문자열 포함 여부가 아니라 브라우저가 실제로 해석하는 속성 목록으로 검증한다.
 const readAnchorAttributeNames = (html: string): string[][] =>

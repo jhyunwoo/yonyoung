@@ -12,7 +12,7 @@ import {
   PRESIGN_PATHS,
   resolveUploadContentType,
   uploadWithPresign,
-} from "@/features/dashboard/api/admin-api/upload";
+} from "@/features/media/client/presign-upload";
 import { AdminApiError } from "@/shared/http/http";
 import UploadProgressBar from "@/app/(dashboard)/_components/upload-progress-bar";
 

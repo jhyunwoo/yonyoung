@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveUploadContentType } from "@/features/dashboard/api/admin-api/upload";
+import { resolveUploadContentType } from "@/features/media/client/presign-upload";
 
 const file = (name: string, type: string) => ({ name, type });
 

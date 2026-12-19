@@ -1,6 +1,6 @@
 import "server-only";
 import { cacheLife } from "next/cache";
-import { buildCloudflareTransformUrl } from "@/features/media/images/cloudflare-image-loader";
+import { buildCloudflareTransformUrl } from "@/features/media/model/cloudflare-image-loader";
 import { logger } from "@/server/observability/logger";
 
 /** OG 카드 크기와 동일 — 변환 단계에서 정확히 이 크기로 잘라 받는다 */

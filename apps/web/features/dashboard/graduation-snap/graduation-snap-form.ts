@@ -6,7 +6,7 @@ import {
   type ApiGraduationSnapImage,
   type ApiUpdateGraduationSnapInput,
 } from "@yonyoung/contracts/graduation-snap";
-import { hasMeaningfulRichTextHtml } from "@/features/media/rich-text/rich-text";
+import { hasMeaningfulRichTextHtml } from "@/features/media/model/rich-text";
 
 /*
   졸업스냅 편집 폼의 순수 계산. 폼 초안(목록 항목마다 React key 를 단 값)과 API 입력을 오가고,

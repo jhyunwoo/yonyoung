@@ -1,10 +1,10 @@
-import type { PresignPath } from "@/features/dashboard/api/admin-api/upload";
+import type { PresignPath } from "@/features/media/client/presign-upload";
 import {
   readNewUploadImageItems,
   uploadDetailImages,
   type UploadedDetailImage,
-} from "@/features/media/upload/detail-image-upload";
-import type { UploadImageItem } from "@/features/media/upload/image-upload-state";
+} from "@/features/media/client/detail-image-upload";
+import type { UploadImageItem } from "@/features/media/client/image-upload-state";
 import { AdminApiError } from "@/shared/http/http";
 
 export type DetailImageSyncApi = {

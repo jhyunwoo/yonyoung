@@ -9,8 +9,8 @@ import { useMemo } from "react";
 import CoverImageField from "@/app/(dashboard)/_components/media/cover-image-field";
 import { FILE_SELECT_BUTTON_CLASS_NAME } from "@/app/(dashboard)/_components/media/file-select-button";
 import SortableImageGrid from "@/app/(dashboard)/_components/sortable-image-grid";
-import type { DetailImageField } from "@/features/media/upload/use-detail-image-field";
-import type { useSelectedImageFile } from "@/features/media/upload/use-selected-image-file";
+import type { DetailImageField } from "@/features/media/client/use-detail-image-field";
+import type { useSelectedImageFile } from "@/features/media/client/use-selected-image-file";
 
 type SingleImageFieldProps = {
   testIdPrefix: "graduation-snap-poster" | "graduation-snap-feature";

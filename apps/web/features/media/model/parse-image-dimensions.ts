@@ -10,7 +10,11 @@
  * 브라우저와 Cloudflare 변환이 EXIF·irot 회전을 적용해 보여 주므로, 화면에 보이는 방향의
  * 크기를 돌려준다.
  */
-import type { ImageDimensions } from "@/features/media/images/read-image-dimensions";
+
+export type ImageDimensions = {
+  width: number;
+  height: number;
+};
 
 /** 범위 밖은 0. 길이는 각 파서가 먼저 확인하므로 실제로는 쓰이지 않는 값이다. */
 const at = (bytes: Uint8Array, offset: number): number => bytes[offset] ?? 0;

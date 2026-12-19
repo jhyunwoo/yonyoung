@@ -5,10 +5,7 @@
  * 레이아웃 시프트 없이 원본 비율(세로/가로)대로 렌더링하는 데 사용됩니다.
  */
 
-export type ImageDimensions = {
-  width: number;
-  height: number;
-};
+import type { ImageDimensions } from "@/features/media/model/parse-image-dimensions";
 
 /** createImageBitmap 미지원/디코딩 실패 시 사용하는 <img> 프리로드 폴백 */
 const readDimensionsWithImageElement = (file: File): Promise<ImageDimensions | null> =>

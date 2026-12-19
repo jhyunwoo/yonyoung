@@ -17,7 +17,7 @@ import {
   listPublicLinktrees,
 } from "@/features/public/services/public-read-service";
 import { getHeroExhibitions } from "@/features/public/model/home-hero-feature";
-import { readRemoteImageDimensions } from "@/features/media/images/remote-image-dimensions";
+import { readRemoteImageDimensions } from "@/features/media/server/remote-image-dimensions";
 import { resolveSiteUrl } from "@/features/seo/metadata/seo";
 import { PAGE_SEO } from "@/features/seo/metadata/page-seo";
 import JsonLd from "@/features/seo/structured-data/json-ld";

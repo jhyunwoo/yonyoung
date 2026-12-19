@@ -1,4 +1,4 @@
-import { sanitizeRichTextHtml } from "@/features/media/rich-text/rich-text";
+import { sanitizeRichTextHtml } from "@/features/media/model/rich-text";
 
 type RichTextContentProps = {
   html: string;

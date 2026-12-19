@@ -5,8 +5,8 @@ import {
   createExistingUploadImageItem,
   readFileList,
   type UploadImageItem,
-} from "@/features/media/upload/image-upload-state";
-import { useImageUploadState } from "@/features/media/upload/use-image-upload-state";
+} from "@/features/media/client/image-upload-state";
+import { useImageUploadState } from "@/features/media/client/use-image-upload-state";
 
 /** 정렬은 서버 응답 순서에 의존하지 않고 sortOrder로 다시 고정한다. */
 export const toSortedDetailImageItems = (

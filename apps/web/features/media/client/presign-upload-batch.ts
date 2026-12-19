@@ -2,7 +2,7 @@ import {
   clampProgress,
   type PresignPath,
   uploadWithPresign,
-} from "@/features/dashboard/api/admin-api/upload";
+} from "@/features/media/client/presign-upload";
 import { mapWithConcurrency } from "@/shared/utils/map-with-concurrency";
 
 /**

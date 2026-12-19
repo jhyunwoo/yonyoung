@@ -8,7 +8,7 @@ import {
   revokeUploadImageItem,
   revokeUploadImageItems,
   type UploadImageItem,
-} from "@/features/media/upload/image-upload-state";
+} from "@/features/media/client/image-upload-state";
 
 const readRemovedItems = (
   previousItems: UploadImageItem[],

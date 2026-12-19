@@ -19,18 +19,18 @@ vi.mock("@/features/dashboard/api/admin-api/resources", () => ({
   },
 }));
 
-vi.mock("@/features/dashboard/api/admin-api/upload", () => ({
+vi.mock("@/features/media/client/presign-upload", () => ({
   PRESIGN_PATHS: {
     userProfile: "/api/users/presign/profile-image",
   },
   uploadWithPresign: vi.fn(),
 }));
 
-vi.mock("@/features/dashboard/api/admin-api/upload-batch", () => ({
+vi.mock("@/features/media/client/presign-upload-batch", () => ({
   uploadFilesWithPresign: vi.fn(),
 }));
 
-vi.mock("@/features/media/upload/use-image-upload-state", () => ({
+vi.mock("@/features/media/client/use-image-upload-state", () => ({
   useImageUploadState: () => ({
     items: [],
     appendExistingUrls: vi.fn(),

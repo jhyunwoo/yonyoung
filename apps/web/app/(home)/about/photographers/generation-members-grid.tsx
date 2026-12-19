@@ -8,7 +8,7 @@ import {
   buildMemberDisplayName,
 } from "@/features/auth/model/display-name";
 import { buildMemberRoleLabel } from "@/features/auth/model/member-role-label";
-import { shouldUseUnoptimizedImage } from "@/features/media/images/image-utils";
+import { shouldUseUnoptimizedImage } from "@/features/media/model/image-utils";
 import {
   GenerationMembersController,
   type PhotographerDetail,

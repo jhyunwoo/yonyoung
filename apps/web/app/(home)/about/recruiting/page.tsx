@@ -11,8 +11,8 @@ import { getPublicCurrentRecruitingPlan } from "@/features/public/services/publi
 import {
   HIGH_CONTRAST_RICH_TEXT_CLASS_NAMES,
   RichTextContent,
-} from "@/features/media/rich-text/rich-text-content";
-import { shouldUseUnoptimizedImage } from "@/features/media/images/image-utils";
+} from "@/app/_components/rich-text-content";
+import { shouldUseUnoptimizedImage } from "@/features/media/model/image-utils";
 import PageTitleHero from "@/app/(home)/_components/page-title-hero";
 import EditorialSection from "@/app/(home)/_components/editorial-section";
 import { eyebrowClass, sectionHeadingClass } from "@/app/(home)/_components/public-ui";

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ApiExhibition } from "@yonyoung/contracts";
 import { formatKoreanDate, formatKoreanDateRange } from "@/shared/utils/date-formatters";
-import { RichTextContent } from "@/features/media/rich-text/rich-text-content";
+import { RichTextContent } from "@/app/_components/rich-text-content";
 import AuditHistoryPanel from "@/app/(dashboard)/_components/audit-history-panel";
 import LastUpdatedMeta from "@/app/(dashboard)/_components/last-updated-meta";
 import DetailImageGrid from "@/app/(dashboard)/_components/media/detail-image-grid";

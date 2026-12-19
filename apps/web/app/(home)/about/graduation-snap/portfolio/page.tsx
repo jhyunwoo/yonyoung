@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { getPublicGraduationSnap } from "@/features/public/services/public-read-service";
 import { formatGraduationSnapPeriod } from "@/features/public/model/graduation-snap";
-import { shouldUseUnoptimizedImage } from "@/features/media/images/image-utils";
+import { shouldUseUnoptimizedImage } from "@/features/media/model/image-utils";
 import { createPageMetadata, resolveSiteUrl } from "@/features/seo/metadata/seo";
 import { PAGE_SEO } from "@/features/seo/metadata/page-seo";
 import JsonLd from "@/features/seo/structured-data/json-ld";

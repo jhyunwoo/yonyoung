@@ -1,7 +1,7 @@
 import "server-only";
 import { cacheLife } from "next/cache";
-import type { ImageDimensions } from "@/features/media/images/read-image-dimensions";
-import { parseImageDimensions } from "@/features/media/images/parse-image-dimensions";
+import type { ImageDimensions } from "@/features/media/model/parse-image-dimensions";
+import { parseImageDimensions } from "@/features/media/model/parse-image-dimensions";
 import { logger } from "@/server/observability/logger";
 
 /**

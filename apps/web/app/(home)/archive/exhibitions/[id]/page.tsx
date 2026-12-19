@@ -5,8 +5,8 @@ import { cache } from "react";
 import { Suspense } from "react";
 import { getPublicExhibitionById } from "@/features/public/services/public-read-service";
 import { formatKoreanDateCompact } from "@/shared/utils/date-formatters";
-import { summarizeRichTextHtml } from "@/features/media/rich-text/rich-text";
-import { RichTextContent } from "@/features/media/rich-text/rich-text-content";
+import { summarizeRichTextHtml } from "@/features/media/model/rich-text";
+import { RichTextContent } from "@/app/_components/rich-text-content";
 import { createPageMetadata, resolveSiteUrl } from "@/features/seo/metadata/seo";
 import JsonLd from "@/features/seo/structured-data/json-ld";
 import {

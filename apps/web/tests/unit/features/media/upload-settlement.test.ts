@@ -1,9 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { adminRequest } from "@/shared/http/admin-request";
-import {
-  PRESIGN_PATHS,
-  uploadWithPresign,
-} from "@/features/dashboard/api/admin-api/upload";
+import { PRESIGN_PATHS, uploadWithPresign } from "@/features/media/client/presign-upload";
 
 vi.mock("@/shared/http/admin-request", () => ({
   adminRequest: vi.fn(),
@@ -25,7 +22,7 @@ const createFile = () =>
 const settleCalls = () =>
   adminRequestMock.mock.calls.filter(([path]) => path === "/uploads/settle");
 
-describe("features/dashboard/api/admin-api/upload 정산", () => {
+describe("features/media/client/presign-upload 정산", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     adminRequestMock.mockReset();

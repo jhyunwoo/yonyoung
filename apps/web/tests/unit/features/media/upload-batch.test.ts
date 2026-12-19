@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { adminRequest } from "@/shared/http/admin-request";
-import { PRESIGN_PATHS } from "@/features/dashboard/api/admin-api/upload";
+import { PRESIGN_PATHS } from "@/features/media/client/presign-upload";
 import {
   UPLOAD_BATCH_CONCURRENCY,
   uploadFilesWithPresign,
-} from "@/features/dashboard/api/admin-api/upload-batch";
+} from "@/features/media/client/presign-upload-batch";
 import { AdminApiError } from "@/shared/http/http";
 
 vi.mock("@/shared/http/admin-request", () => ({

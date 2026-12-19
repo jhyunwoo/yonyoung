@@ -3,10 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { adminResourceApi } from "@/features/dashboard/api/admin-api/resources";
-import {
-  PRESIGN_PATHS,
-  uploadWithPresign,
-} from "@/features/dashboard/api/admin-api/upload";
+import { PRESIGN_PATHS, uploadWithPresign } from "@/features/media/client/presign-upload";
 import { readErrorMessage } from "@/shared/http/read-error-message";
 import {
   AUTH_PROFILE_PATH,
@@ -20,7 +17,7 @@ import {
   type ProfileFieldErrors,
   type ProfileFormValues,
 } from "@/features/auth/model/profile-form-model";
-import { useSelectedImageFile } from "@/features/media/upload/use-selected-image-file";
+import { useSelectedImageFile } from "@/features/media/client/use-selected-image-file";
 import ProfileFields from "@/app/(dashboard)/auth/profile/_components/profile-fields";
 import ProfileImageField from "@/app/(dashboard)/auth/profile/_components/profile-image-field";
 
