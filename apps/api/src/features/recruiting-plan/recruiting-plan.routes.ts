@@ -10,10 +10,7 @@ import {
   type ActorDependencies,
 } from "../../shared/http/route-guards";
 import { readValidated } from "../../shared/http/validated-input";
-import {
-  hasMeaningfulRichTextHtml,
-  sanitizeRichTextHtml,
-} from "../../shared/content/rich-text";
+import { requireMeaningfulRichText } from "../../shared/content/rich-text";
 import {
   dataResponse,
   errorResponses,
@@ -23,6 +20,11 @@ import {
   ApiRecruitingPlanSchema,
   ApiUpsertCurrentRecruitingPlanSchema,
 } from "./recruiting-plan.contract";
+import {
+  assertRecruitmentPeriod,
+  isPrivilegedActor,
+  sanitizeRecruitingPlanContentField,
+} from "./recruiting-plan.policy";
 import { AppError } from "../../shared/errors/AppError";
 
 type App = OpenAPIHono<HonoAppEnv>;
@@ -38,16 +40,6 @@ export type RecruitingPlanRouteDependencies = ActorDependencies & {
     keys: readonly string[],
   ) => Promise<void>;
 };
-
-const isPrivilegedActor = (role: string): boolean =>
-  role === "president" || role === "vice_president";
-
-const sanitizeRecruitingPlanContentField = <T extends { content: string }>(
-  plan: T,
-): T => ({
-  ...plan,
-  content: sanitizeRichTextHtml(plan.content),
-});
 
 const getCurrentRecruitingPlanRoute = createRoute({
   method: "get",
@@ -111,16 +103,12 @@ export const registerRecruitingPlanRoutes = (
 
     const body = readValidated(c, "json", ApiUpsertCurrentRecruitingPlanSchema);
 
-    const sanitizedContent = sanitizeRichTextHtml(body.content);
-    if (!hasMeaningfulRichTextHtml(sanitizedContent)) {
-      throw AppError.badRequest("세부 내용은 비워둘 수 없습니다.");
-    }
+    const sanitizedContent = requireMeaningfulRichText(
+      body.content,
+      "세부 내용은 비워둘 수 없습니다.",
+    );
 
-    if (body.recruitmentStartAt > body.recruitmentEndAt) {
-      throw AppError.badRequest(
-        "모집 시작 일시는 모집 종료 일시보다 늦을 수 없습니다.",
-      );
-    }
+    assertRecruitmentPeriod(body.recruitmentStartAt, body.recruitmentEndAt);
 
     const dataService = dependencies.getDataService(c);
     const before = await readBeforeUploadCleanup(() =>

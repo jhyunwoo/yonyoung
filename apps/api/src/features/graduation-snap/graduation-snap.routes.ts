@@ -1,5 +1,4 @@
 import { type OpenAPIHono, createRoute } from "@hono/zod-openapi";
-import type { z } from "zod";
 import type { HonoAppEnv } from "../../shared/env/bindings";
 import type { Context } from "hono";
 import type { AuditRepository } from "../audit/audit.model";
@@ -7,7 +6,6 @@ import { ok } from "../../shared/http/response";
 import type {
   GraduationSnapRepository,
   GraduationSnapEntity,
-  GraduationSnapUpdate,
 } from "./graduation-snap.model";
 import { scheduleRemovedUploadCleanup } from "../../shared/http/removed-upload-cleanup";
 import {
@@ -17,10 +15,6 @@ import {
 import { readValidated } from "../../shared/http/validated-input";
 import { can } from "../../shared/authorization/policy";
 import type { Role } from "../../shared/authorization/types";
-import {
-  hasMeaningfulRichTextHtml,
-  sanitizeRichTextHtml,
-} from "../../shared/content/rich-text";
 import {
   dataResponse,
   errorResponses,
@@ -34,7 +28,10 @@ import {
   ApiGraduationSnapSchema,
   ApiUpdateGraduationSnapSchema,
 } from "./graduation-snap.contract";
-import { GRADUATION_SNAP_LIMITS } from "@yonyoung/contracts/graduation-snap";
+import {
+  sanitizeGraduationSnapNotices,
+  toGraduationSnapUpdate,
+} from "./graduation-snap.policy";
 import { AppError } from "../../shared/errors/AppError";
 import { ERROR_CODES } from "../../shared/errors/errorCodes";
 
@@ -54,28 +51,9 @@ export type GraduationSnapRouteDependencies = ActorDependencies & {
   ) => Promise<void>;
 };
 
-type GraduationSnapImageInput = {
-  imageUrl: string;
-  width?: number | null;
-  height?: number | null;
-};
-
 // 사이트 설정·모집 계획과 같은 회장단 전용 리소스다.
 const isPrivilegedActor = (role: Role): boolean =>
   can(role, "site_setting", "update");
-
-/** 안내 카드 본문은 전시·활동 설명과 같은 sanitizer를 거쳐 응답한다. */
-const sanitizeGraduationSnapNotices = <
-  T extends { notices: { title: string; bodyHtml: string }[] },
->(
-  content: T,
-): T => ({
-  ...content,
-  notices: content.notices.map((notice) => ({
-    ...notice,
-    bodyHtml: sanitizeRichTextHtml(notice.bodyHtml),
-  })),
-});
 
 /** 졸업스냅 내용이 담고 있는 업로드 주소(포스터·대표 사진·포트폴리오·안내 본문). */
 const readGraduationSnapUploadValues = (
@@ -86,64 +64,6 @@ const readGraduationSnapUploadValues = (
   content.portfolioImages.map((image) => image.imageUrl),
   content.notices.map((notice) => notice.bodyHtml),
 ];
-
-const toStoredImage = (image: GraduationSnapImageInput) => ({
-  imageUrl: image.imageUrl,
-  width: image.width ?? null,
-  height: image.height ?? null,
-});
-
-/**
- * 검증한 입력을 저장 형식으로 바꾼다. 안내 본문은 sanitize 후에도 내용이 남아 있어야 하고,
- * 빈 패키지 강조 문구는 null(표시 안 함)로 저장한다.
- */
-const toGraduationSnapUpdate = (
-  body: Omit<z.output<typeof ApiUpdateGraduationSnapSchema>, "expectedVersion">,
-): GraduationSnapUpdate => {
-  const {
-    posterImage,
-    featureImage,
-    packages,
-    notices,
-    portfolioImages,
-    ...rest
-  } = body;
-  const update: GraduationSnapUpdate = { ...rest };
-
-  if (posterImage !== undefined) {
-    update.posterImage = posterImage ? toStoredImage(posterImage) : null;
-  }
-  if (featureImage !== undefined) {
-    update.featureImage = featureImage ? toStoredImage(featureImage) : null;
-  }
-  if (packages !== undefined) {
-    update.packages = packages.map((item) => ({
-      ...item,
-      badge: item.badge ? item.badge : null,
-    }));
-  }
-  if (notices !== undefined) {
-    update.notices = notices.map((notice) => {
-      const bodyHtml = sanitizeRichTextHtml(notice.bodyHtml);
-      if (!hasMeaningfulRichTextHtml(bodyHtml)) {
-        throw AppError.badRequest("안내 카드 본문은 비워둘 수 없습니다.");
-      }
-      // 길이는 저장할 값(sanitize 결과)으로 잰다. 보낸 값으로 재면 sanitize가 늘린 본문이 저장된 뒤
-      // 그대로 다시 보낼 때 한도에 걸린다.
-      if (bodyHtml.length > GRADUATION_SNAP_LIMITS.noticeBodyHtmlMaxLength) {
-        throw AppError.badRequest(
-          `안내 카드 본문은 ${GRADUATION_SNAP_LIMITS.noticeBodyHtmlMaxLength}자 이하여야 합니다.`,
-        );
-      }
-      return { title: notice.title, bodyHtml };
-    });
-  }
-  if (portfolioImages !== undefined) {
-    update.portfolioImages = portfolioImages.map(toStoredImage);
-  }
-
-  return update;
-};
 
 const getGraduationSnapRoute = createRoute({
   method: "get",

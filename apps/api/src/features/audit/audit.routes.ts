@@ -8,14 +8,13 @@ import {
   type ActorDependencies,
 } from "../../shared/http/route-guards";
 import { readValidated } from "../../shared/http/validated-input";
-import { can, isManagerLikeRole } from "../../shared/authorization/policy";
-import type { Resource } from "../../shared/authorization/types";
 import { dataResponse, errorResponses } from "../../shared/openapi/responses";
 import {
   ApiAuditLogSchema,
   ApiAuditParamSchema,
   ApiAuditQuerySchema,
 } from "./audit.contract";
+import { canReadAuditLogs } from "./audit.policy";
 import { AppError } from "../../shared/errors/AppError";
 
 type App = OpenAPIHono<HonoAppEnv>;
@@ -26,16 +25,6 @@ type App = OpenAPIHono<HonoAppEnv>;
  */
 export type AuditRouteDependencies = ActorDependencies & {
   getDataService: (c: Context<HonoAppEnv>) => AuditRepository;
-};
-
-/**
- * 운영진이 읽기만 할 수 있는 리소스의 변경 이력은 그 리소스를 수정할 수 있는 역할에만 보여 준다.
- * 이력에는 누가 어떤 필드를 바꿨는지가 담겨, 조회 권한보다 넓은 정보를 준다.
- */
-const AUDIT_RESOURCES_REQUIRING_UPDATE: Partial<Record<string, Resource>> = {
-  user: "user",
-  site_settings: "site_setting",
-  graduation_snap: "site_setting",
 };
 
 const listAuditLogsRoute = createRoute({
@@ -63,15 +52,9 @@ export const registerAuditRoutes = (
   app.openapi(listAuditLogsRoute, async (c) => {
     const actor = await requireAuthenticatedActor(c, dependencies);
 
-    if (!isManagerLikeRole(actor.role)) {
-      throw AppError.forbidden();
-    }
-
     const params = readValidated(c, "param", ApiAuditParamSchema);
 
-    const restrictedResource =
-      AUDIT_RESOURCES_REQUIRING_UPDATE[params.resourceType];
-    if (restrictedResource && !can(actor.role, restrictedResource, "update")) {
+    if (!canReadAuditLogs(actor.role, params.resourceType)) {
       throw AppError.forbidden();
     }
 

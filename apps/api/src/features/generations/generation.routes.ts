@@ -30,6 +30,11 @@ import {
   ApiReorderGenerationsSchema,
   ApiUpdateGenerationSchema,
 } from "./generation.contract";
+import {
+  canReadGenerationMembers,
+  readGenerationIdSet,
+  toSortedGenerationMembers,
+} from "./generation.policy";
 import { ApiGenerationMemberSummarySchema } from "../users/user.contract";
 import { ApiIdParamSchema } from "../../shared/openapi/common.contract";
 import { AppError, isAppError } from "../../shared/errors/AppError";
@@ -211,41 +216,6 @@ const readUniqueConflictMessage = (error: unknown): string => {
   return "중복된 값이 이미 존재합니다.";
 };
 
-const isGlobalGenerationMemberReader = (role: string): boolean =>
-  role === "president" || role === "vice_president";
-
-const readGenerationIdSet = (input: {
-  generationId: string | null;
-  generationIds?: string[];
-}): Set<string> => {
-  const ids = new Set<string>();
-  for (const generationId of input.generationIds ?? []) {
-    if (typeof generationId === "string" && generationId.length > 0) {
-      ids.add(generationId);
-    }
-  }
-
-  if (typeof input.generationId === "string" && input.generationId.length > 0) {
-    ids.add(input.generationId);
-  }
-
-  return ids;
-};
-
-const readMemberSortName = (member: {
-  familyName: string | null;
-  givenName: string | null;
-  name: string;
-}): string => {
-  const familyName = member.familyName?.trim() ?? "";
-  const givenName = member.givenName?.trim() ?? "";
-  if (familyName.length > 0 && givenName.length > 0) {
-    return `${familyName}${givenName}`;
-  }
-
-  return member.name.trim();
-};
-
 export const registerGenerationRoutes = (
   app: App,
   dependencies: GenerationRouteDependencies,
@@ -370,31 +340,17 @@ export const registerGenerationRoutes = (
       throw AppError.notFound();
     }
 
-    if (!isGlobalGenerationMemberReader(actor.role)) {
+    if (!canReadGenerationMembers(actor.role)) {
       const actorGenerationIdSet = readGenerationIdSet(actor);
       if (!actorGenerationIdSet.has(generation.id)) {
         throw AppError.forbidden();
       }
     }
 
-    const members = (
-      await dataService.listUsersByGenerationIds([generation.id])
-    )
-      .map((candidate) => ({
-        id: candidate.id,
-        generationId: generation.id,
-        name: candidate.name,
-        image: candidate.image,
-        familyName: candidate.familyName,
-        givenName: candidate.givenName,
-        department: candidate.department,
-        collaborationAvailable: candidate.collaborationAvailable,
-        personalLink: candidate.personalLink,
-        role: candidate.role,
-      }))
-      .sort((left, right) =>
-        readMemberSortName(left).localeCompare(readMemberSortName(right), "ko"),
-      );
+    const members = toSortedGenerationMembers(
+      generation.id,
+      await dataService.listUsersByGenerationIds([generation.id]),
+    );
 
     return ok(c, members);
   });

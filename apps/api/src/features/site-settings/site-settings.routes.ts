@@ -11,8 +11,6 @@ import {
   type ActorDependencies,
 } from "../../shared/http/route-guards";
 import { readValidated } from "../../shared/http/validated-input";
-import { can } from "../../shared/authorization/policy";
-import type { Role } from "../../shared/authorization/types";
 import {
   dataResponse,
   errorResponses,
@@ -22,6 +20,10 @@ import {
   ApiSiteSettingsSchema,
   ApiUpdateSiteSettingsSchema,
 } from "./site-settings.contract";
+import {
+  canUpdateSiteSettings,
+  normalizeSiteSettingsPatch,
+} from "./site-settings.policy";
 import { AppError } from "../../shared/errors/AppError";
 import type { ApiHomeHeroItem } from "@yonyoung/contracts/site-settings";
 import {
@@ -42,13 +44,6 @@ export type SiteSettingsRouteDependencies = ActorDependencies & {
     AuditRepository &
     Pick<ActivityRepository, "getActivityById"> &
     Pick<ExhibitionRepository, "getExhibitionById">;
-};
-
-const isPrivilegedActor = (role: Role): boolean =>
-  can(role, "site_setting", "update");
-
-const normalizeInstagramId = (value: string): string => {
-  return value.trim().replace(/^@+/, "");
 };
 
 /** 고른 전시·활동이 지금 있는지 저장 전에 확인한다(지워진 뒤에는 웹이 남은 것이나 최근 전시로 대신한다). */
@@ -132,7 +127,7 @@ export const registerSiteSettingsRoutes = (
   app.openapi(getSiteSettingsRoute, async (c) => {
     const actor = await requireAuthenticatedActor(c, dependencies);
 
-    if (!isPrivilegedActor(actor.role)) {
+    if (!canUpdateSiteSettings(actor.role)) {
       throw AppError.forbidden();
     }
 
@@ -143,7 +138,7 @@ export const registerSiteSettingsRoutes = (
   app.openapi(updateSiteSettingsRoute, async (c) => {
     const actor = await requireAuthenticatedActor(c, dependencies);
 
-    if (!isPrivilegedActor(actor.role)) {
+    if (!canUpdateSiteSettings(actor.role)) {
       throw AppError.forbidden();
     }
 
@@ -153,24 +148,7 @@ export const registerSiteSettingsRoutes = (
       throw AppError.badRequest("수정할 필드를 하나 이상 전달해야 합니다.");
     }
 
-    const normalized = {
-      ...body,
-      ...(body.footerInstagramId !== undefined
-        ? { footerInstagramId: normalizeInstagramId(body.footerInstagramId) }
-        : {}),
-      // 종류를 바꾸면 전시 목록·직접 고르기 목록도 함께 정한다. 그 목록을 쓰지 않는 종류는 목록을
-      // 비운다(보내지 않아도 된다).
-      ...(body.homeHeroType !== undefined
-        ? {
-            homeHeroExhibitionIds:
-              body.homeHeroType === "exhibition"
-                ? (body.homeHeroExhibitionIds ?? [])
-                : [],
-            homeHeroItems:
-              body.homeHeroType === "custom" ? (body.homeHeroItems ?? []) : [],
-          }
-        : {}),
-    };
+    const normalized = normalizeSiteSettingsPatch(body);
 
     const dataService = dependencies.getDataService(c);
     await assertHomeHeroTargetExists(dataService, normalized);
