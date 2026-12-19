@@ -2,12 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   loadOgCoverImage,
   resolveTrustedOgCoverUrl,
-} from "@/features/seo/og/og-cover-image";
+} from "@/features/seo/server/og-cover-image";
 
 const SITE_URL = "https://app.example.com";
 const CDN_URL = "https://media.example.com";
 
-describe("features/seo/og/og-cover-image", () => {
+describe("features/seo/server/og-cover-image", () => {
   const originalSiteUrl = process.env.NEXT_PUBLIC_SITE_URL;
   const originalCdnUrl = process.env.NEXT_PUBLIC_IMAGE_CDN_BASE_URL;
   const fetchMock = vi.fn<typeof fetch>();

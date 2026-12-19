@@ -1,4 +1,5 @@
-import type { PageMetadataInput } from "@/features/seo/metadata/seo";
+import "server-only";
+import type { PageMetadataInput } from "@/features/seo/server/seo";
 
 /**
  * 정적 공개 페이지의 SEO 문구를 한곳에 모은다.

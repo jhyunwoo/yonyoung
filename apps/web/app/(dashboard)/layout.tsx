@@ -3,7 +3,7 @@ import Script from "next/script";
 import "./globals.css";
 import { type ReactNode, Suspense } from "react";
 
-import { createPageMetadata } from "@/features/seo/metadata/seo";
+import { createPageMetadata } from "@/features/seo/server/seo";
 import DashboardShell, {
   type DashboardViewer,
 } from "@/app/(dashboard)/_components/dashboard-shell";

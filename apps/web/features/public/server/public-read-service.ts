@@ -62,7 +62,7 @@ const SETTINGS_CACHE_PROFILE = "hours";
  * 폴백(빈 목록·기본 설정)을 정상 응답과 같은 `days`/`hours`로 캐시하면 API 장애가 끝난
  * 뒤에도 그 수명 동안 빈 화면이 남는다. 짧아야 다음 재검증에서 다시 시도한다. 다만
  * `expire`가 5분보다 짧은 프로필(`seconds`)은 프리렌더에서 동적 입력으로 취급되므로
- * `minutes`다(`features/seo/og/og-cover-image.ts`의 실패 수명과 같은 이유).
+ * `minutes`다(`features/seo/server/og-cover-image.ts`의 실패 수명과 같은 이유).
  */
 const FAILURE_CACHE_PROFILE = "minutes";
 

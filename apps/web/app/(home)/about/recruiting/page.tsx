@@ -3,10 +3,10 @@ import Link from "next/link";
 import { getImageProps } from "next/image";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { createPageMetadata, resolveSiteUrl } from "@/features/seo/metadata/seo";
-import { PAGE_SEO } from "@/features/seo/metadata/page-seo";
-import JsonLd from "@/features/seo/structured-data/json-ld";
-import { buildSectionPageJsonLd } from "@/features/seo/structured-data/schema-builders";
+import { createPageMetadata, resolveSiteUrl } from "@/features/seo/server/seo";
+import { PAGE_SEO } from "@/features/seo/server/page-seo";
+import JsonLd from "@/app/_components/json-ld";
+import { buildSectionPageJsonLd } from "@/features/seo/model/schema-builders";
 import { getPublicCurrentRecruitingPlan } from "@/features/public/server/public-read-service";
 import {
   HIGH_CONTRAST_RICH_TEXT_CLASS_NAMES,

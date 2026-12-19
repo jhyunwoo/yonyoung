@@ -25,7 +25,7 @@ const PROBE_CACHE_PROFILE = "days";
 /**
  * 일시 실패(네트워크 오류·타임아웃·5xx·408·429)의 캐시 수명. 짧아야 일시적인 CDN 장애가
  * 굳지 않는다. `seconds`는 프리렌더에서 동적 입력으로 취급되므로 `minutes`다
- * (`features/seo/og/og-cover-image.ts`와 같은 이유).
+ * (`features/seo/server/og-cover-image.ts`와 같은 이유).
  */
 const PROBE_TRANSIENT_FAILURE_CACHE_PROFILE = "minutes";
 

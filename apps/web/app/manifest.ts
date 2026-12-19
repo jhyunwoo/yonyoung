@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { resolveSiteUrl } from "@/features/seo/metadata/seo";
+import { resolveSiteUrl } from "@/features/seo/server/seo";
 
 export default function manifest(): MetadataRoute.Manifest {
   const siteUrl = resolveSiteUrl();

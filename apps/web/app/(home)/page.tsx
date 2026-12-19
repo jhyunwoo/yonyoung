@@ -18,13 +18,13 @@ import {
 } from "@/features/public/server/public-read-service";
 import { getHeroExhibitions } from "@/features/public/model/home-hero-feature";
 import { readRemoteImageDimensions } from "@/features/media/server/remote-image-dimensions";
-import { resolveSiteUrl } from "@/features/seo/metadata/seo";
-import { PAGE_SEO } from "@/features/seo/metadata/page-seo";
-import JsonLd from "@/features/seo/structured-data/json-ld";
+import { resolveSiteUrl } from "@/features/seo/server/seo";
+import { PAGE_SEO } from "@/features/seo/server/page-seo";
+import JsonLd from "@/app/_components/json-ld";
 import {
   buildOrganizationId,
   buildWebsiteId,
-} from "@/features/seo/structured-data/schema-builders";
+} from "@/features/seo/model/schema-builders";
 import { formatKoreanDateRange } from "@/shared/utils/date-formatters";
 
 const getHomeHero = async () => {

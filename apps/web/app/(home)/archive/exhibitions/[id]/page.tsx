@@ -7,13 +7,13 @@ import { getPublicExhibitionById } from "@/features/public/server/public-read-se
 import { formatKoreanDateCompact } from "@/shared/utils/date-formatters";
 import { summarizeRichTextHtml } from "@/features/media/model/rich-text";
 import { RichTextContent } from "@/app/_components/rich-text-content";
-import { createPageMetadata, resolveSiteUrl } from "@/features/seo/metadata/seo";
-import JsonLd from "@/features/seo/structured-data/json-ld";
+import { createPageMetadata, resolveSiteUrl } from "@/features/seo/server/seo";
+import JsonLd from "@/app/_components/json-ld";
 import {
   buildBreadcrumbJsonLd,
   buildJsonLdImages,
   buildOrganizationRef,
-} from "@/features/seo/structured-data/schema-builders";
+} from "@/features/seo/model/schema-builders";
 import PageViewTracker from "@/app/_components/page-view-tracker";
 import ArchiveDetailSkeleton from "@/app/(home)/_components/archive-detail-skeleton";
 import {

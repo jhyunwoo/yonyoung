@@ -1,8 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { PAGE_SEO } from "@/features/seo/metadata/page-seo";
-import { createPageMetadata } from "@/features/seo/metadata/seo";
+import { PAGE_SEO } from "@/features/seo/server/page-seo";
+import { createPageMetadata } from "@/features/seo/server/seo";
 
 /**
  * Open Graph 이미지는 세그먼트별 `opengraph-image.tsx` 파일 컨벤션으로 제공한다.

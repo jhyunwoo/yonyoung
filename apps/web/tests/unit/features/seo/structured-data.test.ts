@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { serializeJsonLd } from "@/features/seo/structured-data/json-ld";
+import { serializeJsonLd } from "@/app/_components/json-ld";
 import {
   buildBreadcrumbJsonLd,
   buildJsonLdImages,
@@ -7,7 +7,7 @@ import {
   buildOrganizationRef,
   buildSectionPageJsonLd,
   buildWebsiteId,
-} from "@/features/seo/structured-data/schema-builders";
+} from "@/features/seo/model/schema-builders";
 
 /*
   기대값은 공용 빌더로 옮기기 전, 상세 페이지가 직접 만들던 JSON-LD 를 빌드된 HTML 에서

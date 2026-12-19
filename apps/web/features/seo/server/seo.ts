@@ -1,3 +1,4 @@
+import "server-only";
 import type { Metadata } from "next";
 
 const DEFAULT_PROD_SITE_URL = "https://yonyoung.yonsei.ac.kr";
