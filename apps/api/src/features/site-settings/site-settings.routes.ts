@@ -16,6 +16,7 @@ import {
   ApiUpdateSiteSettingsSchema,
 } from "./site-settings.contract";
 import { AppError } from "../../shared/errors/AppError";
+import type { ApiHomeHeroItem } from "@yonyoung/contracts/site-settings";
 import {
   SITE_SETTINGS_AUDIT_RESOURCE_ID,
   recordAuditLog,
@@ -39,28 +40,47 @@ const normalizeInstagramId = (value: string): string => {
   return value.trim().replace(/^@+/, "");
 };
 
-/** 고른 전시·활동이 지금 있는지 저장 전에 확인한다(지워진 뒤에는 웹이 남은 전시나 최근 전시로 대신한다). */
+/** 고른 전시·활동이 지금 있는지 저장 전에 확인한다(지워진 뒤에는 웹이 남은 것이나 최근 전시로 대신한다). */
 const assertHomeHeroTargetExists = async (
   dataService: ReturnType<SiteSettingsRouteDependencies["getDataService"]>,
   input: {
     homeHeroType?: string;
     homeHeroTargetId?: string | null;
     homeHeroExhibitionIds?: string[];
+    homeHeroItems?: ApiHomeHeroItem[];
   },
 ) => {
-  const { homeHeroType, homeHeroTargetId, homeHeroExhibitionIds } = input;
-  if (homeHeroType === "exhibition" && homeHeroExhibitionIds) {
-    const exhibitions = await Promise.all(
-      homeHeroExhibitionIds.map((id) => dataService.getExhibitionById(id)),
-    );
-    if (exhibitions.some((exhibition) => !exhibition)) {
-      throw AppError.badRequest("홈 히어로로 고른 전시를 찾을 수 없습니다.");
-    }
+  const {
+    homeHeroType,
+    homeHeroTargetId,
+    homeHeroExhibitionIds,
+    homeHeroItems,
+  } = input;
+  // 직접 고르기 목록의 전시·활동도 전시 목록·활동 하나와 같은 규칙으로 확인한다. 졸업스냅은 늘 있다.
+  const customItems = homeHeroType === "custom" ? (homeHeroItems ?? []) : [];
+  const exhibitionIds = [
+    ...(homeHeroType === "exhibition" ? (homeHeroExhibitionIds ?? []) : []),
+    ...customItems.flatMap((item) =>
+      item.type === "exhibition" ? [item.id] : [],
+    ),
+  ];
+  const activityIds = [
+    ...(homeHeroType === "activity" && homeHeroTargetId
+      ? [homeHeroTargetId]
+      : []),
+    ...customItems.flatMap((item) =>
+      item.type === "activity" ? [item.id] : [],
+    ),
+  ];
+  const [exhibitions, activities] = await Promise.all([
+    Promise.all(exhibitionIds.map((id) => dataService.getExhibitionById(id))),
+    Promise.all(activityIds.map((id) => dataService.getActivityById(id))),
+  ]);
+  if (exhibitions.some((exhibition) => !exhibition)) {
+    throw AppError.badRequest("홈 히어로로 고른 전시를 찾을 수 없습니다.");
   }
-  if (homeHeroType === "activity" && homeHeroTargetId) {
-    if (!(await dataService.getActivityById(homeHeroTargetId))) {
-      throw AppError.badRequest("홈 히어로로 고른 활동을 찾을 수 없습니다.");
-    }
+  if (activities.some((activity) => !activity)) {
+    throw AppError.badRequest("홈 히어로로 고른 활동을 찾을 수 없습니다.");
   }
 };
 
@@ -127,13 +147,16 @@ export const registerSiteSettingsRoutes = (
       ...(body.footerInstagramId !== undefined
         ? { footerInstagramId: normalizeInstagramId(body.footerInstagramId) }
         : {}),
-      // 종류를 바꾸면 전시 목록도 함께 정한다. 전시가 아닌 종류는 목록을 비운다(보내지 않아도 된다).
+      // 종류를 바꾸면 전시 목록·직접 고르기 목록도 함께 정한다. 그 목록을 쓰지 않는 종류는 목록을
+      // 비운다(보내지 않아도 된다).
       ...(body.homeHeroType !== undefined
         ? {
             homeHeroExhibitionIds:
               body.homeHeroType === "exhibition"
                 ? (body.homeHeroExhibitionIds ?? [])
                 : [],
+            homeHeroItems:
+              body.homeHeroType === "custom" ? (body.homeHeroItems ?? []) : [],
           }
         : {}),
     };

@@ -20,6 +20,9 @@ export const siteSettings = sqliteTable("site_settings", {
   homeHeroExhibitionIds: text("home_hero_exhibition_ids")
     .default("[]")
     .notNull(),
+  // homeHeroType이 custom일 때 고른 전시·활동·졸업스냅 목록(JSON 배열 문자열, 보여 줄 순서대로).
+  // 항목은 { type: "exhibition" | "activity", id } 또는 { type: "graduation_snap" } 이다.
+  homeHeroItems: text("home_hero_items").default("[]").notNull(),
   createdAt: integer("created_at", { mode: "timestamp_ms" })
     .default(nowTimestamp)
     .notNull(),
