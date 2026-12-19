@@ -20,7 +20,7 @@ export default defineConfig({
         "src/lib/openapi/enrich.ts",
         "src/lib/openapi/merge.ts",
         "src/lib/services/dependencies.ts",
-        "src/lib/validation/request.ts",
+        "src/features/users/user-request.ts",
         "src/platform/db/schema/**",
         "src/platform/db/data-service-composition.ts",
         // Compile-time producer/consumer assertions; executed by `pnpm typecheck` only.

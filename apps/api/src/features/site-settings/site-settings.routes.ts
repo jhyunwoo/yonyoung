@@ -20,7 +20,7 @@ import type { ApiHomeHeroItem } from "@yonyoung/contracts/site-settings";
 import {
   SITE_SETTINGS_AUDIT_RESOURCE_ID,
   recordAuditLog,
-} from "../../lib/audit";
+} from "../audit/audit.service";
 
 type App = OpenAPIHono<HonoAppEnv>;
 

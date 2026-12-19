@@ -4,7 +4,7 @@ import {
   createNoopViewCountStore,
   isValidViewResourceType,
   type ViewCountStore,
-} from "../lib/views/view-counts";
+} from "../features/page-views/view-counts";
 import {
   IDs,
   createDataServiceMock,

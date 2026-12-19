@@ -3,14 +3,15 @@ import type { ZodType } from "zod";
 import { AppError } from "../../shared/errors/AppError";
 
 type ParseResult<T> =
-  | { success: true; data: T }
-  | { success: false; message: string };
+  { success: true; data: T } | { success: false; message: string };
 
 const createErrorMessage = (error: unknown) => {
   if (error && typeof error === "object" && "issues" in error) {
     const issues = (error as { issues?: Array<{ message?: string }> }).issues;
     if (issues && issues.length > 0) {
-      return issues.map((issue) => issue.message ?? "유효성 검사 실패").join(", ");
+      return issues
+        .map((issue) => issue.message ?? "유효성 검사 실패")
+        .join(", ");
     }
   }
 

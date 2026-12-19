@@ -8,12 +8,12 @@ import { scheduleRemovedUploadCleanup } from "../../shared/http/removed-upload-c
 import { readBeforeUploadCleanup } from "../../shared/storage/upload-cleanup";
 import { requireAuthenticatedActor } from "../../shared/http/route-guards";
 import { readValidated } from "../../shared/http/validated-input";
-import { parseBody } from "../../lib/validation/request";
+import { parseBody } from "./user-request";
 import {
   recordAuditLog,
   readChangedFields,
   withUpdatedByActor,
-} from "../../lib/audit";
+} from "../audit/audit.service";
 import {
   can,
   canAssignRole,

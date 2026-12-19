@@ -26,7 +26,7 @@ import {
   isUuid,
   normalizePageViewResourceId,
   normalizeReferrerHost,
-} from "../../lib/views/page-view-target";
+} from "./page-view-target";
 import { readValidated } from "../../shared/http/validated-input";
 import { AppError } from "../../shared/errors/AppError";
 

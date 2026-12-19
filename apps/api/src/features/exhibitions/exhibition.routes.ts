@@ -18,7 +18,7 @@ import {
   recordAuditLog,
   readChangedFields,
   withUpdatedByActor,
-} from "../../lib/audit";
+} from "../audit/audit.service";
 import {
   createdResponse,
   dataResponse,

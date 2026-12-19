@@ -8,7 +8,7 @@ import {
   requireAuthenticatedActor,
 } from "../../shared/http/route-guards";
 import { readValidated } from "../../shared/http/validated-input";
-import { recordAuditLog } from "../../lib/audit";
+import { recordAuditLog } from "../audit/audit.service";
 import { respondWithPublicCache } from "../../shared/http/public-cache";
 import { scheduleRemovedUploadCleanup } from "../../shared/http/removed-upload-cleanup";
 import { can } from "../../shared/authorization/policy";

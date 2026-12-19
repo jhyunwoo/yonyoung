@@ -8,7 +8,7 @@ import {
   UploadReservationLimitError,
   UploadStorageCapacityError,
   type UploadReservationStore,
-} from "../../lib/uploads/upload-reservation";
+} from "./upload-reservation";
 import { AppError } from "../../shared/errors/AppError";
 import type { HonoAppEnv } from "../../shared/env/bindings";
 

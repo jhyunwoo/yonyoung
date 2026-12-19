@@ -1,5 +1,5 @@
 import { createR2PresignService } from "../../features/uploads/r2-presign-service";
-import { createD1ViewCountStore } from "../views/view-counts";
+import { createD1ViewCountStore } from "../../features/page-views/view-counts";
 import { resolveAuthRuntimeEnv } from "../../shared/env/runtime-env";
 import type { AppBindings } from "../../shared/env/bindings";
 

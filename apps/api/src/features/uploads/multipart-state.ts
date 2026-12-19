@@ -24,7 +24,10 @@ export type MultipartUploadState = {
 export interface MultipartUploadStateStore {
   assertActorCapacity(actorId: string, now: number): Promise<void>;
   reserve(state: MultipartUploadState): Promise<void>;
-  get(uploadId: string, objectKey: string): Promise<MultipartUploadState | null>;
+  get(
+    uploadId: string,
+    objectKey: string,
+  ): Promise<MultipartUploadState | null>;
   remove(uploadId: string, objectKey: string): Promise<void>;
   listExpiredByActor(
     actorId: string,
@@ -195,44 +198,49 @@ export const createD1MultipartUploadStateStore = (
   };
 };
 
-export const createMemoryMultipartUploadStateStore = (): MultipartUploadStateStore => {
-  const states = new Map<string, MultipartUploadState>();
-  const keyFor = (uploadId: string, objectKey: string) => `${uploadId}\u0000${objectKey}`;
+export const createMemoryMultipartUploadStateStore =
+  (): MultipartUploadStateStore => {
+    const states = new Map<string, MultipartUploadState>();
+    const keyFor = (uploadId: string, objectKey: string) =>
+      `${uploadId}\u0000${objectKey}`;
 
-  const assertActorCapacity = async (actorId: string, now: number) => {
-    const activeForActor = [...states.values()].filter(
-      (candidate) => candidate.actorId === actorId && candidate.expiresAt > now,
-    ).length;
-    if (activeForActor >= MULTIPART_UPLOAD_MAX_ACTIVE_PER_ACTOR) {
-      throw new MultipartUploadLimitError();
-    }
-  };
-
-  return {
-    assertActorCapacity,
-    async reserve(state) {
-      await assertActorCapacity(state.actorId, Date.now());
-
-      const key = keyFor(state.uploadId, state.objectKey);
-      if (states.has(key)) {
-        throw new Error("SQLITE_CONSTRAINT: duplicate multipart upload state");
+    const assertActorCapacity = async (actorId: string, now: number) => {
+      const activeForActor = [...states.values()].filter(
+        (candidate) =>
+          candidate.actorId === actorId && candidate.expiresAt > now,
+      ).length;
+      if (activeForActor >= MULTIPART_UPLOAD_MAX_ACTIVE_PER_ACTOR) {
+        throw new MultipartUploadLimitError();
       }
-      states.set(key, { ...state });
-    },
-    async get(uploadId, objectKey) {
-      return states.get(keyFor(uploadId, objectKey)) ?? null;
-    },
-    async remove(uploadId, objectKey) {
-      states.delete(keyFor(uploadId, objectKey));
-    },
-    async listExpiredByActor(actorId, now, limit) {
-      return [...states.values()]
-        .filter(
-          (state) => state.actorId === actorId && state.expiresAt <= now,
-        )
-        .sort((left, right) => left.expiresAt - right.expiresAt)
-        .slice(0, limit)
-        .map((state) => ({ ...state }));
-    },
+    };
+
+    return {
+      assertActorCapacity,
+      async reserve(state) {
+        await assertActorCapacity(state.actorId, Date.now());
+
+        const key = keyFor(state.uploadId, state.objectKey);
+        if (states.has(key)) {
+          throw new Error(
+            "SQLITE_CONSTRAINT: duplicate multipart upload state",
+          );
+        }
+        states.set(key, { ...state });
+      },
+      async get(uploadId, objectKey) {
+        return states.get(keyFor(uploadId, objectKey)) ?? null;
+      },
+      async remove(uploadId, objectKey) {
+        states.delete(keyFor(uploadId, objectKey));
+      },
+      async listExpiredByActor(actorId, now, limit) {
+        return [...states.values()]
+          .filter(
+            (state) => state.actorId === actorId && state.expiresAt <= now,
+          )
+          .sort((left, right) => left.expiresAt - right.expiresAt)
+          .slice(0, limit)
+          .map((state) => ({ ...state }));
+      },
+    };
   };
-};

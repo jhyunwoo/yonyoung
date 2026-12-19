@@ -24,10 +24,7 @@ import type {
   PageViewAnalyticsRange,
   VisitorInsightsEntity,
 } from "../../lib/services/types";
-import type {
-  PageViewDevice,
-  PageViewType,
-} from "../../lib/views/page-view-target";
+import type { PageViewDevice, PageViewType } from "./page-view-target";
 import {
   KST_OFFSET_MS,
   addDays,

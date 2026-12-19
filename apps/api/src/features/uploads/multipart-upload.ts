@@ -10,7 +10,7 @@ import {
   MultipartUploadLimitError,
   type MultipartUploadState,
   type MultipartUploadStateStore,
-} from "../../lib/uploads/multipart-state";
+} from "./multipart-state";
 import { AppError } from "../../shared/errors/AppError";
 import type { HonoAppEnv } from "../../shared/env/bindings";
 import {

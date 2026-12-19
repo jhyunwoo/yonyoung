@@ -25,15 +25,15 @@ import type { AppDependencies } from "../lib/services/dependencies";
 import type { R2UsageScanResult } from "../platform/storage/r2-usage";
 import type {
   ViewCountStore,
-} from "../lib/views/view-counts";
+} from "../features/page-views/view-counts";
 import {
   createMemoryMultipartUploadStateStore,
   type MultipartUploadStateStore,
-} from "../lib/uploads/multipart-state";
+} from "../features/uploads/multipart-state";
 import {
   createMemoryUploadReservationStore,
   type UploadReservationStore,
-} from "../lib/uploads/upload-reservation";
+} from "../features/uploads/upload-reservation";
 
 export const IDs = {
   generation: "10000000-0000-4000-8000-000000000001",

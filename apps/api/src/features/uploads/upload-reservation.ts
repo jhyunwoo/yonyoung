@@ -239,109 +239,112 @@ export const createD1UploadReservationStore = (
   };
 };
 
-export const createMemoryUploadReservationStore = (): UploadReservationStore => {
-  const reservations = new Map<string, UploadReservation>();
+export const createMemoryUploadReservationStore =
+  (): UploadReservationStore => {
+    const reservations = new Map<string, UploadReservation>();
 
-  const removeExpired = (now: number) => {
-    for (const [id, existing] of reservations) {
-      if (
-        existing.expiresAt <=
-        now - UPLOAD_RESERVATION_CLEANUP_GRACE_MS
-      ) {
-        reservations.delete(id);
+    const removeExpired = (now: number) => {
+      for (const [id, existing] of reservations) {
+        if (existing.expiresAt <= now - UPLOAD_RESERVATION_CLEANUP_GRACE_MS) {
+          reservations.delete(id);
+        }
       }
-    }
-  };
+    };
 
-  const assertActorCapacity = async (
-    actorId: string,
-    fileSize: number,
-    now: number,
-  ) => {
-    removeExpired(now);
-    const actorReservations = [...reservations.values()].filter(
-      (candidate) =>
-        candidate.actorId === actorId && candidate.expiresAt > now,
-    );
-    const activeForActor = actorReservations.filter(
-      (candidate) => candidate.grantExpiresAt > now,
-    ).length;
-    const reservedBytesForActor = actorReservations.reduce(
-      (total, candidate) => total + candidate.fileSize,
-      0,
-    );
-    if (
-      activeForActor >= UPLOAD_RESERVATION_MAX_ACTIVE_PER_ACTOR ||
-      reservedBytesForActor + fileSize > UPLOAD_RESERVATION_MAX_BYTES_PER_ACTOR
-    ) {
-      throw new UploadReservationLimitError();
-    }
-  };
-
-  return {
-    assertActorCapacity,
-
-    async reserve(reservation) {
-      const now = Date.now();
+    const assertActorCapacity = async (
+      actorId: string,
+      fileSize: number,
+      now: number,
+    ) => {
       removeExpired(now);
-      if (
-        reservation.observedAt <
-          now - UPLOAD_RESERVATION_OBSERVATION_MAX_AGE_MS ||
-        reservation.observedAt > now + 5_000
-      ) {
-        throw new UploadReservationObservationStaleError();
-      }
-      const active = [...reservations.values()].filter(
-        (candidate) => candidate.expiresAt > reservation.observedAt,
+      const actorReservations = [...reservations.values()].filter(
+        (candidate) =>
+          candidate.actorId === actorId && candidate.expiresAt > now,
       );
-      await assertActorCapacity(reservation.actorId, reservation.fileSize, now);
-
-      const reservedBytes = active.reduce(
+      const activeForActor = actorReservations.filter(
+        (candidate) => candidate.grantExpiresAt > now,
+      ).length;
+      const reservedBytesForActor = actorReservations.reduce(
         (total, candidate) => total + candidate.fileSize,
         0,
       );
       if (
-        reservation.observedUsedBytes + reservedBytes + reservation.fileSize >
-        R2_STORAGE_LIMIT_BYTES
+        activeForActor >= UPLOAD_RESERVATION_MAX_ACTIVE_PER_ACTOR ||
+        reservedBytesForActor + fileSize >
+          UPLOAD_RESERVATION_MAX_BYTES_PER_ACTOR
       ) {
-        throw new UploadStorageCapacityError();
+        throw new UploadReservationLimitError();
       }
+    };
 
-      if (reservations.has(reservation.id)) {
-        throw new Error("SQLITE_CONSTRAINT: duplicate upload reservation");
-      }
-      reservations.set(reservation.id, { ...reservation });
-    },
+    return {
+      assertActorCapacity,
 
-    async get(id) {
-      const reservation = reservations.get(id);
-      return reservation ? { ...reservation } : null;
-    },
+      async reserve(reservation) {
+        const now = Date.now();
+        removeExpired(now);
+        if (
+          reservation.observedAt <
+            now - UPLOAD_RESERVATION_OBSERVATION_MAX_AGE_MS ||
+          reservation.observedAt > now + 5_000
+        ) {
+          throw new UploadReservationObservationStaleError();
+        }
+        const active = [...reservations.values()].filter(
+          (candidate) => candidate.expiresAt > reservation.observedAt,
+        );
+        await assertActorCapacity(
+          reservation.actorId,
+          reservation.fileSize,
+          now,
+        );
 
-    async remove(id) {
-      reservations.delete(id);
-    },
+        const reservedBytes = active.reduce(
+          (total, candidate) => total + candidate.fileSize,
+          0,
+        );
+        if (
+          reservation.observedUsedBytes + reservedBytes + reservation.fileSize >
+          R2_STORAGE_LIMIT_BYTES
+        ) {
+          throw new UploadStorageCapacityError();
+        }
 
-    async settle(id, expiresAt) {
-      const reservation = reservations.get(id);
-      if (reservation) {
-        reservations.set(id, {
-          ...reservation,
-          expiresAt,
-          grantExpiresAt: Math.min(reservation.grantExpiresAt, Date.now()),
-        });
-      }
-    },
+        if (reservations.has(reservation.id)) {
+          throw new Error("SQLITE_CONSTRAINT: duplicate upload reservation");
+        }
+        reservations.set(reservation.id, { ...reservation });
+      },
 
-    async holdUntilGrantExpiry(id, now, graceMs) {
-      const reservation = reservations.get(id);
-      if (reservation && reservation.grantExpiresAt > now) {
-        reservations.set(id, {
-          ...reservation,
-          expiresAt: reservation.grantExpiresAt + graceMs,
-          grantExpiresAt: now,
-        });
-      }
-    },
+      async get(id) {
+        const reservation = reservations.get(id);
+        return reservation ? { ...reservation } : null;
+      },
+
+      async remove(id) {
+        reservations.delete(id);
+      },
+
+      async settle(id, expiresAt) {
+        const reservation = reservations.get(id);
+        if (reservation) {
+          reservations.set(id, {
+            ...reservation,
+            expiresAt,
+            grantExpiresAt: Math.min(reservation.grantExpiresAt, Date.now()),
+          });
+        }
+      },
+
+      async holdUntilGrantExpiry(id, now, graceMs) {
+        const reservation = reservations.get(id);
+        if (reservation && reservation.grantExpiresAt > now) {
+          reservations.set(id, {
+            ...reservation,
+            expiresAt: reservation.grantExpiresAt + graceMs,
+            grantExpiresAt: now,
+          });
+        }
+      },
+    };
   };
-};

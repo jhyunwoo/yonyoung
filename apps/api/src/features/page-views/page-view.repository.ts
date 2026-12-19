@@ -16,7 +16,7 @@ import {
   normalizePageViewResourceId,
   type PageViewDevice,
   type PageViewType,
-} from "../../lib/views/page-view-target";
+} from "./page-view-target";
 import {
   addDays,
   bucketSeries,

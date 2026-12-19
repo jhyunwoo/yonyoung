@@ -57,7 +57,7 @@ import {
 import {
   isEntityPageViewType,
   normalizePageViewResourceId,
-} from "../../lib/views/page-view-target";
+} from "../page-views/page-view-target";
 import { isHttpUrl } from "../../shared/validation/url";
 import { DEFAULT_SITE_SETTINGS } from "@yonyoung/contracts";
 import { DEFAULT_GRADUATION_SNAP } from "@yonyoung/contracts/graduation-snap";

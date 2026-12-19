@@ -3,7 +3,7 @@ import type {
   ApiHomeHeroItem,
   ApiHomeHeroType,
 } from "@yonyoung/contracts/site-settings";
-import type { PageViewDevice, PageViewType } from "../views/page-view-target";
+import type { PageViewDevice, PageViewType } from "../../features/page-views/page-view-target";
 
 export type GenerationEntity = {
   id: string;

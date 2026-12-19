@@ -33,15 +33,15 @@ import {
 import {
   createD1ViewCountStore,
   type ViewCountStore,
-} from "../views/view-counts";
+} from "../../features/page-views/view-counts";
 import {
   createD1MultipartUploadStateStore,
   type MultipartUploadStateStore,
-} from "../uploads/multipart-state";
+} from "../../features/uploads/multipart-state";
 import {
   createD1UploadReservationStore,
   type UploadReservationStore,
-} from "../uploads/upload-reservation";
+} from "../../features/uploads/upload-reservation";
 
 export type GetDataService = (c: Context<HonoAppEnv>) => DataService;
 

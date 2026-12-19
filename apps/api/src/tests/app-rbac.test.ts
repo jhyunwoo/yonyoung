@@ -6,7 +6,7 @@ import type {
   PresignService,
   UserEntity,
 } from "../lib/services/types";
-import { createMemoryUploadReservationStore } from "../lib/uploads/upload-reservation";
+import { createMemoryUploadReservationStore } from "../features/uploads/upload-reservation";
 
 const IDs = {
   generation: "10000000-0000-4000-8000-000000000001",

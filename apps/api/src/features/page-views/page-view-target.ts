@@ -41,11 +41,16 @@ export const normalizeReferrerHost = (raw: string | undefined): string => {
   return host;
 };
 
-export const classifyDevice = (userAgent: string | undefined): PageViewDevice => {
+export const classifyDevice = (
+  userAgent: string | undefined,
+): PageViewDevice => {
   if (!userAgent) {
     return "desktop";
   }
-  if (/iPad|Tablet/i.test(userAgent) || /Android(?!.*Mobile)/i.test(userAgent)) {
+  if (
+    /iPad|Tablet/i.test(userAgent) ||
+    /Android(?!.*Mobile)/i.test(userAgent)
+  ) {
     return "tablet";
   }
   if (/Mobi|iPhone|Android/i.test(userAgent)) {

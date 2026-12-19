@@ -24,7 +24,7 @@ import {
 import {
   GRADUATION_SNAP_AUDIT_RESOURCE_ID,
   recordAuditLog,
-} from "../../lib/audit";
+} from "../audit/audit.service";
 import {
   ApiGraduationSnapSchema,
   ApiUpdateGraduationSnapSchema,

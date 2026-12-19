@@ -13,7 +13,7 @@ import { isNoSuchMultipartUploadError } from "./r2-presign-service";
 import {
   MULTIPART_UPLOAD_STATE_TTL_MS,
   MultipartUploadLimitError,
-} from "../../lib/uploads/multipart-state";
+} from "./multipart-state";
 import {
   createdResponse,
   dataResponse,

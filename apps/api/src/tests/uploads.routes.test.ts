@@ -17,12 +17,12 @@ import {
   createMemoryMultipartUploadStateStore,
   type MultipartUploadState,
   type MultipartUploadStateStore,
-} from "../lib/uploads/multipart-state";
+} from "../features/uploads/multipart-state";
 import {
   createMemoryUploadReservationStore,
   type UploadReservation,
   type UploadReservationStore,
-} from "../lib/uploads/upload-reservation";
+} from "../features/uploads/upload-reservation";
 
 const createActiveMultipartStateStore = async (
   overrides: Partial<MultipartUploadState> = {},

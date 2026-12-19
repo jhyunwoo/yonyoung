@@ -10,7 +10,7 @@ import {
   UploadStorageCapacityError,
   createMemoryUploadReservationStore,
   type UploadReservation,
-} from "../lib/uploads/upload-reservation";
+} from "../features/uploads/upload-reservation";
 
 const activeReservation = (
   id: string,
