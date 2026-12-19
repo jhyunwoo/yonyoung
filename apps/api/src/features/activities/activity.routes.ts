@@ -393,7 +393,7 @@ export const registerActivityRoutes = (
 
   app.openapi(deleteActivityImageRoute, async (c) => {
     const actor = await requireAuthenticatedActor(c, dependencies);
-    assertPermission(actor, "activity", "delete");
+    assertPermission(actor, "activity", "update");
 
     const { id, imageId } = readValidated(c, "param", ApiImageIdParamSchema);
 
