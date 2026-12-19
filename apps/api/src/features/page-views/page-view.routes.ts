@@ -33,7 +33,8 @@ import { classifyDevice, normalizeReferrerHost } from "./page-view-target";
 import {
   allowsDetailedPageViewRecord,
   canReadPageViewStats,
-  isAnalyticsEventEligible,
+  hasAnalyticsEventIds,
+  isBotUserAgent,
 } from "./page-view.policy";
 import { readValidated } from "../../shared/http/validated-input";
 import { AppError } from "../../shared/errors/AppError";
@@ -246,7 +247,11 @@ export const registerPageViewRoutes = (
     }
 
     const userAgent = c.req.header("user-agent");
-    if (isAnalyticsEventEligible(detailAllowed, parsed.data, userAgent)) {
+    if (
+      detailAllowed &&
+      hasAnalyticsEventIds(parsed.data) &&
+      !isBotUserAgent(userAgent)
+    ) {
       const { visitorId, sessionId, pageviewId } = parsed.data;
       let isMember = false;
       try {

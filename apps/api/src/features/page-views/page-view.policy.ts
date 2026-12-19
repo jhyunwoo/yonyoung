@@ -19,7 +19,7 @@ const isUuid = (value: string | undefined): value is string =>
 // 자바스크립트를 실행하는 크롤러(구글 렌더러 등)도 트래커를 돌린다. 방문자 지표에서만 뺀다.
 const BOT_PATTERN = /bot|crawl|spider|slurp|headless|lighthouse|preview/i;
 
-const isBotUserAgent = (userAgent: string | undefined): boolean =>
+export const isBotUserAgent = (userAgent: string | undefined): boolean =>
   userAgent !== undefined && BOT_PATTERN.test(userAgent);
 
 type AnalyticsEventIds = {
@@ -28,19 +28,13 @@ type AnalyticsEventIds = {
   pageviewId: string;
 };
 
-/** 방문 이벤트는 세 ID가 모두 UUID이고 봇이 아닐 때만, 그리고 하루 상한 안에서만 남긴다. */
-export const isAnalyticsEventEligible = <
+/** 방문 이벤트에 필요한 세 ID가 모두 UUID인지 검사한다. 상한·봇 여부는 호출하는 쪽이 판단한다. */
+export const hasAnalyticsEventIds = <
   T extends Partial<Record<keyof AnalyticsEventIds, string>>,
 >(
-  detailAllowed: boolean,
   ids: T,
-  userAgent: string | undefined,
 ): ids is T & AnalyticsEventIds =>
-  detailAllowed &&
-  isUuid(ids.visitorId) &&
-  isUuid(ids.sessionId) &&
-  isUuid(ids.pageviewId) &&
-  !isBotUserAgent(userAgent);
+  isUuid(ids.visitorId) && isUuid(ids.sessionId) && isUuid(ids.pageviewId);
 
 export const canReadPageViewStats = (role: Role): boolean =>
   role !== "unverified";
