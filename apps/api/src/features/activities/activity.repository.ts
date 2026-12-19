@@ -9,8 +9,9 @@ import {
 import type {
   ActivityEntity,
   ActivityImageEntity,
+  ActivityRepository,
   ImageDimensionsInput,
-} from "../../lib/services/types";
+} from "./activity.model";
 import { selectInChunks } from "../../platform/db/query-chunking";
 import {
   sortBySortOrder,
@@ -234,7 +235,7 @@ const mapActivitiesWithImages = async (
 export const createActivityRepository = (
   db: Database,
   database: D1Database,
-) => {
+): ActivityRepository => {
   const findActiveActivity = (id: string) =>
     db.query.activities.findFirst({
       where: and(eq(activities.id, id), isNull(activities.deletedAt)),
@@ -616,5 +617,3 @@ export const createActivityRepository = (
     },
   };
 };
-
-export type ActivityRepository = ReturnType<typeof createActivityRepository>;

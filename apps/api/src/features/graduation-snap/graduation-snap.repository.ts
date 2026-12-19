@@ -10,10 +10,10 @@ import {
 import type { DbClient } from "../../platform/db/client";
 import { graduationSnapContent } from "../../platform/db/schema";
 import type {
-  DataService,
   GraduationSnapEntity,
+  GraduationSnapRepository,
   GraduationSnapUpdate,
-} from "../../lib/services/types";
+} from "./graduation-snap.model";
 
 type Database = DbClient;
 type GraduationSnapRow = typeof graduationSnapContent.$inferSelect;
@@ -160,7 +160,9 @@ const toGraduationSnapColumns = (content: GraduationSnapEntity) => ({
 
 type GraduationSnapColumns = ReturnType<typeof toGraduationSnapColumns>;
 
-export const createGraduationSnapRepository = (db: Database) => {
+export const createGraduationSnapRepository = (
+  db: Database,
+): GraduationSnapRepository => {
   const getGraduationSnap = async (): Promise<GraduationSnapEntity> => {
     const row =
       (await db.query.graduationSnapContent.findFirst({
@@ -183,7 +185,7 @@ export const createGraduationSnapRepository = (db: Database) => {
     async updateGraduationSnap(
       input: GraduationSnapUpdate,
       expectedVersion: number,
-    ): ReturnType<DataService["updateGraduationSnap"]> {
+    ): ReturnType<GraduationSnapRepository["updateGraduationSnap"]> {
       // 행이 없을 때(expectedVersion 0) 편집자가 본 것은 기본 내용이므로 그 위에 입력을 얹어 넣는다.
       const nextColumns = toGraduationSnapColumns({
         ...structuredClone(DEFAULT_GRADUATION_SNAP),
@@ -254,7 +256,3 @@ export const createGraduationSnapRepository = (db: Database) => {
     },
   };
 };
-
-export type GraduationSnapRepository = ReturnType<
-  typeof createGraduationSnapRepository
->;

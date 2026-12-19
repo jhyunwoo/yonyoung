@@ -1,7 +1,7 @@
 import type { Context } from "hono";
 import type { Actor } from "../../shared/authorization/types";
 import type { AppDependencies } from "../../lib/services/dependencies";
-import type { PresignService } from "../../lib/services/types";
+import type { PresignService } from "./upload.model";
 import { UPLOAD_LIMITS } from "../../shared/storage/object-keys";
 import { isNoSuchMultipartUploadError } from "./r2-presign-service";
 import {

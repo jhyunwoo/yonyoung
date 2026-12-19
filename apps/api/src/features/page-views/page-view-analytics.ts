@@ -1,7 +1,7 @@
 import type {
   PageViewAnalyticsRange,
   PageViewGranularity,
-} from "../../lib/services/types";
+} from "./page-view.model";
 import { AppError } from "../../shared/errors/AppError";
 
 const DAY_MS = 24 * 60 * 60 * 1000;

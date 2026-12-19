@@ -1,7 +1,10 @@
 import { asc, eq, gte } from "drizzle-orm";
 import type { DbClient } from "../../platform/db/client";
 import { recruitingPlans } from "../../platform/db/schema";
-import type { RecruitingPlanEntity } from "../../lib/services/types";
+import type {
+  RecruitingPlanEntity,
+  RecruitingPlanRepository,
+} from "./recruiting-plan.model";
 import { parseJsonStringArray } from "../../platform/db/row-values";
 
 type Database = DbClient;
@@ -43,7 +46,9 @@ export type UpsertRecruitingPlanInput = {
   recruitmentEndAt: Date;
 };
 
-export const createRecruitingPlanRepository = (db: Database) => ({
+export const createRecruitingPlanRepository = (
+  db: Database,
+): RecruitingPlanRepository => ({
   /**
    * 공개·관리자 화면이 보여 줄 "현재" 모집 계획.
    *
@@ -116,7 +121,3 @@ export const createRecruitingPlanRepository = (db: Database) => ({
     return toRecruitingPlanEntity(saved);
   },
 });
-
-export type RecruitingPlanRepository = ReturnType<
-  typeof createRecruitingPlanRepository
->;

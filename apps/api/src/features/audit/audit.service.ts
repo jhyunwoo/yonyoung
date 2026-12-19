@@ -3,9 +3,9 @@ import { logger } from "../../shared/logging/logger";
 import type { Actor } from "../../shared/authorization/types";
 import type {
   AuditAction,
+  AuditRepository,
   AuditResourceType,
-  DataService,
-} from "../../lib/services/types";
+} from "./audit.model";
 
 /** 사이트 설정(행이 하나뿐인 싱글턴) 감사 로그의 resourceId */
 export const SITE_SETTINGS_AUDIT_RESOURCE_ID = "default";
@@ -49,7 +49,7 @@ export const readChangedFields = (
  * 감사 기록 실패는 오류 로그·Sentry로 남기고 응답은 성공으로 유지한다.
  */
 export const recordAuditLog = async (input: {
-  dataService: DataService;
+  dataService: Pick<AuditRepository, "createAuditLog">;
   actor: Actor;
   resourceType: AuditResourceType;
   resourceId: string;

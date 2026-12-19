@@ -9,7 +9,7 @@ import {
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import type { AppBindings } from "../../shared/env/bindings";
-import type { PresignService } from "../../lib/services/types";
+import type { PresignService } from "./upload.model";
 
 import { MissingStorageConfigError } from "../../shared/errors/storage-config-error";
 import {

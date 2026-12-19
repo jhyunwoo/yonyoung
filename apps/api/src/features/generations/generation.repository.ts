@@ -2,7 +2,10 @@ import { and, asc, eq, isNull } from "drizzle-orm";
 import { runAtomically } from "../../platform/db/batch";
 import type { DbClient } from "../../platform/db/client";
 import { generations } from "../../platform/db/schema";
-import type { GenerationEntity } from "../../lib/services/types";
+import type {
+  GenerationEntity,
+  GenerationRepository,
+} from "./generation.model";
 import {
   createAuditRepository,
   listLatestAuditActorsByResourceId,
@@ -26,7 +29,9 @@ export type ReorderGenerationsResult =
   | { status: "not_found" }
   | { status: "conflict" };
 
-export const createGenerationRepository = (db: Database) => {
+export const createGenerationRepository = (
+  db: Database,
+): GenerationRepository => {
   const auditRepository = createAuditRepository(db);
 
   const findActiveGenerationByName = (name: string) =>
@@ -222,7 +227,3 @@ export const createGenerationRepository = (db: Database) => {
     },
   };
 };
-
-export type GenerationRepository = ReturnType<
-  typeof createGenerationRepository
->;

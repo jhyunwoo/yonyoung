@@ -22,7 +22,7 @@ export default defineConfig({
         "src/lib/services/dependencies.ts",
         "src/features/users/user-request.ts",
         "src/platform/db/schema/**",
-        "src/platform/db/data-service-composition.ts",
+        "src/app/data-service.ts",
         // Compile-time producer/consumer assertions; executed by `pnpm typecheck` only.
         "src/tests/contract-compatibility.types.ts",
         // Test harness infrastructure; it only removes generated Wrangler output.

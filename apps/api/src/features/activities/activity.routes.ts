@@ -7,7 +7,7 @@ import type { HonoAppEnv } from "../../shared/env/bindings";
 import type { Actor } from "../../shared/authorization/types";
 import { noContent, ok } from "../../shared/http/response";
 import { type AppDependencies } from "../../lib/services/dependencies";
-import type { ActivityEntity } from "../../lib/services/types";
+import type { ActivityEntity } from "./activity.model";
 import { scheduleRemovedUploadCleanup } from "../../shared/http/removed-upload-cleanup";
 import { readBeforeUploadCleanup } from "../../shared/storage/upload-cleanup";
 import { AppError } from "../../shared/errors/AppError";

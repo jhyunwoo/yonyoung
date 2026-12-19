@@ -12,13 +12,14 @@ import {
   user,
   userGenerations,
 } from "../../platform/db/schema";
+import type { AuditAction } from "../audit/audit.model";
 import type {
-  AuditAction,
   UserEntity,
+  UserRepository,
   UserResourceHistoryEntity,
   UserResourceHistoryItemEntity,
   UserResourceHistoryResourceType,
-} from "../../lib/services/types";
+} from "./user.model";
 import { runAtomically } from "../../platform/db/batch";
 import { chunkArray, selectInChunks } from "../../platform/db/query-chunking";
 import { parseJsonStringArray } from "../../platform/db/row-values";
@@ -229,7 +230,7 @@ export type UpdateUserInput = Partial<{
   generationId: string | null;
 }>;
 
-export const createUserRepository = (db: Database) => {
+export const createUserRepository = (db: Database): UserRepository => {
   const getUserById = async (id: string): Promise<UserEntity | null> => {
     const row = await db.query.user.findFirst({
       where: and(eq(user.id, id), isNull(user.deletedAt)),
@@ -701,5 +702,3 @@ export const createUserRepository = (db: Database) => {
     },
   };
 };
-
-export type UserRepository = ReturnType<typeof createUserRepository>;

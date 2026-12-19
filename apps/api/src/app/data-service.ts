@@ -1,18 +1,48 @@
-import { createDb } from "./client";
-import type { DataService } from "../../lib/services/types";
-import { createActivityRepository } from "../../features/activities/activity.repository";
-import { createAttachmentRepository } from "../../features/attachments/attachment.repository";
-import { createAuditRepository } from "../../features/audit/audit.repository";
-import { createDashboardReadRepository } from "../../features/dashboard/dashboard-read.repository";
-import { createExhibitionRepository } from "../../features/exhibitions/exhibition.repository";
-import { createGenerationRepository } from "../../features/generations/generation.repository";
-import { createGraduationSnapRepository } from "../../features/graduation-snap/graduation-snap.repository";
-import { createLinktreeRepository } from "../../features/linktree/linktree.repository";
-import { createPageViewRepository } from "../../features/page-views/page-view.repository";
-import { createVisitorEventRepository } from "../../features/page-views/visitor-events.repository";
-import { createRecruitingPlanRepository } from "../../features/recruiting-plan/recruiting-plan.repository";
-import { createSiteSettingsRepository } from "../../features/site-settings/site-settings.repository";
-import { createUserRepository } from "../../features/users/user.repository";
+import { createDb } from "../platform/db/client";
+import type { ActivityRepository } from "../features/activities/activity.model";
+import type { AttachmentRepository } from "../features/attachments/attachment.model";
+import type { AuditRepository } from "../features/audit/audit.model";
+import type { DashboardReadRepository } from "../features/dashboard/dashboard.model";
+import type { ExhibitionRepository } from "../features/exhibitions/exhibition.model";
+import type { GenerationRepository } from "../features/generations/generation.model";
+import type { GraduationSnapRepository } from "../features/graduation-snap/graduation-snap.model";
+import type { LinktreeRepository } from "../features/linktree/linktree.model";
+import type {
+  PageViewRepository,
+  VisitorEventRepository,
+} from "../features/page-views/page-view.model";
+import type { RecruitingPlanRepository } from "../features/recruiting-plan/recruiting-plan.model";
+import type { SiteSettingsRepository } from "../features/site-settings/site-settings.model";
+import type { UserRepository } from "../features/users/user.model";
+import { createActivityRepository } from "../features/activities/activity.repository";
+import { createAttachmentRepository } from "../features/attachments/attachment.repository";
+import { createAuditRepository } from "../features/audit/audit.repository";
+import { createDashboardReadRepository } from "../features/dashboard/dashboard-read.repository";
+import { createExhibitionRepository } from "../features/exhibitions/exhibition.repository";
+import { createGenerationRepository } from "../features/generations/generation.repository";
+import { createGraduationSnapRepository } from "../features/graduation-snap/graduation-snap.repository";
+import { createLinktreeRepository } from "../features/linktree/linktree.repository";
+import { createPageViewRepository } from "../features/page-views/page-view.repository";
+import { createVisitorEventRepository } from "../features/page-views/visitor-events.repository";
+import { createRecruitingPlanRepository } from "../features/recruiting-plan/recruiting-plan.repository";
+import { createSiteSettingsRepository } from "../features/site-settings/site-settings.repository";
+import { createUserRepository } from "../features/users/user.repository";
+
+export type DataService = AuditRepository &
+  GenerationRepository &
+  ActivityRepository &
+  ExhibitionRepository &
+  LinktreeRepository &
+  AttachmentRepository &
+  SiteSettingsRepository &
+  RecruitingPlanRepository &
+  GraduationSnapRepository &
+  UserRepository &
+  DashboardReadRepository &
+  PageViewRepository &
+  VisitorEventRepository;
+
+const dataServiceCache = new WeakMap<D1Database, DataService>();
 
 /**
  * 영속화 구현은 각 feature의 repository가 소유한다. 이 파일은 그것들을 하나의
@@ -121,4 +151,15 @@ export const createDbDataService = (database: D1Database): DataService => {
     recordEngagement: visitorEventRepository.recordEngagement,
     getVisitorInsights: visitorEventRepository.getVisitorInsights,
   };
+};
+
+export const getDbDataService = (database: D1Database): DataService => {
+  const cached = dataServiceCache.get(database);
+  if (cached) {
+    return cached;
+  }
+
+  const service = createDbDataService(database);
+  dataServiceCache.set(database, service);
+  return service;
 };

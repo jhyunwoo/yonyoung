@@ -22,8 +22,9 @@ import type {
   InsightsSegment,
   NewAnalyticsEvent,
   PageViewAnalyticsRange,
+  VisitorEventRepository,
   VisitorInsightsEntity,
-} from "../../lib/services/types";
+} from "./page-view.model";
 import type { PageViewDevice, PageViewType } from "./page-view-target";
 import {
   KST_OFFSET_MS,
@@ -54,7 +55,11 @@ const TITLE_LOOKUP_CHUNK = 90;
 export const createVisitorEventRepository = (
   db: Database,
   { maxInsightEvents = MAX_INSIGHT_EVENTS }: { maxInsightEvents?: number } = {},
-) => ({
+): VisitorEventRepository & {
+  purgePendingEngagement: (nowMs: number) => Promise<void>;
+  purgeAnalyticsEventsBefore: (cutoffMs: number) => Promise<void>;
+  purgePageViewEntriesBefore: (cutoffMs: number) => Promise<void>;
+} => ({
   async recordAnalyticsEvent(event: NewAnalyticsEvent): Promise<void> {
     const pending = analyticsPendingEngagement;
     const pendingOfEvent = and(

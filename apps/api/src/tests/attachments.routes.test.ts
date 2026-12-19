@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { AttachmentEntity } from "../lib/services/types";
+import type { AttachmentEntity } from "../features/attachments/attachment.model";
 import {
   IDs,
   MANAGED_FILE_TEST_ENV,

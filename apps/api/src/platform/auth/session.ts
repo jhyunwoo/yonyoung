@@ -5,8 +5,7 @@ import { type Actor } from "../../shared/authorization/types";
 import { generations, user, userGenerations } from "../db/schema";
 import { createAuth } from "./better-auth";
 import type { HonoAppEnv } from "../../shared/env/bindings";
-import { getDbClient } from "../../lib/db/factory";
-import { resolveD1Database } from "../db/client";
+import { getDbClient, resolveD1Database } from "../db/client";
 
 const isMissingUserGenerationsTableError = (error: unknown): boolean => {
   if (!(error instanceof Error)) {

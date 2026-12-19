@@ -41,7 +41,7 @@ import {
 import { badRequest, internalError, noContent, ok } from "../../shared/http/response";
 import { respondWithPublicCache } from "../../shared/http/public-cache";
 import { type AppDependencies } from "../../lib/services/dependencies";
-import type { GraduationSnapEntity } from "../../lib/services/types";
+import type { GraduationSnapEntity } from "../graduation-snap/graduation-snap.model";
 import type { HonoAppEnv } from "../../shared/env/bindings";
 import { sanitizeRichTextHtml } from "../../shared/content/rich-text";
 import { createR2Client, resolveR2Bucket } from "../../platform/storage/r2-client";

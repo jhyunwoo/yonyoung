@@ -11,11 +11,8 @@ vi.mock("../platform/auth/better-auth", () => ({
   createAuth: createAuthMock,
 }));
 
-vi.mock("../lib/db/factory", () => ({
-  getDbClient: getDbClientMock,
-}));
-
 vi.mock("../platform/db/client", () => ({
+  getDbClient: getDbClientMock,
   resolveD1Database: resolveD1DatabaseMock,
 }));
 

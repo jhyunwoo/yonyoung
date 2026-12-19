@@ -6,7 +6,7 @@ import type {
   InsightsSegment,
   PageViewAnalyticsRange,
   VisitorInsightsEntity,
-} from "../../lib/services/types";
+} from "./page-view.model";
 import type { PageViewDevice, PageViewType } from "./page-view-target";
 import {
   KST_OFFSET_MS,

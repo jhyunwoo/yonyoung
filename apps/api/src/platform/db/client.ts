@@ -23,3 +23,16 @@ export type DbClient = ReturnType<typeof createDb>;
 export const createDbFromEnv = (env: Pick<Bindings, "DB" | "db">) => {
   return createDb(resolveD1Database(env));
 };
+
+const drizzleClientCache = new WeakMap<D1Database, DbClient>();
+
+export const getDbClient = (database: D1Database): DbClient => {
+  const cached = drizzleClientCache.get(database);
+  if (cached) {
+    return cached;
+  }
+
+  const db = createDb(database);
+  drizzleClientCache.set(database, db);
+  return db;
+};

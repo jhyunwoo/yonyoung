@@ -11,7 +11,7 @@ import type {
   AuditActorEntity,
   AuditLogEntity,
   AuditResourceType,
-} from "../../lib/services/types";
+} from "./audit.model";
 
 type Database = DbClient;
 

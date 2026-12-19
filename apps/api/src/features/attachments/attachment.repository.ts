@@ -3,9 +3,10 @@ import type { DbClient } from "../../platform/db/client";
 import { activities, attachments } from "../../platform/db/schema";
 import type {
   AttachmentEntity,
+  AttachmentRepository,
   AttachmentScope,
   CreateAttachmentInput,
-} from "../../lib/services/types";
+} from "./attachment.model";
 
 type Database = DbClient;
 
@@ -26,7 +27,9 @@ const toAttachmentEntity = (
   updatedAt: row.updatedAt,
 });
 
-export const createAttachmentRepository = (db: Database) => {
+export const createAttachmentRepository = (
+  db: Database,
+): AttachmentRepository => {
   const findAttachmentById = async (
     id: string,
   ): Promise<AttachmentEntity | null> => {
@@ -135,7 +138,3 @@ export const createAttachmentRepository = (db: Database) => {
     },
   };
 };
-
-export type AttachmentRepository = ReturnType<
-  typeof createAttachmentRepository
->;

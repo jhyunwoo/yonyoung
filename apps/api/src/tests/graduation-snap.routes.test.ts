@@ -3,7 +3,7 @@ import { DEFAULT_GRADUATION_SNAP } from "@yonyoung/contracts/graduation-snap";
 import type {
   GraduationSnapEntity,
   GraduationSnapUpdate,
-} from "../lib/services/types";
+} from "../features/graduation-snap/graduation-snap.model";
 import {
   IDs,
   createActor,

@@ -7,19 +7,23 @@ import type { Actor, Role } from "../shared/authorization/types";
 import type {
   ActivityEntity,
   ActivityImageEntity,
-  AttachmentEntity,
-  DataService,
+} from "../features/activities/activity.model";
+import type { AttachmentEntity } from "../features/attachments/attachment.model";
+import type { DataService } from "../app/data-service";
+import type {
   ExhibitionEntity,
   ExhibitionImageEntity,
-  GenerationEntity,
-  GraduationSnapEntity,
+} from "../features/exhibitions/exhibition.model";
+import type { GenerationEntity } from "../features/generations/generation.model";
+import type { GraduationSnapEntity } from "../features/graduation-snap/graduation-snap.model";
+import type {
   LinktreeEntity,
   LinktreeItemEntity,
-  PresignService,
-  RecruitingPlanEntity,
-  SiteSettingsEntity,
-  UserEntity,
-} from "../lib/services/types";
+} from "../features/linktree/linktree.model";
+import type { PresignService } from "../features/uploads/upload.model";
+import type { RecruitingPlanEntity } from "../features/recruiting-plan/recruiting-plan.model";
+import type { SiteSettingsEntity } from "../features/site-settings/site-settings.model";
+import type { UserEntity } from "../features/users/user.model";
 import type { OpenAPIDocument } from "../lib/openapi/merge";
 import type { AppDependencies } from "../lib/services/dependencies";
 import type { R2UsageScanResult } from "../platform/storage/r2-usage";

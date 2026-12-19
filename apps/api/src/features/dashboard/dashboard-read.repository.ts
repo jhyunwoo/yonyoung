@@ -9,12 +9,17 @@ import {
   user,
   userGenerations,
 } from "../../platform/db/schema";
-import type { AdminDashboardStatsEntity } from "../../lib/services/types";
+import type {
+  AdminDashboardStatsEntity,
+  DashboardReadRepository,
+} from "./dashboard.model";
 import { isMissingUserGenerationsTableError } from "../../platform/db/legacy-schema";
 
 type Database = DbClient;
 
-export const createDashboardReadRepository = (db: Database) => ({
+export const createDashboardReadRepository = (
+  db: Database,
+): DashboardReadRepository => ({
   async getAdminDashboardStats(
     generationSortOrder: number | null,
   ): Promise<AdminDashboardStatsEntity> {
@@ -155,7 +160,3 @@ export const createDashboardReadRepository = (db: Database) => ({
     };
   },
 });
-
-export type DashboardReadRepository = ReturnType<
-  typeof createDashboardReadRepository
->;

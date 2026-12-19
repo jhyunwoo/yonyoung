@@ -9,7 +9,7 @@ vi.mock("../platform/db/client", () => ({
   createDb: createDBMock,
 }));
 
-import { createDbDataService } from "../platform/db/data-service-composition";
+import { createDbDataService } from "../app/data-service";
 
 const createMockDb = () => {
   const onConflictDoUpdate = vi.fn(async () => undefined);

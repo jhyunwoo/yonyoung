@@ -6,7 +6,7 @@ import type { AppDependencies } from "../../lib/services/dependencies";
 import type {
   GraduationSnapEntity,
   GraduationSnapUpdate,
-} from "../../lib/services/types";
+} from "./graduation-snap.model";
 import { scheduleRemovedUploadCleanup } from "../../shared/http/removed-upload-cleanup";
 import { requireAuthenticatedActor } from "../../shared/http/route-guards";
 import { readValidated } from "../../shared/http/validated-input";

@@ -16,7 +16,7 @@ import type { Resource, Role } from "../../shared/authorization/types";
 import type {
   AttachmentScope,
   CreateAttachmentInput,
-} from "../../lib/services/types";
+} from "./attachment.model";
 import { parseManagedObjectKey } from "../../shared/storage/object-keys";
 import {
   resolvePublicObjectBaseOrigin,

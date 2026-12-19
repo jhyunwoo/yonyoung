@@ -10,8 +10,9 @@ import type {
   DashboardPageViewStatsEntity,
   PageViewAnalyticsEntity,
   PageViewAnalyticsRange,
+  PageViewRepository,
   PageViewStatsEntity,
-} from "../../lib/services/types";
+} from "./page-view.model";
 import {
   normalizePageViewResourceId,
   type PageViewDevice,
@@ -36,7 +37,7 @@ const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
 const toKstDailyBucketStart = (timestamp: number): number =>
   Math.floor((timestamp + KST_OFFSET_MS) / DAY_MS) * DAY_MS - KST_OFFSET_MS;
 
-export const createPageViewRepository = (db: Database) => ({
+export const createPageViewRepository = (db: Database): PageViewRepository => ({
   async isActiveViewResource(
     pageType: PageViewType,
     resourceId: string | undefined,
@@ -528,5 +529,3 @@ export const createPageViewRepository = (db: Database) => ({
     };
   },
 });
-
-export type PageViewRepository = ReturnType<typeof createPageViewRepository>;

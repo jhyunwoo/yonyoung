@@ -5,7 +5,8 @@ import { linktree, linktreeItems } from "../../platform/db/schema";
 import type {
   LinktreeEntity,
   LinktreeItemEntity,
-} from "../../lib/services/types";
+  LinktreeRepository,
+} from "./linktree.model";
 import { selectInChunks } from "../../platform/db/query-chunking";
 import {
   createAuditRepository,
@@ -62,7 +63,7 @@ const mapLinktreesWithItems = async (
   }));
 };
 
-export const createLinktreeRepository = (db: Database) => {
+export const createLinktreeRepository = (db: Database): LinktreeRepository => {
   const auditRepository = createAuditRepository(db);
 
   const findActiveLinktree = (id: string) =>
@@ -266,5 +267,3 @@ export const createLinktreeRepository = (db: Database) => {
     },
   };
 };
-
-export type LinktreeRepository = ReturnType<typeof createLinktreeRepository>;

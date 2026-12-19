@@ -1,11 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { createApp } from "../app";
 import type { Actor, Role } from "../shared/authorization/types";
-import type {
-  DataService,
-  PresignService,
-  UserEntity,
-} from "../lib/services/types";
+import type { DataService } from "../app/data-service";
+import type { PresignService } from "../features/uploads/upload.model";
+import type { UserEntity } from "../features/users/user.model";
 import { createMemoryUploadReservationStore } from "../features/uploads/upload-reservation";
 
 const IDs = {

@@ -9,7 +9,7 @@ import {
 } from "../platform/auth/mcp-connection-store";
 import type { Actor } from "../shared/authorization/types";
 import type { AppDependencies } from "../lib/services/dependencies";
-import type { DataService } from "../lib/services/types";
+import type { DataService } from "../app/data-service";
 import { createTestApp } from "./test-helpers";
 
 export const TEST_MCP_CLIENT_ID = "test-mcp-client";

@@ -7,7 +7,7 @@ import type {
   AnalyticsEventRow,
   InsightsSegment,
   PageViewAnalyticsRange,
-} from "../lib/services/types";
+} from "../features/page-views/page-view.model";
 
 const RANGE: PageViewAnalyticsRange = {
   from: "2026-10-01",

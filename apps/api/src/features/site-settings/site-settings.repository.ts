@@ -7,7 +7,10 @@ import {
 } from "@yonyoung/contracts/site-settings";
 import type { DbClient } from "../../platform/db/client";
 import { siteSettings } from "../../platform/db/schema";
-import type { SiteSettingsEntity } from "../../lib/services/types";
+import type {
+  SiteSettingsEntity,
+  SiteSettingsRepository,
+} from "./site-settings.model";
 
 type Database = DbClient;
 
@@ -77,7 +80,9 @@ const toSiteSettingsEntity = (
   };
 };
 
-export const createSiteSettingsRepository = (db: Database) => {
+export const createSiteSettingsRepository = (
+  db: Database,
+): SiteSettingsRepository => {
   const getSiteSettings = async (): Promise<SiteSettingsEntity> => {
     const row =
       (await db.query.siteSettings.findFirst({
@@ -174,7 +179,3 @@ export const createSiteSettingsRepository = (db: Database) => {
     },
   };
 };
-
-export type SiteSettingsRepository = ReturnType<
-  typeof createSiteSettingsRepository
->;

@@ -6,7 +6,7 @@ import {
 import type { HonoAppEnv } from "../../shared/env/bindings";
 import { noContent, ok } from "../../shared/http/response";
 import { type AppDependencies } from "../../lib/services/dependencies";
-import type { ExhibitionEntity } from "../../lib/services/types";
+import type { ExhibitionEntity } from "./exhibition.model";
 import { scheduleRemovedUploadCleanup } from "../../shared/http/removed-upload-cleanup";
 import { readBeforeUploadCleanup } from "../../shared/storage/upload-cleanup";
 import {
