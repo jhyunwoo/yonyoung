@@ -4,7 +4,7 @@ Production repository for the Yonyoung website and API. The repository uses one
 pnpm workspace and Turborepo task graph while retaining two independently
 deployed runtimes:
 
-- `@yonyoung/web`: Next.js 16 application, browser-facing BFF, and Dokploy/Nixpacks deployment.
+- `@yonyoung/web`: Next.js 16 application, browser-facing BFF, and Dokploy deployment from the root `Dockerfile`.
 - `@yonyoung/api`: Hono application on Cloudflare Workers with D1, R2, KV, Analytics Engine, and the `PublicApi` Worker entrypoint.
 - `@yonyoung/contracts`: runtime-neutral public DTOs, Zod consumer schemas, auth roles, profile rules, and upload allowlists.
 - `@yonyoung/eslint-config`: small architecture-boundary helpers; each app retains its runtime-specific lint rules and dependency versions.
@@ -48,7 +48,7 @@ Application-specific architecture remains documented in
 
 ## Prerequisites and install
 
-- Node `22.23.2` (see `.nvmrc`)
+- Node `22.24.0` (see `.nvmrc`)
 - Corepack
 - pnpm `12.8.1`, pinned by the root `packageManager` field
 

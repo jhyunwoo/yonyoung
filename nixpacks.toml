@@ -1,3 +1,5 @@
+# Transitional: the root Dockerfile replaces this build. Delete this file once both
+# Dokploy applications build from the Dockerfile (docs/deployment-and-cutover.md).
 # Nixpacks 1.41 ships Node 24.10 with Corepack 0.34.0, which cannot run pnpm 12.
 # Corepack 0.34.6 supports pnpm 12 and this Node version; 0.35+ requires Node 24.15+.
 [phases.setup]

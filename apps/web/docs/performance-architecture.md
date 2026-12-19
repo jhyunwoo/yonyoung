@@ -328,7 +328,7 @@ View Transitions · `Activity` · `useEffectEvent` 는 도입하지 않았다. �
 
 ## 10-D. CDN / 리버스 프록시
 
-이 저장소에서 확인할 수 없는 영역이다. 웹은 Dokploy/Nixpacks 로, API 는 Cloudflare
+이 저장소에서 확인할 수 없는 영역이다. 웹은 Dokploy 로, API 는 Cloudflare
 Worker 로 배포되며 웹 앞단 구성은 외부 대시보드에 있다. 배포 시 확인할 것:
 
 - `/_next/static/*` 는 immutable 로 오래 캐시되어야 한다(파일명에 해시가 있다).
