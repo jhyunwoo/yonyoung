@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const listPublicActivities = vi.hoisted(() => vi.fn());
 const listPublicExhibitions = vi.hoisted(() => vi.fn());
-vi.mock("@/features/public/services/public-read-service", () => ({
+vi.mock("@/features/public/server/public-read-service", () => ({
   listPublicActivities,
   listPublicExhibitions,
 }));

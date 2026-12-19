@@ -3,7 +3,7 @@ import {
   listPublicActivities,
   listPublicExhibitions,
   safeList,
-} from "@/features/public/services/public-read-service";
+} from "@/features/public/server/public-read-service";
 
 /**
  * 빌드 시점에 API가 닿지 않을 때 쓰는 자리표시자 id.

@@ -8,7 +8,7 @@ import { toHomeHeroTargetOptions } from "@/features/dashboard/model/home-hero-op
 import {
   listPublicActivities,
   listPublicExhibitions,
-} from "@/features/public/services/public-read-service";
+} from "@/features/public/server/public-read-service";
 
 export default async function SettingsSitePage() {
   await serverAuthGuard.requirePresidentAccess();

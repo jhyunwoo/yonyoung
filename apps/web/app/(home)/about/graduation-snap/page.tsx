@@ -5,7 +5,7 @@ import type {
   ApiGraduationSnap,
   ApiGraduationSnapImage,
 } from "@yonyoung/contracts/graduation-snap";
-import { getPublicGraduationSnap } from "@/features/public/services/public-read-service";
+import { getPublicGraduationSnap } from "@/features/public/server/public-read-service";
 import { formatGraduationSnapPeriod } from "@/features/public/model/graduation-snap";
 import { shouldUseUnoptimizedImage } from "@/features/media/model/image-utils";
 import { RichTextContent } from "@/app/_components/rich-text-content";

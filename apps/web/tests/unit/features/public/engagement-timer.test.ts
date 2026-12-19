@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createEngagementTimer } from "@/features/public/analytics/engagement-timer";
+import { createEngagementTimer } from "@/features/public/client/engagement-timer";
 
 describe("createEngagementTimer", () => {
   it("보이는 동안의 시간만 더한다", () => {

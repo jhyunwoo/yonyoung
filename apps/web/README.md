@@ -184,7 +184,7 @@ Web과 API는 같은 계약 package를 사용합니다. API feature는 shared sc
 
 ### 캐시
 
-공개 읽기는 `features/public/services/public-read-service.ts`에서 `"use cache"`와 `cacheTag`를 사용합니다. 관리자 쓰기는 `features/dashboard/actions/*`의 서버 액션을 통해 수행하며, 성공하면 `updateTag`로 관련 공개/관리자 캐시를 함께 무효화합니다. 새 쓰기 작업은 `server/cache/tags.ts`의 적절한 태그를 빠뜨리지 않아야 합니다.
+공개 읽기는 `features/public/server/public-read-service.ts`에서 `"use cache"`와 `cacheTag`를 사용합니다. 관리자 쓰기는 `features/dashboard/actions/*`의 서버 액션을 통해 수행하며, 성공하면 `updateTag`로 관련 공개/관리자 캐시를 함께 무효화합니다. 새 쓰기 작업은 `server/cache/tags.ts`의 적절한 태그를 빠뜨리지 않아야 합니다.
 
 ## 인증과 권한
 

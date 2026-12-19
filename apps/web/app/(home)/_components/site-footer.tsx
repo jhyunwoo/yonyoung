@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { getPublicSiteSettings } from "@/features/public/services/public-read-service";
+import { getPublicSiteSettings } from "@/features/public/server/public-read-service";
 import CurrentYear from "@/app/(home)/_components/current-year";
 
 const infoLabelClass =

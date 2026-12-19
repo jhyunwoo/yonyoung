@@ -42,7 +42,7 @@ describe("public-read-service", () => {
     );
 
     const { listPublicActivities } =
-      await import("@/features/public/services/public-read-service");
+      await import("@/features/public/server/public-read-service");
     const result = await listPublicActivities();
 
     expect(result).toHaveLength(1);
@@ -65,7 +65,7 @@ describe("public-read-service", () => {
     );
 
     const { listPublicActivities } =
-      await import("@/features/public/services/public-read-service");
+      await import("@/features/public/server/public-read-service");
     const result = await listPublicActivities();
 
     expect(result).toEqual([]);
@@ -78,7 +78,7 @@ describe("public-read-service", () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(abortError));
 
     const { listPublicActivities } =
-      await import("@/features/public/services/public-read-service");
+      await import("@/features/public/server/public-read-service");
     const result = await listPublicActivities();
 
     expect(result).toEqual([]);
@@ -88,7 +88,7 @@ describe("public-read-service", () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("down")));
 
     const { getPublicGraduationSnap } =
-      await import("@/features/public/services/public-read-service");
+      await import("@/features/public/server/public-read-service");
     const { DEFAULT_GRADUATION_SNAP } =
       await import("@yonyoung/contracts/graduation-snap");
 
@@ -139,7 +139,7 @@ describe("public-read-service", () => {
     );
 
     const { getPublicHomeHero } =
-      await import("@/features/public/services/public-read-service");
+      await import("@/features/public/server/public-read-service");
     const hero = await getPublicHomeHero();
 
     expect(hero.type).toBe("latest_exhibition");
@@ -202,7 +202,7 @@ describe("public-read-service", () => {
     );
 
     const { getPublicHomeHero } =
-      await import("@/features/public/services/public-read-service");
+      await import("@/features/public/server/public-read-service");
     const hero = await getPublicHomeHero();
 
     expect(hero.type).toBe("exhibition");
@@ -288,7 +288,7 @@ describe("public-read-service", () => {
     );
 
     const { getPublicHomeHero } =
-      await import("@/features/public/services/public-read-service");
+      await import("@/features/public/server/public-read-service");
     const hero = await getPublicHomeHero();
 
     expect(hero.type).toBe("custom");
@@ -321,7 +321,7 @@ describe("public-read-service", () => {
       vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse({ data: [] })));
 
       const { listPublicActivities } =
-        await import("@/features/public/services/public-read-service");
+        await import("@/features/public/server/public-read-service");
       await listPublicActivities();
 
       expect(cacheLife.mock.calls).toEqual([["days"]]);
@@ -332,7 +332,7 @@ describe("public-read-service", () => {
       vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("down")));
 
       const { getPublicSiteSettings } =
-        await import("@/features/public/services/public-read-service");
+        await import("@/features/public/server/public-read-service");
       await getPublicSiteSettings();
 
       expect(cacheLife.mock.calls).toEqual([["minutes"]]);
@@ -342,7 +342,7 @@ describe("public-read-service", () => {
       vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("down")));
 
       const { getFeaturedPublicExhibition } =
-        await import("@/features/public/services/public-read-service");
+        await import("@/features/public/server/public-read-service");
       const result = await getFeaturedPublicExhibition();
 
       expect(result).toBeNull();
@@ -353,7 +353,7 @@ describe("public-read-service", () => {
       vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse({ data: [] })));
 
       const { getFeaturedPublicExhibition } =
-        await import("@/features/public/services/public-read-service");
+        await import("@/features/public/server/public-read-service");
       await getFeaturedPublicExhibition();
 
       expect(cacheLife.mock.calls).toEqual([["days"], ["hours"]]);

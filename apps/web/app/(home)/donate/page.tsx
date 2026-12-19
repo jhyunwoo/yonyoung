@@ -6,7 +6,7 @@ import { buildSectionPageJsonLd } from "@/features/seo/structured-data/schema-bu
 import {
   getPublicAttachments,
   getPublicSiteSettings,
-} from "@/features/public/services/public-read-service";
+} from "@/features/public/server/public-read-service";
 import PageTitleHero from "@/app/(home)/_components/page-title-hero";
 import EditorialSection from "@/app/(home)/_components/editorial-section";
 import { AttachmentList } from "@/app/(home)/_components/attachment-list";

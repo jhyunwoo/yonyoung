@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { getPublicGraduationSnap } from "@/features/public/services/public-read-service";
+import { getPublicGraduationSnap } from "@/features/public/server/public-read-service";
 import { formatGraduationSnapPeriod } from "@/features/public/model/graduation-snap";
 import { shouldUseUnoptimizedImage } from "@/features/media/model/image-utils";
 import { createPageMetadata, resolveSiteUrl } from "@/features/seo/metadata/seo";

@@ -3,7 +3,7 @@ import {
   SESSION_TIMEOUT_MS,
   createRandomId,
   createVisitIdentity,
-} from "@/features/public/analytics/visitor-identity";
+} from "@/features/public/client/visitor-identity";
 
 const memoryStorage = () => {
   const data = new Map<string, string>();

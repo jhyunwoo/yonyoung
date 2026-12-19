@@ -6,7 +6,7 @@ import { EmptyState } from "@/app/(dashboard)/_components/ui/empty-state";
 import {
   flattenLinktreeItems,
   listPublicLinktrees,
-} from "@/features/public/services/public-read-service";
+} from "@/features/public/server/public-read-service";
 
 export default async function DashboardLinktreeOverview() {
   const linktrees = await listPublicLinktrees();

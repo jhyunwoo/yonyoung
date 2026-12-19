@@ -15,7 +15,7 @@ import {
   getPublicHomeHero,
   listPublicActivities,
   listPublicLinktrees,
-} from "@/features/public/services/public-read-service";
+} from "@/features/public/server/public-read-service";
 import { getHeroExhibitions } from "@/features/public/model/home-hero-feature";
 import { readRemoteImageDimensions } from "@/features/media/server/remote-image-dimensions";
 import { resolveSiteUrl } from "@/features/seo/metadata/seo";

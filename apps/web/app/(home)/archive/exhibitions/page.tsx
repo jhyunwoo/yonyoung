@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { listPublicExhibitions } from "@/features/public/services/public-read-service";
+import { listPublicExhibitions } from "@/features/public/server/public-read-service";
 import { formatKoreanDateCompact } from "@/shared/utils/date-formatters";
 import { readRemoteImageDimensions } from "@/features/media/server/remote-image-dimensions";
 import { resolveImageOrientation } from "@/features/media/model/parse-image-dimensions";
