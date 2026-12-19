@@ -51,8 +51,12 @@ app  →  features  →  platform
 
 `shared/http`·`shared/openapi`는 kernel과 서로만 import 한다.
 
-core는 위에 더해 외부 패키지도 제한된다. Hono, Drizzle, Better Auth, AWS SDK,
-`cloudflare:workers`, MCP SDK, Scalar를 import 하지 않는다.
+외부(npm) 패키지도 계층별로 제한된다.
+
+- kernel은 `zod`, `xss`, `@yonyoung/contracts`(와 그 하위 경로), `node:crypto`만 import 한다.
+  파일별 예외는 아래 "문서화된 예외"에 있다.
+- core는 Hono(`hono`, `@hono/*`), Drizzle, Better Auth, AWS SDK, `cloudflare:workers`, MCP SDK, Scalar를
+  import 하지 않는다.
 
 **문서화된 예외**
 
@@ -61,20 +65,25 @@ core는 위에 더해 외부 패키지도 제한된다. Hono, Drizzle, Better Au
   adapter 중에서도 `*.repository.ts`만 허용된다.
 - `shared/errors/queryError.ts`는 kernel이지만 `drizzle-orm/errors`의 `DrizzleQueryError`를 import 한다.
   `instanceof DrizzleQueryError`로 감싼 오류를 풀어 실제 D1 오류를 꺼내는 에러 헬퍼라서 kernel에 둔다.
-- cross-feature import는 위 표의 세 종류(`*.contract.ts`, `*.model.ts`, `audit/audit.service.ts`)가 전부다.
+- `shared/observability/sentry-handler.ts`, `sentry-options.ts`는 kernel이지만 `@sentry/cloudflare`를 import 한다.
+- cross-feature import는 위 표의 네 종류(`*.contract.ts`, `*.model.ts`, `audit/audit.service.ts`,
+  `*.repository.ts`에서만 `audit/audit.repository.ts`)가 전부다.
   다른 feature의 routes·repository·policy·service나 내부 파일은 import 하지 않는다.
   공유가 필요하면 `shared/`나 `platform/`으로 올린다.
 
 ### 강제 방법
 
 - `pnpm boundaries`(`tooling/check-boundaries.mjs`) — 패키지 경계 검사에 이어 **API layer pass**가
-  `apps/api/src`의 상대 import를 파일로 풀어 위 매트릭스를 검사한다(`src/tests/`는 제외).
+  `apps/api/src`의 import를 검사한다(`src/tests/`는 제외). 상대 import는 파일로 풀어 위 매트릭스를,
+  npm 패키지 import는 위 패키지 규칙(kernel 허용 목록과 파일별 예외, core 금지 목록)을 검사한다.
+  core 파일은 feature 아래 깊이와 상관없이 이름(`*.model.ts` · `*.policy.ts` · `*.service.ts`)으로 가른다.
   `pnpm lint`가 이것을 먼저 실행한다.
 - ESLint core 블록(`apps/api/eslint.config.mjs`) — `*.model.ts` · `*.policy.ts` · `*.service.ts`에
-  프레임워크·인프라 패키지와 adapter 경로 import 금지를 건다. 편집기에서 먼저 알려 주는 용도이고,
-  권위 있는 검사는 `pnpm boundaries`다.
-- `src/app`, `src/features`, `src/shared`에는 `no-explicit-any`와 `no-unsafe-*`가 error로 걸려 있다
-  (OpenAPI 문서 병합 코드 `app/docs/enrich.ts`, `merge.ts`만 `any` 예외).
+  같은 패키지 금지와 adapter 경로 import 금지를 건다. 편집기에서 먼저 알려 주는 용도이고,
+  권위 있는 검사는 `pnpm boundaries`다. 금지 패키지 목록을 바꾸면 두 곳을 함께 고친다.
+- `src/app`, `src/features`, `src/shared`에는 `no-explicit-any`가 error로 걸려 있다
+  (OpenAPI 문서 병합 코드 `app/docs/enrich.ts`, `merge.ts`만 예외). `no-unsafe-*`는 `src/features`,
+  `src/shared`에만 error다.
 
 ## 계층별 책임
 
