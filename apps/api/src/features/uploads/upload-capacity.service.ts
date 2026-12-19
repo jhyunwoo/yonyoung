@@ -1,25 +1,17 @@
-import type { Context } from "hono";
-import { PRESIGNED_URL_EXPIRES_IN_SECONDS } from "../../shared/storage/object-keys";
 import {
-  invalidateR2UsageCache,
-  type R2UsageScanResult,
-} from "../../platform/storage/r2-usage";
+  PRESIGNED_URL_EXPIRES_IN_SECONDS,
+  isUploadObjectKeyPrefixOwnedBy,
+} from "../../shared/storage/object-keys";
 import {
   UPLOAD_RESERVATION_OBSERVATION_MAX_AGE_MS,
   UPLOAD_RESERVATION_SETTLEMENT_GRACE_MS,
   UploadReservationLimitError,
   UploadStorageCapacityError,
+  type UploadPorts,
   type UploadReservationStore,
-} from "./upload-reservation";
+} from "./upload.model";
 import { AppError } from "../../shared/errors/AppError";
-import type { HonoAppEnv } from "../../shared/env/bindings";
-
-type RequestContext = Context<HonoAppEnv>;
-
-export type UploadCapacityDependencies = {
-  readR2TotalUsageBytes: (c: Context<HonoAppEnv>) => Promise<R2UsageScanResult>;
-  getUploadReservationStore: (c: Context<HonoAppEnv>) => UploadReservationStore;
-};
+import { logger } from "../../shared/logging/logger";
 
 // Direct PUT has no application completion callback, so retain its capacity
 // substantially longer than the one-hour signature. Incomplete R2 multipart
@@ -36,34 +28,24 @@ export type ActiveUploadReservation = {
   store: UploadReservationStore;
 };
 
-export const resolveWaitUntil = (
-  c: RequestContext,
-): ((promise: Promise<unknown>) => void) | undefined => {
-  try {
-    const executionCtx = c.executionCtx;
-    return executionCtx?.waitUntil?.bind(executionCtx);
-  } catch {
-    return undefined;
-  }
-};
-
 /**
  * 업로드 URL을 내주기 전에 버킷 용량을 선점한다. 용량 상태를 확신할 수 없으면
  * 업로드를 허용하지 않는다(fail-closed) — 한도를 넘긴 채로 발급하면 되돌릴 방법이 없다.
  */
-export const reserveStorageCapacityForUpload = async (input: {
-  c: RequestContext;
-  dependencies: UploadCapacityDependencies;
-  actorId: string;
-  fileSize: number;
-  grantTtlMs: number;
-  capacityTtlMs: number;
-  /** 예약 ID. 단일 업로드는 객체 키 앞부분을 넘겨 예약과 객체를 묶는다. */
-  id?: string;
-}): Promise<ActiveUploadReservation> => {
+export const reserveStorageCapacityForUpload = async (
+  ports: Pick<UploadPorts, "reservations" | "readTotalUsageBytes">,
+  input: {
+    actorId: string;
+    fileSize: number;
+    grantTtlMs: number;
+    capacityTtlMs: number;
+    /** 예약 ID. 단일 업로드는 객체 키 앞부분을 넘겨 예약과 객체를 묶는다. */
+    id?: string;
+  },
+): Promise<ActiveUploadReservation> => {
   let store: UploadReservationStore;
   try {
-    store = input.dependencies.getUploadReservationStore(input.c);
+    store = ports.reservations();
     await store.assertActorCapacity(input.actorId, input.fileSize, Date.now());
   } catch (error) {
     if (error instanceof UploadReservationLimitError) {
@@ -77,7 +59,7 @@ export const reserveStorageCapacityForUpload = async (input: {
   let observedUsedBytes: number;
   let observedAt: number;
   try {
-    const usageScan = await input.dependencies.readR2TotalUsageBytes(input.c);
+    const usageScan = await ports.readTotalUsageBytes();
     // 부분 스캔 합계는 실제 사용량의 하한값이므로 한도 판정에 쓸 수 없다.
     if (!usageScan.complete) {
       throw AppError.internalWithReason(
@@ -147,7 +129,8 @@ export const releaseUploadReservation = async (
 export const settleUploadReservation = async (
   store: UploadReservationStore,
   reservationId: string,
-  c?: RequestContext,
+  /** 주면 정산 뒤 캐시된 버킷 사용량을 버린다. */
+  invalidateUsage?: () => Promise<void>,
 ): Promise<void> => {
   await store
     .settle(reservationId, Date.now() + UPLOAD_RESERVATION_SETTLEMENT_GRACE_MS)
@@ -155,12 +138,9 @@ export const settleUploadReservation = async (
 
   // 정산은 업로드가 실제로 용량을 소비했다는 뜻이므로 캐시된 사용량을 버린다.
   // 캐시 무효화 실패가 정산 응답을 깨뜨려서는 안 된다.
-  if (c) {
+  if (invalidateUsage) {
     try {
-      await invalidateR2UsageCache({
-        bucketName: c.env?.R2_BUCKET,
-        waitUntil: resolveWaitUntil(c),
-      });
+      await invalidateUsage();
     } catch {
       // 무시한다.
     }
@@ -181,4 +161,71 @@ export const holdUploadReservationUntilUrlExpiry = async (
     Date.now(),
     UPLOAD_RESERVATION_SETTLEMENT_GRACE_MS,
   );
+};
+
+/**
+ * 단일 PUT 업로드에는 R2가 알려주는 완료 신호가 없다. 정산 호출이 없으면 예약이
+ * presign 서명 수명(1시간) 내내 동시 예약 슬롯을 붙들어, 업로드가 모두 성공해도
+ * 같은 사용자가 시간당 10건에서 막힌다. 클라이언트가 업로드 종료를 알려준다.
+ * 슬롯은 알림만으로 반납하지만, 용량은 객체가 확인될 때만 일찍 푼다.
+ */
+export const settleSingleUpload = async (
+  ports: Pick<
+    UploadPorts,
+    "reservations" | "findUploadedObjectSize" | "invalidateUsage"
+  >,
+  input: {
+    actorId: string;
+    reservationId: string;
+    outcome: "completed" | "aborted";
+  },
+): Promise<void> => {
+  const store = ports.reservations();
+  const reservation = await store.get(input.reservationId);
+  // 만료 회수나 재시도로 이미 사라졌을 수 있다. 정산은 멱등이어야 한다.
+  if (!reservation) {
+    return;
+  }
+  if (reservation.actorId !== input.actorId) {
+    throw AppError.forbidden();
+  }
+
+  // outcome은 클라이언트의 주장일 뿐이다. 용량을 일찍 풀어도 되는지는 이 예약이 내준
+  // 객체가 예약한 크기로 실제 올라왔는지로만 판단한다. 올라온 뒤에는 같은 URL로 같은 키를
+  // 같은 크기로 덮어쓸 수밖에 없어 사용량이 더 늘지 않는다.
+  let uploadedSize: number | null = null;
+  let lookupFailed = false;
+  const isBoundToObjectKey = isUploadObjectKeyPrefixOwnedBy(
+    reservation.id,
+    input.actorId,
+  );
+  if (isBoundToObjectKey) {
+    try {
+      uploadedSize = await ports.findUploadedObjectSize(`${reservation.id}-`);
+    } catch {
+      lookupFailed = true;
+    }
+  }
+
+  if (uploadedSize === reservation.fileSize) {
+    await settleUploadReservation(store, reservation.id, ports.invalidateUsage);
+  } else {
+    // 성공했다는 업로드를 확인하지 못하면 용량이 URL 만료까지 잡혀 사용자가 한도에 일찍
+    // 닿는다. 응답으로는 드러나지 않으므로 원인을 로그로 남긴다.
+    if (input.outcome === "completed") {
+      logger.warn({
+        event: "upload.settle.unverified",
+        reason: !isBoundToObjectKey
+          ? "reservation_not_bound"
+          : lookupFailed
+            ? "lookup_failed"
+            : uploadedSize === null
+              ? "object_missing"
+              : "size_mismatch",
+        reservedBytes: reservation.fileSize,
+        uploadedBytes: uploadedSize,
+      });
+    }
+    await holdUploadReservationUntilUrlExpiry(store, reservation.id);
+  }
 };

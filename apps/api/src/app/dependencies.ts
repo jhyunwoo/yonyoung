@@ -21,7 +21,11 @@ import { parseBooleanEnv, parseNumberEnv } from "../shared/env/env";
 import { resolveD1Database } from "../platform/db/client";
 import { resolveR2Bucket } from "../platform/storage/r2-client";
 import { deleteUnreferencedObjects } from "../platform/storage/removed-upload-cleanup";
-import { type PresignService } from "../features/uploads/upload.model";
+import {
+  type MultipartUploadStateStore,
+  type PresignService,
+  type UploadReservationStore,
+} from "../features/uploads/upload.model";
 import { createR2PresignService } from "../features/uploads/r2-presign-service";
 import type { OpenAPIDocument } from "./docs/merge";
 import { getDbDataService, type DataService } from "./data-service";
@@ -38,14 +42,8 @@ import {
 } from "../platform/storage/r2-usage";
 import { createD1ViewCountStore } from "../features/page-views/view-counts";
 import type { ViewCountStore } from "../features/page-views/page-view.model";
-import {
-  createD1MultipartUploadStateStore,
-  type MultipartUploadStateStore,
-} from "../features/uploads/multipart-state";
-import {
-  createD1UploadReservationStore,
-  type UploadReservationStore,
-} from "../features/uploads/upload-reservation";
+import { createD1MultipartUploadStateStore } from "../features/uploads/multipart-state";
+import { createD1UploadReservationStore } from "../features/uploads/upload-reservation";
 
 export type GetDataService = (c: Context<HonoAppEnv>) => DataService;
 

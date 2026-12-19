@@ -1,40 +1,10 @@
-export const MULTIPART_UPLOAD_STATE_TTL_MS = 2 * 60 * 60 * 1000;
+import {
+  MultipartUploadLimitError,
+  type MultipartUploadState,
+  type MultipartUploadStateStore,
+} from "./upload.model";
+
 export const MULTIPART_UPLOAD_MAX_ACTIVE_PER_ACTOR = 10;
-export const MULTIPART_UPLOAD_EXPIRED_CLEANUP_LIMIT = 10;
-
-export class MultipartUploadLimitError extends Error {
-  constructor() {
-    super("동시에 진행할 수 있는 멀티파트 업로드 수를 초과했습니다.");
-    this.name = "MultipartUploadLimitError";
-  }
-}
-
-export type MultipartUploadState = {
-  uploadId: string;
-  objectKey: string;
-  reservationId?: string | null;
-  actorId: string;
-  contentType: string;
-  fileSize: number;
-  partSize: number;
-  maxPartNumber: number;
-  expiresAt: number;
-};
-
-export interface MultipartUploadStateStore {
-  assertActorCapacity(actorId: string, now: number): Promise<void>;
-  reserve(state: MultipartUploadState): Promise<void>;
-  get(
-    uploadId: string,
-    objectKey: string,
-  ): Promise<MultipartUploadState | null>;
-  remove(uploadId: string, objectKey: string): Promise<void>;
-  listExpiredByActor(
-    actorId: string,
-    now: number,
-    limit: number,
-  ): Promise<MultipartUploadState[]>;
-}
 
 type MultipartStateDatabase = Pick<D1Database, "prepare">;
 

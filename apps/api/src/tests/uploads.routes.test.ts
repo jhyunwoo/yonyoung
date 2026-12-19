@@ -11,18 +11,16 @@ import {
 import { MissingStorageConfigError } from "../shared/errors/storage-config-error";
 import { UPLOAD_LIMITS } from "../shared/storage/object-keys";
 import { R2_STORAGE_LIMIT_BYTES } from "../platform/storage/r2-usage";
+import { createMemoryMultipartUploadStateStore } from "../features/uploads/multipart-state";
+import { createMemoryUploadReservationStore } from "../features/uploads/upload-reservation";
 import {
   MULTIPART_UPLOAD_EXPIRED_CLEANUP_LIMIT,
   MultipartUploadLimitError,
-  createMemoryMultipartUploadStateStore,
   type MultipartUploadState,
   type MultipartUploadStateStore,
-} from "../features/uploads/multipart-state";
-import {
-  createMemoryUploadReservationStore,
   type UploadReservation,
   type UploadReservationStore,
-} from "../features/uploads/upload-reservation";
+} from "../features/uploads/upload.model";
 
 const createActiveMultipartStateStore = async (
   overrides: Partial<MultipartUploadState> = {},

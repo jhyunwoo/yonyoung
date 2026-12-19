@@ -1,59 +1,22 @@
 import { R2_STORAGE_LIMIT_BYTES } from "../../platform/storage/r2-usage";
+import {
+  UPLOAD_RESERVATION_OBSERVATION_MAX_AGE_MS,
+  UploadReservationLimitError,
+  UploadStorageCapacityError,
+  type UploadReservation,
+  type UploadReservationStore,
+} from "./upload.model";
 
 export const UPLOAD_RESERVATION_MAX_ACTIVE_PER_ACTOR = 10;
 export const UPLOAD_RESERVATION_MAX_BYTES_PER_ACTOR = 1024 * 1024 * 1024;
 export const UPLOAD_RESERVATION_EXPIRED_CLEANUP_LIMIT = 100;
-export const UPLOAD_RESERVATION_OBSERVATION_MAX_AGE_MS = 30 * 1000;
 export const UPLOAD_RESERVATION_CLEANUP_GRACE_MS = 60 * 1000;
-export const UPLOAD_RESERVATION_SETTLEMENT_GRACE_MS = 2 * 60 * 1000;
-
-export class UploadReservationLimitError extends Error {
-  constructor() {
-    super("동시에 예약할 수 있는 업로드 수 또는 용량을 초과했습니다.");
-    this.name = "UploadReservationLimitError";
-  }
-}
-
-export class UploadStorageCapacityError extends Error {
-  constructor() {
-    super("예약된 업로드를 포함하면 버킷 저장공간 10GB 한도를 초과합니다.");
-    this.name = "UploadStorageCapacityError";
-  }
-}
 
 export class UploadReservationObservationStaleError extends Error {
   constructor() {
     super("스토리지 사용량 관측이 만료되어 업로드를 차단했습니다.");
     this.name = "UploadReservationObservationStaleError";
   }
-}
-
-export type UploadReservation = {
-  id: string;
-  actorId: string;
-  fileSize: number;
-  observedUsedBytes: number;
-  observedAt: number;
-  grantExpiresAt: number;
-  expiresAt: number;
-};
-
-export interface UploadReservationStore {
-  assertActorCapacity(
-    actorId: string,
-    fileSize: number,
-    now: number,
-  ): Promise<void>;
-  reserve(reservation: UploadReservation): Promise<void>;
-  get(id: string): Promise<UploadReservation | null>;
-  remove(id: string): Promise<void>;
-  settle(id: string, expiresAt: number): Promise<void>;
-  /**
-   * 동시 예약 슬롯만 반납하고 용량은 발급한 URL이 만료될 때(+graceMs)까지 점유한다.
-   * 슬롯을 이미 반납한 예약에는 아무것도 하지 않는다 — 반납 시 URL 만료 시각이 지워지므로
-   * 다시 호출해 점유를 줄일 수 없어야 한다.
-   */
-  holdUntilGrantExpiry(id: string, now: number, graceMs: number): Promise<void>;
 }
 
 type UploadReservationDatabase = Pick<D1Database, "prepare">;
