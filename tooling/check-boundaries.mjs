@@ -153,9 +153,55 @@ for (const owner of workspacePackages) {
 }
 
 // API layer pass: apps/api/src 안의 import를 파일로 풀어 계층 규칙을 검사한다.
-const apiLayerAllowlist = new Set([
-  "src/app/createApp.ts -> src/features/mcp/internal-actor.ts",
+// npm 패키지 import는 kernel과 core에서 아래 목록으로 검사한다.
+
+// shared kernel이 import 할 수 있는 패키지. 끝이 `/*`이면 그 하위 경로 전부다.
+const kernelPackages = [
+  "zod",
+  "xss",
+  "@yonyoung/contracts",
+  "@yonyoung/contracts/*",
+  "node:crypto",
+];
+const kernelPackageExceptions = new Map([
+  // DrizzleQueryError를 instanceof로 풀기만 한다.
+  ["shared/errors/queryError.ts", ["drizzle-orm/errors"]],
+  ["shared/observability/sentry-handler.ts", ["@sentry/cloudflare"]],
+  ["shared/observability/sentry-options.ts", ["@sentry/cloudflare"]],
 ]);
+
+// feature core가 import 하면 안 되는 패키지. apps/api/eslint.config.mjs의 coreBans와 같게 유지한다.
+const corePackageBans = [
+  "hono",
+  "hono/*",
+  "@hono/*",
+  "drizzle-orm",
+  "drizzle-orm/*",
+  "better-auth",
+  "better-auth/*",
+  "@better-auth/*",
+  "@aws-sdk/*",
+  "cloudflare:workers",
+  "@modelcontextprotocol/*",
+  "@scalar/*",
+];
+
+const matchesPackage = (specifier, patterns) =>
+  patterns.some((pattern) =>
+    pattern.endsWith("/*")
+      ? specifier.startsWith(pattern.slice(0, -1))
+      : specifier === pattern,
+  );
+
+const apiPackageAllowed = (from, specifier) => {
+  if (from.layer === "kernel")
+    return matchesPackage(specifier, [
+      ...kernelPackages,
+      ...(kernelPackageExceptions.get(from.relative) ?? []),
+    ]);
+  if (from.layer === "core") return !matchesPackage(specifier, corePackageBans);
+  return true;
+};
 
 const fileExists = async (candidate) => {
   try {
@@ -179,7 +225,8 @@ const resolveRelative = async (file, specifier) => {
   return null;
 };
 
-const coreFile = /^features\/[^/]+\/[^/]+\.(?:model|policy|service)\.ts$/;
+const coreFile =
+  /^features\/[^/]+\/(?:.+\/)?[^/]+\.(?:model|policy|service)\.ts$/;
 
 const apiLayer = (relative) => {
   const feature = relative.match(/^features\/([^/]+)\//)?.[1] ?? null;
@@ -247,13 +294,18 @@ if (apiRoot) {
     const source = await readFile(file, "utf8");
     for (const match of source.matchAll(importExpression)) {
       const specifier = match[1];
-      if (!specifier.startsWith(".")) continue;
+      if (!specifier.startsWith(".")) {
+        if (!apiPackageAllowed(from, specifier)) {
+          errors.push(
+            `${path.relative(repositoryRoot, file)} violates API layer package rule for ${from.layer} via ${specifier}`,
+          );
+        }
+        continue;
+      }
       const target = await resolveRelative(file, specifier);
       if (!target || !isInside(target, apiSource) || isInside(target, apiTests))
         continue;
       const to = apiLayer(toRelative(target));
-      const edge = `src/${from.relative} -> src/${to.relative}`;
-      if (apiLayerAllowlist.has(edge)) continue;
       const typeOnly = /^\s*import\s+type\b/.test(match[0]);
       if (!apiLayerAllows(from, to, typeOnly)) {
         errors.push(
