@@ -262,7 +262,8 @@ const runViewCountCheck = async (
   return runTimedCheck({
     service: "view_counts",
     binding,
-    detail: "조회수 기록/조회 D1 round-trip으로 /api/public/views 동작 기반을 확인합니다.",
+    detail:
+      "조회수 기록/조회 D1 round-trip으로 /api/public/views 동작 기반을 확인합니다.",
     probe: async () => {
       const resourceType = "activity";
       const resourceId = crypto.randomUUID();
@@ -509,11 +510,16 @@ const runDurableObjectChecks = async (
         probe: async () => {
           const id = entry.binding.idFromName("__healthcheck__");
           const stub = entry.binding.get(id);
-          const response = await stub.fetch("https://healthcheck.internal/health", {
-            method: "HEAD",
-          });
+          const response = await stub.fetch(
+            "https://healthcheck.internal/health",
+            {
+              method: "HEAD",
+            },
+          );
           if (response.status >= 500) {
-            throw new Error(`unexpected DO response status: ${response.status}`);
+            throw new Error(
+              `unexpected DO response status: ${response.status}`,
+            );
           }
           return `Durable Object 응답 상태 코드: ${response.status}`;
         },
@@ -527,7 +533,9 @@ const runFetcherBindingChecks = async (
 ): Promise<HealthCheckResult[]> => {
   const fetcherBindings = collectBindings(env, isFetcherBinding);
   const assetBinding = fetcherBindings.find((entry) => entry.name === "ASSETS");
-  const serviceBindings = fetcherBindings.filter((entry) => entry.name !== "ASSETS");
+  const serviceBindings = fetcherBindings.filter(
+    (entry) => entry.name !== "ASSETS",
+  );
 
   const checks: Array<Promise<HealthCheckResult>> = [];
 
@@ -554,7 +562,9 @@ const runFetcherBindingChecks = async (
             },
           );
           if (response.status >= 500) {
-            throw new Error(`unexpected ASSETS response status: ${response.status}`);
+            throw new Error(
+              `unexpected ASSETS response status: ${response.status}`,
+            );
           }
           return `ASSETS 응답 상태 코드: ${response.status}`;
         },
@@ -683,7 +693,10 @@ export const runInfrastructureHealthChecks = async (
     runDurableObjectChecks(runtimeEnv),
     runFetcherBindingChecks(runtimeEnv),
     depth === "deep"
-      ? Promise.all([runDbSchemaCheck(runtimeEnv), runViewCountCheck(runtimeEnv)])
+      ? Promise.all([
+          runDbSchemaCheck(runtimeEnv),
+          runViewCountCheck(runtimeEnv),
+        ])
       : Promise.resolve<HealthCheckResult[]>([]),
   ]);
 

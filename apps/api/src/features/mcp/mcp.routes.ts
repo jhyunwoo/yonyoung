@@ -6,18 +6,37 @@ import { logError } from "../../shared/logging/request-log";
 import type { Bindings } from "../../shared/env/bindings";
 import type { Actor } from "../../shared/authorization/types";
 import { resolveMcpRuntimeEnv } from "../../shared/env/runtime-env";
-import type { AppDependencies } from "../../lib/services/dependencies";
 import { AppError } from "../../shared/errors/AppError";
-import { requireAuthenticatedActor } from "../../shared/http/route-guards";
+import {
+  requireAuthenticatedActor,
+  type ActorDependencies,
+} from "../../shared/http/route-guards";
 import type { HonoAppEnv } from "../../shared/env/bindings";
 import { buildMcpOverview } from "./exposure";
 import { createInternalApiClient, type InternalDispatch } from "./internal-api";
-import { mcpUnauthorizedResponse } from "../../platform/auth/mcp-auth";
+import {
+  mcpUnauthorizedResponse,
+  type McpRequestAuthenticator,
+} from "../../platform/auth/mcp-auth";
+import type { McpConnectionStore } from "../../platform/auth/mcp-connection-store";
 import { buildMcpServer } from "./mcp-server";
 import type { McpToolContext } from "./tool-definition";
 import { MCP_TOOL_DEFINITIONS } from "./tools";
 
 type App = OpenAPIHono<HonoAppEnv>;
+
+export type McpRouteDependencies = ActorDependencies & {
+  authenticateMcpRequest: McpRequestAuthenticator;
+  loadActorByUserId: (
+    c: Context<HonoAppEnv>,
+    userId: string,
+  ) => Promise<Actor | null>;
+  getMcpConnectionStore: (c: Context<HonoAppEnv>) => McpConnectionStore;
+  verifyOAuthConsentQuery: (
+    c: Context<HonoAppEnv>,
+    query: string,
+  ) => Promise<boolean>;
+};
 
 const PROTECTED_RESOURCE_METADATA_PATHS = [
   "/.well-known/oauth-protected-resource",
@@ -99,7 +118,10 @@ const createMcpToolContext = (
   };
 };
 
-export const registerMcpRoutes = (app: App, dependencies: AppDependencies) => {
+export const registerMcpRoutes = (
+  app: App,
+  dependencies: McpRouteDependencies,
+) => {
   const dispatch: InternalDispatch = (request, env, executionCtx) =>
     app.fetch(request, env as Bindings, executionCtx);
 

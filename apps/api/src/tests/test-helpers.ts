@@ -2,7 +2,7 @@ import { expect, vi } from "vitest";
 import { createHmac } from "node:crypto";
 import { DEFAULT_SITE_SETTINGS } from "@yonyoung/contracts";
 import { DEFAULT_GRADUATION_SNAP } from "@yonyoung/contracts/graduation-snap";
-import { createApp } from "../app";
+import { createApp } from "../app/createApp";
 import type { Actor, Role } from "../shared/authorization/types";
 import type {
   ActivityEntity,
@@ -24,8 +24,8 @@ import type { PresignService } from "../features/uploads/upload.model";
 import type { RecruitingPlanEntity } from "../features/recruiting-plan/recruiting-plan.model";
 import type { SiteSettingsEntity } from "../features/site-settings/site-settings.model";
 import type { UserEntity } from "../features/users/user.model";
-import type { OpenAPIDocument } from "../lib/openapi/merge";
-import type { AppDependencies } from "../lib/services/dependencies";
+import type { OpenAPIDocument } from "../app/docs/merge";
+import type { AppDependencies } from "../app/dependencies";
 import type { R2UsageScanResult } from "../platform/storage/r2-usage";
 import type {
   ViewCountStore,

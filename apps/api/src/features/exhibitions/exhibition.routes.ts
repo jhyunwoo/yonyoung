@@ -4,14 +4,19 @@ import {
   isOneSidedDateRangePatch,
 } from "../../shared/validation/date-range";
 import type { HonoAppEnv } from "../../shared/env/bindings";
+import type { Context } from "hono";
+import type { AuditRepository } from "../audit/audit.model";
 import { noContent, ok } from "../../shared/http/response";
-import { type AppDependencies } from "../../lib/services/dependencies";
-import type { ExhibitionEntity } from "./exhibition.model";
+import type {
+  ExhibitionRepository,
+  ExhibitionEntity,
+} from "./exhibition.model";
 import { scheduleRemovedUploadCleanup } from "../../shared/http/removed-upload-cleanup";
 import { readBeforeUploadCleanup } from "../../shared/storage/upload-cleanup";
 import {
   assertPermission,
   requireAuthenticatedActor,
+  type ActorDependencies,
 } from "../../shared/http/route-guards";
 import { readValidated } from "../../shared/http/validated-input";
 import {
@@ -53,10 +58,15 @@ type App = OpenAPIHono<HonoAppEnv>;
  * 이 feature 가 실제로 쓰는 것만 선언한다.
  * 애플리케이션 전체 dependency bag 을 받으면 무엇에 의존하는지 파일을 다 읽어야 알 수 있다.
  */
-export type ExhibitionRouteDependencies = Pick<
-  AppDependencies,
-  "resolveActor" | "getDataService" | "deleteUnreferencedUploads"
->;
+export type ExhibitionRouteDependencies = ActorDependencies & {
+  getDataService: (
+    c: Context<HonoAppEnv>,
+  ) => ExhibitionRepository & AuditRepository;
+  deleteUnreferencedUploads: (
+    c: Context<HonoAppEnv>,
+    keys: readonly string[],
+  ) => Promise<void>;
+};
 
 /** 전시가 담고 있는 업로드 주소(커버·본문·세부 이미지). 지워진 파일을 찾는 데 쓴다. */
 const readExhibitionUploadValues = (

@@ -6,17 +6,14 @@ import {
   OPENAPI_BASE_DOCUMENT,
   OPENAPI_JSON_PATHS,
   OPENAPI_UI_PATHS,
-} from "../openapi";
+} from "./openapi";
 import { runInBackground } from "../../shared/http/background-task";
 import { AppError } from "../../shared/errors/AppError";
-import { enrichOpenApiDocument } from "../../lib/openapi/enrich";
-import {
-  mergeOpenApiDocuments,
-  type OpenAPIDocument,
-} from "../../lib/openapi/merge";
+import { enrichOpenApiDocument } from "./enrich";
+import { mergeOpenApiDocuments, type OpenAPIDocument } from "./merge";
 import { errorResponses } from "../../shared/openapi/responses";
-import { ApiOpenApiDocumentSchema } from "../../shared/openapi/openapi-document.contract";
-import type { AppDependencies } from "../../lib/services/dependencies";
+import { ApiOpenApiDocumentSchema } from "./openapi-document.contract";
+import type { AppDependencies } from "../dependencies";
 import type { HonoAppEnv } from "../../shared/env/bindings";
 
 type App = OpenAPIHono<HonoAppEnv>;

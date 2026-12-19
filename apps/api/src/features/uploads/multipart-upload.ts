@@ -1,6 +1,5 @@
 import type { Context } from "hono";
 import type { Actor } from "../../shared/authorization/types";
-import type { AppDependencies } from "../../lib/services/dependencies";
 import type { PresignService } from "./upload.model";
 import { UPLOAD_LIMITS } from "../../shared/storage/object-keys";
 import { isNoSuchMultipartUploadError } from "./r2-presign-service";
@@ -18,9 +17,18 @@ import {
   settleUploadReservation,
   type ActiveUploadReservation,
 } from "./upload-capacity";
+import type { UploadReservationStore } from "./upload-reservation";
 import type { UploadResourcePath, UploadSlot } from "./upload.policy";
 
 type RequestContext = Context<HonoAppEnv>;
+
+export type MultipartUploadDependencies = {
+  getPresignService: (c: Context<HonoAppEnv>) => PresignService;
+  getMultipartUploadStateStore: (
+    c: Context<HonoAppEnv>,
+  ) => MultipartUploadStateStore;
+  getUploadReservationStore: (c: Context<HonoAppEnv>) => UploadReservationStore;
+};
 
 const MULTIPART_SESSION_INVALID_MESSAGE =
   "멀티파트 업로드 세션이 유효하지 않거나 만료되었습니다.";
@@ -31,7 +39,7 @@ const MULTIPART_SESSION_INVALID_MESSAGE =
  */
 const cleanupExpiredMultipartUploadsForActor = async (input: {
   stateStore: MultipartUploadStateStore;
-  reservationStore: ReturnType<AppDependencies["getUploadReservationStore"]>;
+  reservationStore: UploadReservationStore;
   presignService: PresignService;
   actorId: string;
   now: number;
@@ -78,7 +86,7 @@ const cleanupExpiredMultipartUploadsForActor = async (input: {
 /** 새 멀티파트 세션을 열기 전에 만료분을 청소하고 동시 세션 한도를 확인한다. */
 export const assertMultipartCapacityAvailable = async (input: {
   c: RequestContext;
-  dependencies: AppDependencies;
+  dependencies: MultipartUploadDependencies;
   actorId: string;
 }): Promise<void> => {
   try {
@@ -107,7 +115,7 @@ export const assertMultipartCapacityAvailable = async (input: {
  */
 export const initiateTrackedMultipartUpload = async (input: {
   c: RequestContext;
-  dependencies: AppDependencies;
+  dependencies: MultipartUploadDependencies;
   actorId: string;
   upload: {
     resource: UploadResourcePath;
@@ -170,7 +178,7 @@ export type ActiveMultipartSession = {
  */
 export const requireActiveMultipartSession = async (input: {
   c: RequestContext;
-  dependencies: AppDependencies;
+  dependencies: MultipartUploadDependencies;
   actor: Pick<Actor, "id">;
   uploadId: string;
   objectKey: string;

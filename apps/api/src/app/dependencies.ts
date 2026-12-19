@@ -1,47 +1,53 @@
 import { verifyOAuthQueryParams } from "@better-auth/oauth-provider";
 import type { Context } from "hono";
-import { resolveTrustedClientIp } from "../../shared/http/client-ip";
-import { getActorFromSession, loadActorByUserId } from "../../platform/auth/session";
+import { resolveTrustedClientIp } from "../shared/http/client-ip";
+import {
+  getActorFromSession,
+  loadActorByUserId,
+} from "../platform/auth/session";
 import {
   createBetterAuthMcpAuthenticator,
   type McpRequestAuthenticator,
-} from "../../platform/auth/mcp-auth";
+} from "../platform/auth/mcp-auth";
 import {
   createD1McpConnectionStore,
   type McpConnectionStore,
-} from "../../platform/auth/mcp-connection-store";
-import { createAuth } from "../../platform/auth/better-auth";
-import { type Actor } from "../../shared/authorization/types";
-import type { ResolveActor } from "../../shared/http/route-guards";
-import type { HonoAppEnv } from "../../shared/env/bindings";
-import { parseBooleanEnv, parseNumberEnv } from "../../shared/env/env";
-import { resolveD1Database } from "../../platform/db/client";
-import { resolveR2Bucket } from "../../platform/storage/r2-client";
-import { deleteUnreferencedObjects } from "../../platform/storage/removed-upload-cleanup";
-import { type PresignService } from "../../features/uploads/upload.model";
-import { createR2PresignService } from "../../features/uploads/r2-presign-service";
-import type { OpenAPIDocument } from "../openapi/merge";
-import { getDbDataService, type DataService } from "../../app/data-service";
-import { resolveDocsEnabled } from "../../shared/env/runtime-env";
-import { createD1SequentialSession, resolveD1SessionMode } from "../../platform/db/d1-session";
-import { createRetryingD1Database } from "../../platform/db/d1-client";
+} from "../platform/auth/mcp-connection-store";
+import { createAuth } from "../platform/auth/better-auth";
+import { type Actor } from "../shared/authorization/types";
+import type { ResolveActor } from "../shared/http/route-guards";
+import type { HonoAppEnv } from "../shared/env/bindings";
+import { parseBooleanEnv, parseNumberEnv } from "../shared/env/env";
+import { resolveD1Database } from "../platform/db/client";
+import { resolveR2Bucket } from "../platform/storage/r2-client";
+import { deleteUnreferencedObjects } from "../platform/storage/removed-upload-cleanup";
+import { type PresignService } from "../features/uploads/upload.model";
+import { createR2PresignService } from "../features/uploads/r2-presign-service";
+import type { OpenAPIDocument } from "./docs/merge";
+import { getDbDataService, type DataService } from "./data-service";
+import { resolveDocsEnabled } from "../shared/env/runtime-env";
+import {
+  createD1SequentialSession,
+  resolveD1SessionMode,
+} from "../platform/db/d1-session";
+import { createRetryingD1Database } from "../platform/db/d1-client";
 import {
   invalidateR2UsageCache,
   readR2TotalUsageBytesCached,
   type R2UsageScanResult,
-} from "../../platform/storage/r2-usage";
+} from "../platform/storage/r2-usage";
 import {
   createD1ViewCountStore,
   type ViewCountStore,
-} from "../../features/page-views/view-counts";
+} from "../features/page-views/view-counts";
 import {
   createD1MultipartUploadStateStore,
   type MultipartUploadStateStore,
-} from "../../features/uploads/multipart-state";
+} from "../features/uploads/multipart-state";
 import {
   createD1UploadReservationStore,
   type UploadReservationStore,
-} from "../../features/uploads/upload-reservation";
+} from "../features/uploads/upload-reservation";
 
 export type GetDataService = (c: Context<HonoAppEnv>) => DataService;
 
@@ -57,9 +63,7 @@ export type GetAuthOpenApiSchema = (
 
 export type IsDocsEnabled = (c: Context<HonoAppEnv>) => boolean;
 
-export type AllowPageViewWrite = (
-  c: Context<HonoAppEnv>,
-) => Promise<boolean>;
+export type AllowPageViewWrite = (c: Context<HonoAppEnv>) => Promise<boolean>;
 
 export type AppDependencies = {
   resolveActor: ResolveActor;
@@ -73,9 +77,7 @@ export type AppDependencies = {
   getMultipartUploadStateStore: (
     c: Context<HonoAppEnv>,
   ) => MultipartUploadStateStore;
-  getUploadReservationStore: (
-    c: Context<HonoAppEnv>,
-  ) => UploadReservationStore;
+  getUploadReservationStore: (c: Context<HonoAppEnv>) => UploadReservationStore;
   /** 키가 keyPrefix로 시작하는 업로드 객체의 크기. 없으면 null. */
   findUploadedObjectSize: (
     c: Context<HonoAppEnv>,
@@ -92,7 +94,10 @@ export type AppDependencies = {
     userId: string,
   ) => Promise<Actor | null>;
   getMcpConnectionStore: (c: Context<HonoAppEnv>) => McpConnectionStore;
-  verifyOAuthConsentQuery: (c: Context<HonoAppEnv>, query: string) => Promise<boolean>;
+  verifyOAuthConsentQuery: (
+    c: Context<HonoAppEnv>,
+    query: string,
+  ) => Promise<boolean>;
 };
 
 // 업로드 예약이 사용하는 관측 신선도 창(30초)보다 짧게 유지한다.
@@ -126,7 +131,9 @@ export const createDefaultDependencies = (): AppDependencies => ({
       return cached;
     }
 
-    const dataService = getDbDataService(createRequestDatabase(c) as D1Database);
+    const dataService = getDbDataService(
+      createRequestDatabase(c) as D1Database,
+    );
     c.set("dataService", dataService);
     return dataService;
   },

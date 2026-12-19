@@ -1,11 +1,14 @@
 import { type OpenAPIHono, createRoute } from "@hono/zod-openapi";
 import type { HonoAppEnv } from "../../shared/env/bindings";
+import type { Context } from "hono";
+import type { AuditRepository } from "../audit/audit.model";
+import type { ActivityRepository } from "../activities/activity.model";
 import type { AppBindings } from "../../shared/env/bindings";
 import { noContent, ok } from "../../shared/http/response";
-import type { AppDependencies } from "../../lib/services/dependencies";
 import {
   assertPermission,
   requireAuthenticatedActor,
+  type ActorDependencies,
 } from "../../shared/http/route-guards";
 import { readValidated } from "../../shared/http/validated-input";
 import { recordAuditLog } from "../audit/audit.service";
@@ -14,6 +17,7 @@ import { scheduleRemovedUploadCleanup } from "../../shared/http/removed-upload-c
 import { can } from "../../shared/authorization/policy";
 import type { Resource, Role } from "../../shared/authorization/types";
 import type {
+  AttachmentRepository,
   AttachmentScope,
   CreateAttachmentInput,
 } from "./attachment.model";
@@ -46,10 +50,17 @@ type App = OpenAPIHono<HonoAppEnv>;
  * 이 feature 가 실제로 쓰는 것만 선언한다.
  * 애플리케이션 전체 dependency bag 을 받으면 무엇에 의존하는지 파일을 다 읽어야 알 수 있다.
  */
-export type AttachmentRouteDependencies = Pick<
-  AppDependencies,
-  "resolveActor" | "getDataService" | "deleteUnreferencedUploads"
->;
+export type AttachmentRouteDependencies = ActorDependencies & {
+  getDataService: (
+    c: Context<HonoAppEnv>,
+  ) => AttachmentRepository &
+    AuditRepository &
+    Pick<ActivityRepository, "getActivityById">;
+  deleteUnreferencedUploads: (
+    c: Context<HonoAppEnv>,
+    keys: readonly string[],
+  ) => Promise<void>;
+};
 
 // 첨부파일 권한은 scope별로 다른 리소스 정책을 따른다:
 // site_donate(후원 페이지)는 site_setting(회장/부회장 전용), activity는 활동 관리 권한(운영진 이상)

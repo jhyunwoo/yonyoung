@@ -1,7 +1,7 @@
 import { captureException } from "@sentry/cloudflare";
 import type { MiddlewareHandler } from "hono";
 import type { HonoAppEnv } from "../../shared/env/bindings";
-import type { AppDependencies } from "../../lib/services/dependencies";
+import type { AppDependencies } from "../dependencies";
 import { logger } from "../../shared/logging/logger";
 
 const SKIP_SESSION_PREFIXES = [

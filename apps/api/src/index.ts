@@ -1,6 +1,6 @@
 import { instrumentSentryHandler } from "./shared/observability/sentry-handler";
 import { WorkerEntrypoint } from "cloudflare:workers";
-import { createApp } from "./app";
+import { createApp } from "./app/createApp";
 import type { Bindings } from "./shared/env/bindings";
 import { createDb, resolveD1Database } from "./platform/db/client";
 import { resolveR2Bucket } from "./platform/storage/r2-client";

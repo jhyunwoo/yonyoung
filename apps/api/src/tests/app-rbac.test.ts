@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createApp } from "../app";
+import { createApp } from "../app/createApp";
 import type { Actor, Role } from "../shared/authorization/types";
 import type { DataService } from "../app/data-service";
 import type { PresignService } from "../features/uploads/upload.model";

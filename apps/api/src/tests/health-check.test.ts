@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createMockD1Database } from "../../tests/setup/mock-bindings";
-import { runInfrastructureHealthChecks } from "../lib/health/check";
+import { runInfrastructureHealthChecks } from "../app/system/health-check";
 import type { AppBindings } from "../shared/env/bindings";
 
 const createRpcLikeFetcher = (): Fetcher => {

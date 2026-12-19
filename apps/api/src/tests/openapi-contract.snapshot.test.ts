@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createApp } from "../app";
-import { OPENAPI_BASE_DOCUMENT } from "../app/openapi";
+import { createApp } from "../app/createApp";
+import { OPENAPI_BASE_DOCUMENT } from "../app/docs/openapi";
 
 type OperationSummary = {
   operationId?: string;

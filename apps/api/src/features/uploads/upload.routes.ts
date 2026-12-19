@@ -1,7 +1,6 @@
 import { type OpenAPIHono, createRoute } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { noContent, ok } from "../../shared/http/response";
-import type { AppDependencies } from "../../lib/services/dependencies";
 import { MissingStorageConfigError } from "../../shared/errors/storage-config-error";
 import {
   ALLOWED_ATTACHMENT_CONTENT_TYPES,
@@ -23,7 +22,10 @@ import {
 } from "../../shared/openapi/responses";
 import { AppError, isAppError } from "../../shared/errors/AppError";
 import { logger } from "../../shared/logging/logger";
-import { requireAuthenticatedActor } from "../../shared/http/route-guards";
+import {
+  requireAuthenticatedActor,
+  type ActorDependencies,
+} from "../../shared/http/route-guards";
 import { readValidated } from "../../shared/http/validated-input";
 import type { HonoAppEnv } from "../../shared/env/bindings";
 import {
@@ -46,11 +48,13 @@ import {
   releaseUploadReservation,
   reserveStorageCapacityForUpload,
   settleUploadReservation,
+  type UploadCapacityDependencies,
 } from "./upload-capacity";
 import {
   assertMultipartCapacityAvailable,
   initiateTrackedMultipartUpload,
   requireActiveMultipartSession,
+  type MultipartUploadDependencies,
 } from "./multipart-upload";
 import {
   assertCanCreateOrUpdate,
@@ -64,6 +68,15 @@ import {
 } from "./upload.policy";
 
 type App = OpenAPIHono<HonoAppEnv>;
+
+export type UploadRouteDependencies = ActorDependencies &
+  UploadCapacityDependencies &
+  MultipartUploadDependencies & {
+    findUploadedObjectSize: (
+      c: Context<HonoAppEnv>,
+      keyPrefix: string,
+    ) => Promise<number | null>;
+  };
 
 const STORAGE_CONFIG_MISSING_MESSAGE =
   "업로드 스토리지 설정이 누락되었습니다. R2_* 환경변수와 공개 URL 서명 시크릿을 확인해 주세요.";
@@ -116,7 +129,7 @@ type ResourcePresignRouteOptions = {
 
 const registerResourcePresignRoute = (
   app: App,
-  dependencies: AppDependencies,
+  dependencies: UploadRouteDependencies,
   options: ResourcePresignRouteOptions,
 ) => {
   const route = createRoute({
@@ -190,7 +203,7 @@ const registerResourcePresignRoute = (
 
 const registerResourceMultipartInitRoute = (
   app: App,
-  dependencies: AppDependencies,
+  dependencies: UploadRouteDependencies,
   options: ResourcePresignRouteOptions,
 ) => {
   const route = createRoute({
@@ -449,7 +462,7 @@ const uploadSettleRoute = createRoute({
 
 export const registerUploadRoutes = (
   app: App,
-  dependencies: AppDependencies,
+  dependencies: UploadRouteDependencies,
 ) => {
   registerResourcePresignRoute(app, dependencies, {
     routePath: "/api/activities/presign/cover",

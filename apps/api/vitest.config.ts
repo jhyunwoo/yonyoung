@@ -12,14 +12,13 @@ export default defineConfig({
       // 선언/조립만 하는 파일은 커버리지 대상에서 제외한다.
       // feature repository는 이 목록에 넣지 않는다 — 영속화 로직은 회귀 게이트 대상이다.
       exclude: [
-        "src/app.ts",
         "src/platform/auth/better-auth.ts",
         "src/platform/auth/auth-cli.ts",
         "src/platform/auth/session.ts",
-        "src/lib/openapi/descriptions.ts",
-        "src/lib/openapi/enrich.ts",
-        "src/lib/openapi/merge.ts",
-        "src/lib/services/dependencies.ts",
+        "src/app/docs/descriptions.ts",
+        "src/app/docs/enrich.ts",
+        "src/app/docs/merge.ts",
+        "src/app/dependencies.ts",
         "src/features/users/user-request.ts",
         "src/platform/db/schema/**",
         "src/app/data-service.ts",

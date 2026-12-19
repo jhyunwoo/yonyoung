@@ -1,12 +1,16 @@
 import { type OpenAPIHono, createRoute } from "@hono/zod-openapi";
 import { z } from "../../shared/openapi/zod";
 import type { HonoAppEnv } from "../../shared/env/bindings";
+import type { Context } from "hono";
+import type { AuditRepository } from "../audit/audit.model";
 import { noContent, ok } from "../../shared/http/response";
-import { type AppDependencies } from "../../lib/services/dependencies";
-import type { UserEntity } from "./user.model";
+import type { UserRepository, UserEntity } from "./user.model";
 import { scheduleRemovedUploadCleanup } from "../../shared/http/removed-upload-cleanup";
 import { readBeforeUploadCleanup } from "../../shared/storage/upload-cleanup";
-import { requireAuthenticatedActor } from "../../shared/http/route-guards";
+import {
+  requireAuthenticatedActor,
+  type ActorDependencies,
+} from "../../shared/http/route-guards";
 import { readValidated } from "../../shared/http/validated-input";
 import { parseBody } from "./user-request";
 import {
@@ -45,10 +49,13 @@ type App = OpenAPIHono<HonoAppEnv>;
  * 이 feature 가 실제로 쓰는 것만 선언한다.
  * 애플리케이션 전체 dependency bag 을 받으면 무엇에 의존하는지 파일을 다 읽어야 알 수 있다.
  */
-export type UserRouteDependencies = Pick<
-  AppDependencies,
-  "resolveActor" | "getDataService" | "deleteUnreferencedUploads"
->;
+export type UserRouteDependencies = ActorDependencies & {
+  getDataService: (c: Context<HonoAppEnv>) => UserRepository & AuditRepository;
+  deleteUnreferencedUploads: (
+    c: Context<HonoAppEnv>,
+    keys: readonly string[],
+  ) => Promise<void>;
+};
 
 /** 회원이 올린 파일 주소(프로필·대표 사진). 지워진 파일을 찾는 데 쓴다. */
 const readUserUploadValues = (
@@ -229,7 +236,10 @@ const bulkUpdateUserRoleRoute = createRoute({
   },
 });
 
-export const registerUserRoutes = (app: App, dependencies: AppDependencies) => {
+export const registerUserRoutes = (
+  app: App,
+  dependencies: UserRouteDependencies,
+) => {
   app.openapi(listUsersRoute, async (c) => {
     const actor = await requireAuthenticatedActor(c, dependencies);
 

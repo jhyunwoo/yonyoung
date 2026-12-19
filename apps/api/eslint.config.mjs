@@ -60,6 +60,13 @@ export default tseslint.config(
     },
   },
   {
+    // lib/openapi에서 옮겨 온 OpenAPI 문서 병합·보강 코드는 임의 JSON을 any로 다룬다.
+    files: ["src/app/docs/enrich.ts", "src/app/docs/merge.ts"],
+    rules: {
+      "@typescript-eslint/no-explicit-any": "off",
+    },
+  },
+  {
     files: ["src/features/**/*.ts", "src/shared/**/*.ts"],
     rules: {
       "@typescript-eslint/no-unsafe-argument": "error",

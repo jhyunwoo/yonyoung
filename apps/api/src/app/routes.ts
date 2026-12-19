@@ -4,7 +4,7 @@ import { registerAttachmentRoutes } from "../features/attachments/attachment.rou
 import { registerAuditRoutes } from "../features/audit/audit.routes";
 import { registerAuthRoutes } from "../features/auth/auth.routes";
 import { registerDashboardRoutes } from "../features/dashboard/dashboard.routes";
-import { registerDocsRoutes } from "../app/docs/docs.routes";
+import { registerDocsRoutes } from "./docs/docs.routes";
 import { registerExhibitionRoutes } from "../features/exhibitions/exhibition.routes";
 import { registerGenerationRoutes } from "../features/generations/generation.routes";
 import { registerGraduationSnapRoutes } from "../features/graduation-snap/graduation-snap.routes";
@@ -16,7 +16,7 @@ import { registerRecruitingPlanRoutes } from "../features/recruiting-plan/recrui
 import { registerSiteSettingsRoutes } from "../features/site-settings/site-settings.routes";
 import { registerUploadRoutes } from "../features/uploads/upload.routes";
 import { registerUserRoutes } from "../features/users/user.routes";
-import type { AppDependencies } from "../lib/services/dependencies";
+import type { AppDependencies } from "./dependencies";
 import type { HonoAppEnv } from "../shared/env/bindings";
 
 const createDomainRouter = (

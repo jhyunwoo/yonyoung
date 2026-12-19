@@ -1,5 +1,5 @@
 import type { Actor } from "../../shared/authorization/types";
-import type { AppDependencies } from "../../lib/services/dependencies";
+import type { ActorDependencies } from "../../shared/http/route-guards";
 
 /**
  * MCP 도구가 기존 라우트를 같은 Worker 안에서 호출할 때 Actor를 실어 보내는 env 키.
@@ -22,9 +22,11 @@ export const readInternalActor = (env: unknown): Actor | undefined => {
   return (env as EnvWithInternalActor)[MCP_ACTOR];
 };
 
-export const withInternalActorResolution = (
-  dependencies: AppDependencies,
-): AppDependencies => ({
+export const withInternalActorResolution = <
+  TDependencies extends ActorDependencies,
+>(
+  dependencies: TDependencies,
+): TDependencies => ({
   ...dependencies,
   resolveActor: (c) => readInternalActor(c.env) ?? dependencies.resolveActor(c),
 });

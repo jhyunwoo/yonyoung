@@ -17,9 +17,17 @@ import {
 } from "../../shared/openapi/responses";
 import { z } from "../../shared/openapi/zod";
 import { ok } from "../../shared/http/response";
-import { type AppDependencies } from "../../lib/services/dependencies";
-import { requireAuthenticatedActor } from "../../shared/http/route-guards";
+import {
+  requireAuthenticatedActor,
+  type ActorDependencies,
+} from "../../shared/http/route-guards";
 import type { HonoAppEnv } from "../../shared/env/bindings";
+import type { Context } from "hono";
+import type {
+  PageViewRepository,
+  VisitorEventRepository,
+} from "./page-view.model";
+import type { ViewCountStore } from "./view-counts";
 import {
   classifyDevice,
   isBotUserAgent,
@@ -36,10 +44,13 @@ type App = OpenAPIHono<HonoAppEnv>;
  * 이 feature 가 실제로 쓰는 것만 선언한다.
  * 애플리케이션 전체 dependency bag 을 받으면 무엇에 의존하는지 파일을 다 읽어야 알 수 있다.
  */
-export type PageViewRouteDependencies = Pick<
-  AppDependencies,
-  "resolveActor" | "getDataService" | "getViewCountStore" | "allowPageViewWrite"
->;
+export type PageViewRouteDependencies = ActorDependencies & {
+  getDataService: (
+    c: Context<HonoAppEnv>,
+  ) => PageViewRepository & VisitorEventRepository;
+  getViewCountStore: (c: Context<HonoAppEnv>) => ViewCountStore;
+  allowPageViewWrite: (c: Context<HonoAppEnv>) => Promise<boolean>;
+};
 
 const RecordPageViewResponseSchema = z
   .object({ ok: z.literal(true) })

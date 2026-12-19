@@ -1,9 +1,12 @@
 import { type OpenAPIHono, createRoute } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import type { HonoAppEnv } from "../../shared/env/bindings";
+import type { DashboardReadRepository } from "./dashboard.model";
 import { ok } from "../../shared/http/response";
-import { type AppDependencies } from "../../lib/services/dependencies";
-import { requireAuthenticatedActor } from "../../shared/http/route-guards";
+import {
+  requireAuthenticatedActor,
+  type ActorDependencies,
+} from "../../shared/http/route-guards";
 import { readValidated } from "../../shared/http/validated-input";
 import { isManagerLikeRole } from "../../shared/authorization/policy";
 import { dataResponse, errorResponses } from "../../shared/openapi/responses";
@@ -14,6 +17,7 @@ import {
 import {
   readR2TotalUsageBytesCached,
   R2_STORAGE_LIMIT_BYTES,
+  type R2UsageScanResult,
 } from "../../platform/storage/r2-usage";
 import { resolveR2Bucket } from "../../platform/storage/r2-client";
 import { logError } from "../../shared/logging/request-log";
@@ -25,10 +29,10 @@ type App = OpenAPIHono<HonoAppEnv>;
  * 이 feature 가 실제로 쓰는 것만 선언한다.
  * 애플리케이션 전체 dependency bag 을 받으면 무엇에 의존하는지 파일을 다 읽어야 알 수 있다.
  */
-export type DashboardRouteDependencies = Pick<
-  AppDependencies,
-  "resolveActor" | "getDataService" | "readR2TotalUsageBytes"
->;
+export type DashboardRouteDependencies = ActorDependencies & {
+  getDataService: (c: Context<HonoAppEnv>) => DashboardReadRepository;
+  readR2TotalUsageBytes: (c: Context<HonoAppEnv>) => Promise<R2UsageScanResult>;
+};
 
 const getAdminDashboardStatsRoute = createRoute({
   method: "get",

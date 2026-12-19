@@ -1,4 +1,3 @@
- 
 export type OpenAPIDocument = {
   openapi: string;
   info: Record<string, any>;
@@ -167,7 +166,9 @@ export const mergeOpenApiDocuments = (
       ...internalComponents,
       ...authComponents,
       schemas: {
-        ...(isRecord(internalComponents.schemas) ? internalComponents.schemas : {}),
+        ...(isRecord(internalComponents.schemas)
+          ? internalComponents.schemas
+          : {}),
         ...(isRecord(authComponents.schemas) ? authComponents.schemas : {}),
       },
       securitySchemes: {

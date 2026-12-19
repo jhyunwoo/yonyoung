@@ -1,14 +1,19 @@
 import { type OpenAPIHono, createRoute } from "@hono/zod-openapi";
 import type { z } from "zod";
 import type { HonoAppEnv } from "../../shared/env/bindings";
+import type { Context } from "hono";
+import type { AuditRepository } from "../audit/audit.model";
 import { ok } from "../../shared/http/response";
-import type { AppDependencies } from "../../lib/services/dependencies";
 import type {
+  GraduationSnapRepository,
   GraduationSnapEntity,
   GraduationSnapUpdate,
 } from "./graduation-snap.model";
 import { scheduleRemovedUploadCleanup } from "../../shared/http/removed-upload-cleanup";
-import { requireAuthenticatedActor } from "../../shared/http/route-guards";
+import {
+  requireAuthenticatedActor,
+  type ActorDependencies,
+} from "../../shared/http/route-guards";
 import { readValidated } from "../../shared/http/validated-input";
 import { can } from "../../shared/authorization/policy";
 import type { Role } from "../../shared/authorization/types";
@@ -39,10 +44,15 @@ type App = OpenAPIHono<HonoAppEnv>;
  * 이 feature 가 실제로 쓰는 것만 선언한다.
  * 애플리케이션 전체 dependency bag 을 받으면 무엇에 의존하는지 파일을 다 읽어야 알 수 있다.
  */
-export type GraduationSnapRouteDependencies = Pick<
-  AppDependencies,
-  "resolveActor" | "getDataService" | "deleteUnreferencedUploads"
->;
+export type GraduationSnapRouteDependencies = ActorDependencies & {
+  getDataService: (
+    c: Context<HonoAppEnv>,
+  ) => GraduationSnapRepository & AuditRepository;
+  deleteUnreferencedUploads: (
+    c: Context<HonoAppEnv>,
+    keys: readonly string[],
+  ) => Promise<void>;
+};
 
 type GraduationSnapImageInput = {
   imageUrl: string;

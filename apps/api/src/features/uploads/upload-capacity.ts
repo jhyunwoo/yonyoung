@@ -1,7 +1,9 @@
 import type { Context } from "hono";
-import type { AppDependencies } from "../../lib/services/dependencies";
 import { PRESIGNED_URL_EXPIRES_IN_SECONDS } from "../../shared/storage/object-keys";
-import { invalidateR2UsageCache } from "../../platform/storage/r2-usage";
+import {
+  invalidateR2UsageCache,
+  type R2UsageScanResult,
+} from "../../platform/storage/r2-usage";
 import {
   UPLOAD_RESERVATION_OBSERVATION_MAX_AGE_MS,
   UPLOAD_RESERVATION_SETTLEMENT_GRACE_MS,
@@ -13,6 +15,11 @@ import { AppError } from "../../shared/errors/AppError";
 import type { HonoAppEnv } from "../../shared/env/bindings";
 
 type RequestContext = Context<HonoAppEnv>;
+
+export type UploadCapacityDependencies = {
+  readR2TotalUsageBytes: (c: Context<HonoAppEnv>) => Promise<R2UsageScanResult>;
+  getUploadReservationStore: (c: Context<HonoAppEnv>) => UploadReservationStore;
+};
 
 // Direct PUT has no application completion callback, so retain its capacity
 // substantially longer than the one-hour signature. Incomplete R2 multipart
@@ -46,7 +53,7 @@ export const resolveWaitUntil = (
  */
 export const reserveStorageCapacityForUpload = async (input: {
   c: RequestContext;
-  dependencies: AppDependencies;
+  dependencies: UploadCapacityDependencies;
   actorId: string;
   fileSize: number;
   grantTtlMs: number;

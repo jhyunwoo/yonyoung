@@ -40,9 +40,21 @@ import {
 } from "../../shared/openapi/responses";
 import { badRequest, internalError, noContent, ok } from "../../shared/http/response";
 import { respondWithPublicCache } from "../../shared/http/public-cache";
-import { type AppDependencies } from "../../lib/services/dependencies";
-import type { GraduationSnapEntity } from "../graduation-snap/graduation-snap.model";
 import type { HonoAppEnv } from "../../shared/env/bindings";
+import type { Context } from "hono";
+import type { ActivityRepository } from "../activities/activity.model";
+import type { ExhibitionRepository } from "../exhibitions/exhibition.model";
+import type { GenerationRepository } from "../generations/generation.model";
+import type {
+  GraduationSnapEntity,
+  GraduationSnapRepository,
+} from "../graduation-snap/graduation-snap.model";
+import type { LinktreeRepository } from "../linktree/linktree.model";
+import type { PageViewRepository } from "../page-views/page-view.model";
+import type { RecruitingPlanRepository } from "../recruiting-plan/recruiting-plan.model";
+import type { SiteSettingsRepository } from "../site-settings/site-settings.model";
+import type { UserRepository } from "../users/user.model";
+import type { ViewCountStore } from "../page-views/view-counts";
 import { sanitizeRichTextHtml } from "../../shared/content/rich-text";
 import { createR2Client, resolveR2Bucket } from "../../platform/storage/r2-client";
 import {
@@ -71,12 +83,21 @@ type App = OpenAPIHono<HonoAppEnv>;
  * 이 feature 가 실제로 쓰는 것만 선언한다.
  * 애플리케이션 전체 dependency bag 을 받으면 무엇에 의존하는지 파일을 다 읽어야 알 수 있다.
  */
-export type PublicRouteDependencies = Pick<
-  AppDependencies,
-  | "getDataService"
-  | "getViewCountStore"
-  | "allowPageViewWrite"
->;
+export type PublicRouteDependencies = {
+  getDataService: (
+    c: Context<HonoAppEnv>,
+  ) => Pick<ActivityRepository, "listPublicActivities" | "getActivityById"> &
+    Pick<ExhibitionRepository, "listPublicExhibitions" | "getExhibitionById"> &
+    Pick<GenerationRepository, "listGenerations"> &
+    Pick<GraduationSnapRepository, "getGraduationSnap"> &
+    Pick<LinktreeRepository, "listLinktrees"> &
+    Pick<PageViewRepository, "isActiveViewResource" | "recordPageView"> &
+    Pick<RecruitingPlanRepository, "getCurrentRecruitingPlan"> &
+    Pick<SiteSettingsRepository, "getSiteSettings"> &
+    Pick<UserRepository, "listUsers">;
+  getViewCountStore: (c: Context<HonoAppEnv>) => ViewCountStore;
+  allowPageViewWrite: (c: Context<HonoAppEnv>) => Promise<boolean>;
+};
 
 const PUBLIC_MEDIA_CACHE_CONTROL =
   "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400";

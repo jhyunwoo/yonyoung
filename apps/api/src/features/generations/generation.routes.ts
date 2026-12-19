@@ -4,11 +4,15 @@ import {
   isOneSidedDateRangePatch,
 } from "../../shared/validation/date-range";
 import type { HonoAppEnv } from "../../shared/env/bindings";
+import type { Context } from "hono";
+import type { GenerationRepository } from "./generation.model";
+import type { AuditRepository } from "../audit/audit.model";
+import type { UserRepository } from "../users/user.model";
 import { noContent, ok } from "../../shared/http/response";
-import { type AppDependencies } from "../../lib/services/dependencies";
 import {
   assertPermission,
   requireAuthenticatedActor,
+  type ActorDependencies,
 } from "../../shared/http/route-guards";
 import { readValidated } from "../../shared/http/validated-input";
 import {
@@ -40,10 +44,13 @@ type App = OpenAPIHono<HonoAppEnv>;
  * 이 feature 가 실제로 쓰는 것만 선언한다.
  * 애플리케이션 전체 dependency bag 을 받으면 무엇에 의존하는지 파일을 다 읽어야 알 수 있다.
  */
-export type GenerationRouteDependencies = Pick<
-  AppDependencies,
-  "resolveActor" | "getDataService"
->;
+export type GenerationRouteDependencies = ActorDependencies & {
+  getDataService: (
+    c: Context<HonoAppEnv>,
+  ) => GenerationRepository &
+    AuditRepository &
+    Pick<UserRepository, "listUsersByGenerationIds">;
+};
 
 const listGenerationsRoute = createRoute({
   method: "get",

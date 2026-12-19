@@ -1,6 +1,6 @@
-import type * as HealthCheckModule from "../lib/health/check";
+import type * as HealthCheckModule from "../app/system/health-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { HealthReport } from "../lib/health/check";
+import type { HealthReport } from "../app/system/health-check";
 
 const runInfrastructureHealthChecksMock = vi.hoisted(() =>
   vi.fn(async (): Promise<HealthReport> => ({
@@ -25,7 +25,7 @@ const runInfrastructureHealthChecksMock = vi.hoisted(() =>
   })),
 );
 
-vi.mock("../lib/health/check", async (importOriginal) => {
+vi.mock("../app/system/health-check", async (importOriginal) => {
   const actual = await importOriginal<typeof HealthCheckModule>();
   return {
     ...actual,

@@ -1,4 +1,4 @@
-import { z } from "./zod";
+import { z } from "../../shared/openapi/zod";
 
 export const ApiOpenApiDocumentSchema = z
   .object({

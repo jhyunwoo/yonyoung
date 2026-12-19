@@ -5,9 +5,9 @@ import { notFound } from "../shared/http/response";
 import {
   type AppDependencies,
   createDefaultDependencies,
-} from "../lib/services/dependencies";
+} from "./dependencies";
 import { withInternalActorResolution } from "../features/mcp/internal-actor";
-import { mountDomainRouters } from "../routes";
+import { mountDomainRouters } from "./routes";
 import { errorHandler } from "./middleware/errorHandler";
 import { loggerMiddleware } from "./middleware/logger";
 import {

@@ -1,12 +1,5 @@
 type HttpMethod =
-  | "get"
-  | "post"
-  | "put"
-  | "patch"
-  | "delete"
-  | "options"
-  | "head"
-  | "trace";
+  "get" | "post" | "put" | "patch" | "delete" | "options" | "head" | "trace";
 
 export type OperationDocSpec = {
   summary: string;
@@ -58,7 +51,7 @@ const internalOperationSpecs: Record<string, OperationDocSpec> = {
     requestBody: ["요청 본문은 사용하지 않습니다."],
     internalFlow: [
       "`requireActor`로 세션을 확인하고 인증된 사용자만 허용합니다.",
-      "`requirePermission(..., \"generation\", \"read\")`로 역할별 조회 권한을 검사합니다.",
+      '`requirePermission(..., "generation", "read")`로 역할별 조회 권한을 검사합니다.',
       "DB에서 기수 목록을 조회하고 `{ data: ApiGeneration[] }`로 응답합니다.",
     ],
     responseGuide: [
@@ -300,12 +293,13 @@ const internalOperationSpecs: Record<string, OperationDocSpec> = {
     ],
     responseGuide: ["`201`: 생성된 `ApiActivityImage` 반환"],
     errorGuide: [...commonErrorGuide],
-    permission: ["회장/부회장/부장만 활동 세부 이미지를 추가/수정할 수 있습니다."],
+    permission: [
+      "회장/부회장/부장만 활동 세부 이미지를 추가/수정할 수 있습니다.",
+    ],
   }),
   updateActivityImage: mkSpec({
     summary: "활동 세부 이미지 수정",
-    overview:
-      "활동의 특정 세부 이미지 URL 또는 정렬 순서를 부분 수정합니다.",
+    overview: "활동의 특정 세부 이미지 URL 또는 정렬 순서를 부분 수정합니다.",
     parameters: [
       "`id` (path, UUID): 상위 활동 식별자",
       "`imageId` (path, UUID): 수정할 세부 이미지 식별자",
@@ -523,10 +517,7 @@ const internalOperationSpecs: Record<string, OperationDocSpec> = {
     summary: "링크트리 수정",
     overview: "링크트리 메타 정보(이름)를 부분 수정합니다.",
     parameters: ["`id` (path, UUID): 수정 대상 링크트리 식별자"],
-    requestBody: [
-      "부분 PATCH 지원",
-      "빈 본문 PATCH는 `400` 반환",
-    ],
+    requestBody: ["부분 PATCH 지원", "빈 본문 PATCH는 `400` 반환"],
     internalFlow: [
       "세션 + `linktree:update` 권한 확인",
       "입력 검증 후 업데이트",
@@ -554,10 +545,7 @@ const internalOperationSpecs: Record<string, OperationDocSpec> = {
     summary: "링크트리 아이템 추가",
     overview: "특정 링크트리에 링크 아이템을 추가합니다.",
     parameters: ["`id` (path, UUID): 상위 링크트리 식별자"],
-    requestBody: [
-      "`name`: 링크 이름",
-      "`link`: 이동 URL",
-    ],
+    requestBody: ["`name`: 링크 이름", "`link`: 이동 URL"],
     internalFlow: [
       "세션 + `linktree:update` 권한 확인",
       "상위 링크트리 확인 후 아이템 생성",
@@ -750,7 +738,9 @@ const internalOperationSpecs: Record<string, OperationDocSpec> = {
     summary: "관리자 대시보드 집계 조회",
     overview:
       "관리자 홈(`/admin`) 현황판에 필요한 KPI 집계를 조회합니다. 선택 기수 sortOrder를 쿼리로 전달할 수 있습니다.",
-    parameters: ["`generationSortOrder` (query, optional): 선택 기수 sortOrder"],
+    parameters: [
+      "`generationSortOrder` (query, optional): 선택 기수 sortOrder",
+    ],
     requestBody: ["요청 본문은 사용하지 않습니다."],
     internalFlow: [
       "세션을 확인하고 관리자 페이지 접근 가능한 역할인지 검사합니다.",
@@ -782,22 +772,24 @@ const internalOperationSpecs: Record<string, OperationDocSpec> = {
       "클라이언트는 `uploadUrl`로 PUT 업로드 후 `publicUrl`을 본문 API에 저장합니다.",
     ],
     errorGuide: [...commonErrorGuide],
-    permission: ["회장/부회장/부장처럼 활동 생성/수정 권한이 있는 역할만 발급 가능합니다."],
+    permission: [
+      "회장/부회장/부장처럼 활동 생성/수정 권한이 있는 역할만 발급 가능합니다.",
+    ],
   }),
   issueActivityDetailPresign: mkSpec({
     summary: "활동 세부 이미지 업로드 URL 발급",
     overview: "활동 세부 이미지 업로드용 presigned PUT URL을 발급합니다.",
     parameters: ["경로 파라미터 없음"],
-    requestBody: [
-      "`fileName`, `contentType(image/*)`를 전달합니다.",
-    ],
+    requestBody: ["`fileName`, `contentType(image/*)`를 전달합니다."],
     internalFlow: [
       "`activity:create/update` 권한을 확인합니다.",
       "presign 발급 후 업로드 메타를 반환합니다.",
     ],
     responseGuide: ["`201`: presign 발급 정보 반환"],
     errorGuide: [...commonErrorGuide],
-    permission: ["회장/부회장/부장처럼 활동 생성/수정 권한이 있는 역할만 발급 가능합니다."],
+    permission: [
+      "회장/부회장/부장처럼 활동 생성/수정 권한이 있는 역할만 발급 가능합니다.",
+    ],
   }),
   issueExhibitionCoverPresign: mkSpec({
     summary: "전시 대표 이미지 업로드 URL 발급",
@@ -868,7 +860,9 @@ const internalOperationSpecs: Record<string, OperationDocSpec> = {
       "Scalar 설정(url=/api/openapi.json)으로 HTML을 렌더링합니다.",
     ],
     responseGuide: ["`200`: `text/html` 문서 UI 반환"],
-    errorGuide: ["일반적으로 문서 렌더링 실패 외 비즈니스 오류를 반환하지 않습니다."],
+    errorGuide: [
+      "일반적으로 문서 렌더링 실패 외 비즈니스 오류를 반환하지 않습니다.",
+    ],
     permission: ["공개 엔드포인트입니다."],
   }),
   getHealth: mkSpec({
@@ -922,7 +916,10 @@ const internalOperationSpecs: Record<string, OperationDocSpec> = {
   }),
 };
 
-type AuthSpecMap = Record<string, Partial<Record<HttpMethod, OperationDocSpec>>>;
+type AuthSpecMap = Record<
+  string,
+  Partial<Record<HttpMethod, OperationDocSpec>>
+>;
 
 const authSpecMap: AuthSpecMap = {
   "/api/auth/get-session": {
@@ -930,7 +927,9 @@ const authSpecMap: AuthSpecMap = {
       summary: "인증 세션 조회",
       overview:
         "현재 요청의 쿠키 기반 세션 정보를 조회합니다. 로그인 상태 점검 및 보호 라우트 판별에 사용됩니다.",
-      parameters: ["쿠키(`better-auth.session_token`)를 기반으로 세션을 판별합니다."],
+      parameters: [
+        "쿠키(`better-auth.session_token`)를 기반으로 세션을 판별합니다.",
+      ],
       requestBody: ["요청 본문은 사용하지 않습니다."],
       internalFlow: [
         "Better Auth가 요청 헤더/쿠키를 파싱합니다.",
@@ -942,7 +941,9 @@ const authSpecMap: AuthSpecMap = {
       errorGuide: [
         "`401/200(null)`: 클라이언트 구현 방식에 따라 비로그인 상태를 해석해야 합니다.",
       ],
-      permission: ["일반적으로 인증 확인용 엔드포인트이며 세션 존재 여부가 핵심입니다."],
+      permission: [
+        "일반적으로 인증 확인용 엔드포인트이며 세션 존재 여부가 핵심입니다.",
+      ],
     }),
   },
   "/api/auth/sign-in/social": {
@@ -961,9 +962,7 @@ const authSpecMap: AuthSpecMap = {
         "요청 본문 검증 후 OAuth 공급자 인증 URL을 구성합니다.",
         "필요 시 redirect URL 또는 중간 응답 URL을 반환합니다.",
       ],
-      responseGuide: [
-        "`200`: 인증 진행용 URL/상태를 반환합니다.",
-      ],
+      responseGuide: ["`200`: 인증 진행용 URL/상태를 반환합니다."],
       errorGuide: [
         "`400`: 공급자 값 또는 필수 입력이 잘못된 경우",
         "`500`: OAuth 설정/통신 오류",
@@ -982,9 +981,7 @@ const authSpecMap: AuthSpecMap = {
         "클라이언트 쿠키를 만료 처리합니다.",
       ],
       responseGuide: ["`200`: 로그아웃 처리 결과 반환"],
-      errorGuide: [
-        "`401`: 이미 로그아웃 상태이거나 세션이 유효하지 않은 경우",
-      ],
+      errorGuide: ["`401`: 이미 로그아웃 상태이거나 세션이 유효하지 않은 경우"],
       permission: ["로그인 사용자의 세션 종료 용도입니다."],
     }),
   },
@@ -1001,10 +998,7 @@ const authSpecMap: AuthSpecMap = {
         "설정된 콜백 URL로 리다이렉트",
       ],
       responseGuide: ["`200/302`: 라이브러리 동작에 따라 응답/리다이렉트"],
-      errorGuide: [
-        "`400`: code/state 불일치",
-        "`500`: OAuth 교환 실패",
-      ],
+      errorGuide: ["`400`: code/state 불일치", "`500`: OAuth 교환 실패"],
       permission: ["OAuth 공급자에서 반환된 브라우저 요청이 호출합니다."],
     }),
   },
@@ -1033,7 +1027,9 @@ const buildUnknownAuthSpec = (
     summary: `인증 엔드포인트 (${method.toUpperCase()} ${path})`,
     overview:
       "Better Auth에서 자동 제공하는 인증 엔드포인트입니다. 세부 동작은 인증 플러그인 구성 및 요청 종류에 따라 달라집니다.",
-    parameters: ["요청 파라미터/쿼리/쿠키 구조는 Better Auth 스키마를 따릅니다."],
+    parameters: [
+      "요청 파라미터/쿼리/쿠키 구조는 Better Auth 스키마를 따릅니다.",
+    ],
     requestBody: [
       "요청 본문은 엔드포인트 목적(로그인/세션/토큰)에 따라 달라집니다.",
       "정확한 필드는 OpenAPI requestBody 스키마를 확인하세요.",
@@ -1042,7 +1038,9 @@ const buildUnknownAuthSpec = (
       "Better Auth가 요청을 라우팅하고 입력을 검증합니다.",
       "인증/세션/계정 처리를 수행한 뒤 결과를 응답합니다.",
     ],
-    responseGuide: ["성공 응답 구조는 해당 operation의 response schema를 따릅니다."],
+    responseGuide: [
+      "성공 응답 구조는 해당 operation의 response schema를 따릅니다.",
+    ],
     errorGuide: [
       "`400`: 인증 요청 스키마 불일치",
       "`401`: 세션 없음 또는 인증 실패",
@@ -1148,11 +1146,10 @@ export const getAuthOperationDocSpec = (
         "토큰 교환/사용자 매핑",
         "세션 생성 및 최종 이동 처리",
       ],
-      responseGuide: ["성공 시 세션이 생성되고 리다이렉트 또는 성공 응답을 반환합니다."],
-      errorGuide: [
-        "`400`: 콜백 파라미터 불일치",
-        "`500`: 공급자 통신 오류",
+      responseGuide: [
+        "성공 시 세션이 생성되고 리다이렉트 또는 성공 응답을 반환합니다.",
       ],
+      errorGuide: ["`400`: 콜백 파라미터 불일치", "`500`: 공급자 통신 오류"],
       permission: ["OAuth/인증 공급자가 리다이렉트하는 요청입니다."],
     });
   }
@@ -1164,9 +1161,7 @@ export const getAuthOperationDocSpec = (
         "인증 시스템 OpenAPI 스키마를 조회하는 문서 보조 엔드포인트입니다.",
       parameters: ["요청 파라미터를 사용하지 않습니다."],
       requestBody: ["요청 본문 없음"],
-      internalFlow: [
-        "인증 문서 스키마를 생성해 반환합니다.",
-      ],
+      internalFlow: ["인증 문서 스키마를 생성해 반환합니다."],
       responseGuide: ["`200`: 인증 OpenAPI 문서 반환"],
       errorGuide: ["일반적으로 비즈니스 오류를 반환하지 않습니다."],
       permission: ["문서 병합을 위해 공개 접근 가능합니다."],
