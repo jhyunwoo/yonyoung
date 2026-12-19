@@ -223,7 +223,7 @@ const actionContracts: ActionContract[] = [
     invoke: () => deleteExhibitionAction("exhibition-1"),
     path: "/exhibitions/exhibition-1",
     method: "DELETE",
-    accessScope: "leadership",
+    accessScope: "president",
     tags: ["admin:exhibitions", "public:exhibitions", "public:exhibition:exhibition-1"],
     responseSchema: noContentSchema,
   },

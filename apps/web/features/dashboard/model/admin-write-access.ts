@@ -3,11 +3,13 @@ import {
   canAccessAdminPage,
   canManageGenerations,
   canManageGlobalUsers,
+  getRoleFromSession,
   isAdminSession,
+  isPresidentRole,
 } from "@/features/auth/model/auth-shared";
 
 export type AdminWriteAccessScope =
-  "verified_member" | "manager" | "leadership" | "user_manager";
+  "verified_member" | "manager" | "leadership" | "president" | "user_manager";
 
 export const canPerformAdminWrite = (
   session: AuthSession | null | undefined,
@@ -20,6 +22,8 @@ export const canPerformAdminWrite = (
       return isAdminSession(session);
     case "leadership":
       return canManageGenerations(session);
+    case "president":
+      return isPresidentRole(getRoleFromSession(session));
     case "user_manager":
       return canManageGlobalUsers(session);
     default:

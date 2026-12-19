@@ -74,7 +74,8 @@ export const deleteExhibitionAction = async (
     path: `/exhibitions/${encodeURIComponent(id)}`,
     method: "DELETE",
     responseSchema: readNoContentSchema,
-    accessScope: "leadership",
+    // 전시 삭제는 회장만 한다(API 역할 매트릭스와 상세 화면의 canDelete 와 같은 규칙).
+    accessScope: "president",
     tags: exhibitionTags(id),
   });
 };

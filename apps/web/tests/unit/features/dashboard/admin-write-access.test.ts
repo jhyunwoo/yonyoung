@@ -45,6 +45,18 @@ describe("features/dashboard/admin-write-access", () => {
     );
   });
 
+  it("limits the president scope to the president role", () => {
+    expect(canPerformAdminWrite(createSession("president"), "president")).toBe(true);
+    expect(canPerformAdminWrite(createSession("vice_president"), "president")).toBe(
+      false,
+    );
+    expect(canPerformAdminWrite(createSession("manager"), "president")).toBe(false);
+    expect(canPerformAdminWrite(createSession("regular_member"), "president")).toBe(
+      false,
+    );
+    expect(canPerformAdminWrite(null, "president")).toBe(false);
+  });
+
   it("allows authorized writes and rejects unauthorized writes", () => {
     expect(() =>
       assertAdminWriteAccess(createSession("regular_member"), "verified_member"),
