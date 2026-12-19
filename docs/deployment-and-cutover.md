@@ -51,7 +51,7 @@ Switch the demo application (branch `dev`) first, then production.
 5. Deploy, check that `node -v` in the container prints `v24.24.0`, and run the
    smoke tests.
 
-`nixpacks.toml` stays only until both applications are switched. Delete it then.
+Both applications were switched on 2026-12-19, and `nixpacks.toml` was removed.
 
 ### API / Cloudflare
 
