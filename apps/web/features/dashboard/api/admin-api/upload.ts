@@ -1,7 +1,7 @@
 import Uppy from "@uppy/core";
 import AwsS3 from "@uppy/aws-s3";
 import { AdminApiError } from "@/shared/http/http";
-import { adminRequest } from "@/features/dashboard/api/admin-api/http";
+import { adminRequest } from "@/shared/http/admin-request";
 import {
   ALLOWED_ATTACHMENT_CONTENT_TYPES,
   ALLOWED_IMAGE_CONTENT_TYPES,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ErrorEvent } from "@sentry/nextjs";
-import { scrubSentryEvent } from "@/lib/observability/sentry";
+import { scrubSentryEvent } from "@/shared/observability/sentry";
 
 describe("Sentry event privacy", () => {
   it("keeps the stack while removing request credentials and user context", () => {

@@ -6,7 +6,7 @@ import type {
   ApiLinktree,
   ApiUserResourceHistory,
 } from "@yonyoung/contracts";
-import { adminRequest } from "@/features/dashboard/api/admin-api/http";
+import { adminRequest } from "@/shared/http/admin-request";
 import { bindAdminWriteAction } from "@/features/dashboard/api/admin-api/action-results";
 import {
   createAttachmentAction,

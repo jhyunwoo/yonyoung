@@ -7,7 +7,7 @@ import { BarChart3Icon, DownloadIcon } from "lucide-react";
 import { Button } from "@/app/(dashboard)/_components/ui/button";
 import { EmptyState } from "@/app/(dashboard)/_components/ui/empty-state";
 import { PageHeader } from "@/app/(dashboard)/_components/ui/page-header";
-import { adminRequest } from "@/features/dashboard/api/admin-api/http";
+import { adminRequest } from "@/shared/http/admin-request";
 import {
   insightsCsvFileName,
   insightsTrendToCsv,

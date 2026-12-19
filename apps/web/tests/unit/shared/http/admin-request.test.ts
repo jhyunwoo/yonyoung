@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { adminRequest } from "@/features/dashboard/api/admin-api/http";
+import { adminRequest } from "@/shared/http/admin-request";
 import { CSRF_HEADER_NAME, CSRF_HEADER_VALUE } from "@/shared/security/csrf";
 
-describe("features/dashboard/api/admin-api/http", () => {
+describe("shared/http/admin-request", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     process.env.API_BASE_URL = "https://app.example.com";

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { reportClientError } from "@/lib/observability/report-client-error";
-import { shouldSample } from "@/lib/observability/sampling";
+import { reportClientError } from "@/shared/observability/report-client-error";
+import { shouldSample } from "@/shared/observability/sampling";
 
 describe("shouldSample", () => {
   it("비율 1 이상은 전부, 0 이하는 하나도 통과시키지 않는다", () => {

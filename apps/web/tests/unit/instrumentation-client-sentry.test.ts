@@ -14,7 +14,7 @@ beforeEach(() => {
     "fetch",
     vi.fn(() => Promise.resolve(new Response(null))),
   );
-  vi.doMock("@/lib/observability/sentry-client", () => ({
+  vi.doMock("@/shared/observability/sentry-client", () => ({
     captureBrowserException,
     initializeBrowserSentry,
     isBrowserSentryReady: () => sentryReady,
@@ -24,7 +24,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
-  vi.doUnmock("@/lib/observability/sentry-client");
+  vi.doUnmock("@/shared/observability/sentry-client");
 });
 
 describe("client instrumentation Sentry 시작", () => {

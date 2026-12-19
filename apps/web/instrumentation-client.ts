@@ -2,8 +2,8 @@ import {
   captureBrowserException,
   initializeBrowserSentry,
   isBrowserSentryReady,
-} from "@/lib/observability/sentry-client";
-import { shouldSample } from "@/lib/observability/sampling";
+} from "@/shared/observability/sentry-client";
+import { shouldSample } from "@/shared/observability/sampling";
 
 /*
   SDK 청크(전송 약 160KB)가 첫 화면과 대역폭·메인 스레드를 다투면 모바일 LCP 가 밀린다

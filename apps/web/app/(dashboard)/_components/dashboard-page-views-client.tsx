@@ -7,7 +7,7 @@ import PageViewChart from "@/app/(dashboard)/_components/dashboard-page-views-ch
 import { ArrowDownIcon, ArrowUpIcon, BarChart3 } from "lucide-react";
 import { Card, CardHeader } from "@/app/(dashboard)/_components/ui/card";
 import { EmptyState } from "@/app/(dashboard)/_components/ui/empty-state";
-import { adminRequest } from "@/features/dashboard/api/admin-api/http";
+import { adminRequest } from "@/shared/http/admin-request";
 import {
   formatRefreshTime,
   useLiveRefresh,

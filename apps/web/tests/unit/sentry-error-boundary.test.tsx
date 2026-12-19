@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { captureBrowserException } from "@/lib/observability/sentry-client";
+import { captureBrowserException } from "@/shared/observability/sentry-client";
 import HomeErrorPage from "@/app/(home)/error";
 
-vi.mock("@/lib/observability/sentry-client", () => ({
+vi.mock("@/shared/observability/sentry-client", () => ({
   captureBrowserException: vi.fn().mockResolvedValue(undefined),
 }));
 

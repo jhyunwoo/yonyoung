@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { scrubSentryEvent } from "@/lib/observability/sentry";
+import { scrubSentryEvent } from "@/shared/observability/sentry";
 
 const init = vi.fn();
 const captureException = vi.fn();
@@ -23,7 +23,7 @@ afterEach(() => {
 describe("browser Sentry loading", () => {
   it("does not load the SDK without a DSN, even when an error is reported", async () => {
     vi.stubEnv("NEXT_PUBLIC_SENTRY_DSN", "");
-    const client = await import("@/lib/observability/sentry-client");
+    const client = await import("@/shared/observability/sentry-client");
     expect(await client.initializeBrowserSentry()).toBeNull();
     await client.captureBrowserException(new Error("render error"));
     expect(loadSdk).not.toHaveBeenCalled();
@@ -32,7 +32,7 @@ describe("browser Sentry loading", () => {
   });
 
   it("shares initialization and reports concurrent errors after initialization", async () => {
-    const client = await import("@/lib/observability/sentry-client");
+    const client = await import("@/shared/observability/sentry-client");
     const first = new Error("first error");
     const second = new Error("second error");
     await Promise.all([
@@ -73,7 +73,7 @@ describe("browser Sentry loading", () => {
   });
 
   it("ignores errors thrown by browser extension messaging", async () => {
-    const client = await import("@/lib/observability/sentry-client");
+    const client = await import("@/shared/observability/sentry-client");
     await client.initializeBrowserSentry();
     const { ignoreErrors } = init.mock.calls[0][0];
     const isIgnored = (message: string) =>
@@ -86,7 +86,7 @@ describe("browser Sentry loading", () => {
     loadSdk.mockImplementationOnce(() => {
       throw new Error("chunk unavailable");
     });
-    const client = await import("@/lib/observability/sentry-client");
+    const client = await import("@/shared/observability/sentry-client");
     await expect(
       client.captureBrowserException(new Error("original")),
     ).resolves.toBeUndefined();
@@ -97,7 +97,7 @@ describe("browser Sentry loading", () => {
     init.mockImplementationOnce(() => {
       throw new Error("init failed");
     });
-    const client = await import("@/lib/observability/sentry-client");
+    const client = await import("@/shared/observability/sentry-client");
     await expect(
       client.captureBrowserException(new Error("original")),
     ).resolves.toBeUndefined();
@@ -108,14 +108,14 @@ describe("browser Sentry loading", () => {
     captureException.mockImplementationOnce(() => {
       throw new Error("capture failed");
     });
-    const client = await import("@/lib/observability/sentry-client");
+    const client = await import("@/shared/observability/sentry-client");
     await expect(
       client.captureBrowserException(new Error("original")),
     ).resolves.toBeUndefined();
   });
 
   it("reports readiness only after the SDK initializes, whoever started it", async () => {
-    const client = await import("@/lib/observability/sentry-client");
+    const client = await import("@/shared/observability/sentry-client");
     expect(client.isBrowserSentryReady()).toBe(false);
     await client.captureBrowserException(new Error("boundary error"));
     expect(client.isBrowserSentryReady()).toBe(true);

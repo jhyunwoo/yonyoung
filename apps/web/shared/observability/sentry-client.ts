@@ -1,5 +1,5 @@
 import type * as Sentry from "@sentry/nextjs";
-import { sentryPrivacyOptions } from "@/lib/observability/sentry";
+import { sentryPrivacyOptions } from "@/shared/observability/sentry";
 
 type BrowserSentry = typeof Sentry;
 let initialization: Promise<BrowserSentry | null> | undefined;

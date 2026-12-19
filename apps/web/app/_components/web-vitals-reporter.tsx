@@ -1,7 +1,7 @@
 "use client";
 
 import { useReportWebVitals } from "next/web-vitals";
-import { shouldSample } from "@/lib/observability/sampling";
+import { shouldSample } from "@/shared/observability/sampling";
 
 const DEFAULT_SAMPLE_RATE = 0.1;
 

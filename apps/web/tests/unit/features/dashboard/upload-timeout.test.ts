@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { adminRequest } from "@/features/dashboard/api/admin-api/http";
+import { adminRequest } from "@/shared/http/admin-request";
 import {
   PRESIGN_PATHS,
   UPLOAD_STALL_TIMEOUT_MS,
   uploadWithPresign,
 } from "@/features/dashboard/api/admin-api/upload";
 
-vi.mock("@/features/dashboard/api/admin-api/http", () => ({
+vi.mock("@/shared/http/admin-request", () => ({
   adminRequest: vi.fn(),
 }));
 

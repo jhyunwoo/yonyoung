@@ -1,8 +1,8 @@
 "use client";
 
 import { RotateCcw } from "lucide-react";
-import { captureBrowserException } from "@/lib/observability/sentry-client";
-import { reportClientError } from "@/lib/observability/report-client-error";
+import { captureBrowserException } from "@/shared/observability/sentry-client";
+import { reportClientError } from "@/shared/observability/report-client-error";
 import { useEffect } from "react";
 
 import { Alert } from "@/app/(dashboard)/_components/ui/alert";
