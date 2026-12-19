@@ -5,7 +5,7 @@
 | 경로                 | 소유하는 것                                                                                                                                     |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | `app/`               | 라우팅, 레이아웃, 메타데이터, Server Component 조립, React 컴포넌트(`app/_components`, `app/(home)/_components`, `app/(dashboard)/_components`) |
-| `features/<domain>/` | 도메인 로직. `model`·`server`·`actions`·`client` 네 계층으로만 나눈다. React 컴포넌트는 두지 않는다                                             |
+| `features/<domain>/` | 도메인 로직. `model`·`server`·`actions`·`client` 네 계층으로만 나눈다. 화면용 React 컴포넌트는 두지 않는다                                      |
 | `server/`            | 서버 플랫폼 인프라. API 프록시 allowlist, 캐시 태그, 보안 헤더, 요청 컨텍스트, 서버 관측                                                        |
 | `shared/`            | 도메인 없는 공용 요소. `http/`, `react/`, `observability/`, `security/`, `utils/`                                                               |
 | `components/`        | 디자인 시스템 프리미티브(shadcn `ui/` 등)                                                                                                       |
@@ -15,14 +15,14 @@
 
 각 feature 는 `features/<feature>/{model,server,actions,client}/` 안에만 파일을 둔다.
 
-| 계층       | 들어가는 것                                                                                         |
-| ---------- | --------------------------------------------------------------------------------------------------- |
-| `model/`   | 순수 TS. 규칙·계산·타입·상수. 프레임워크, 런타임 API(`fetch`/`window` 등), 지시어가 없다            |
-| `server/`  | 서버 전용 코드(읽기 서비스, 인증 가드, 쓰기 코어). 모든 파일이 `import "server-only";` 로 시작      |
-| `actions/` | `"use server"` 모듈만. 모든 파일이 `"use server"` 로 시작하고, export 는 모두 서버 액션이다         |
-| `client/`  | 브라우저 코드(훅, 브라우저 API, 클라이언트 API 게이트웨이, 업로드). 서버에는 `actions/` 로만 닿는다 |
+| 계층       | 들어가는 것                                                                                                      |
+| ---------- | ---------------------------------------------------------------------------------------------------------------- |
+| `model/`   | 순수 TS. 규칙·계산·타입·상수. 프레임워크, 런타임 API(`fetch`/`window` 등), 지시어가 없다                         |
+| `server/`  | 서버 전용 코드(읽기 서비스, 인증 가드, 쓰기 코어). 모든 파일이 `import "server-only";` 줄을 가진다(관례상 첫 줄) |
+| `actions/` | `"use server"` 모듈만. 모든 파일이 `"use server"` 로 시작하고, export 는 모두 서버 액션이다                      |
+| `client/`  | 브라우저 코드(훅, 브라우저 API, 클라이언트 API 게이트웨이, 업로드). 서버에는 `actions/` 로만 닿는다              |
 
-feature 에는 React 컴포넌트가 없다. 화면은 `app/` 의 route 컴포넌트가 조립한다.
+feature 에는 화면용 React 컴포넌트를 두지 않는다. 화면은 `app/` 의 route 컴포넌트가 조립한다. 유일한 JSX 는 OG 이미지를 그리는 `features/seo/server/og-card.tsx` 다.
 
 ## 의존 방향
 
@@ -41,33 +41,49 @@ dashboard → auth, media
 | import 하는 쪽 \ 대상 | app | model | server | actions | client | server 플랫폼 | shared | components/lib |
 | --------------------- | --- | ----- | ------ | ------- | ------ | ------------- | ------ | -------------- |
 | `app`                 | -   | O     | O      | O       | O      | O             | O      | O              |
-| `model`               | X   | O     | X      | X       | X      | X             | 순수만 | X              |
-| `server`              | X   | O     | O      | X       | X      | O             | O      | X              |
-| `actions`             | X   | O     | O      | O       | X      | O             | O      | X              |
+| `model`               | X   | O     | X      | X       | X      | X             | O¹     | X              |
+| `server`              | X   | O     | O      | X       | X      | O             | O²     | X              |
+| `actions`             | X   | O     | O      | O       | X      | O             | O²     | X              |
 | `client`              | X   | O     | X      | O       | O      | X             | O      | O              |
 | `server/` 플랫폼      | X   | X     | X      | X       | X      | O             | O      | X              |
 | `shared/`             | X   | X     | X      | X       | X      | X             | O      | X              |
 | `components/`, `lib/` | X   | X     | X      | X       | X      | X             | O      | O              |
 
-세부 규칙:
+- ¹ `shared/react`, `shared/observability`, `shared/http/admin-request` 는 뺀다. 순수 유틸리티만 쓴다.
+- ² `shared/react` 는 뺀다.
 
-- `model` 의 "순수만" 은 `shared/` 중에서도 `shared/react`, `shared/observability`, `shared/http/admin-request` 를 뺀 순수 유틸리티다.
-- `model` 은 `react`·`next`·`node:*`·`server-only` 같은 프레임워크 패키지도 import 하지 않는다.
-- `client` 는 `app` 과 서버 플랫폼을 끌어오지 않고, `next/headers`·`next/cache`·`node:*` 같은 서버 전용 API 도 쓰지 않는다.
-- `server`·`actions` 는 `components/`·`lib/`·`app` 을 모른다. `shared/react` 훅도 쓰지 않는다.
-- 같은 feature 안에서도 `client` 가 `server` 에 닿는 길은 `actions/` 의 서버 액션뿐이다.
+세부 규칙(정적 `import` 기준):
+
+- `model` 은 `react`·`next`·`node:*`·`server-only`·`@sentry/*` 같은 프레임워크·런타임 패키지도 import 하지 않고, `fetch`·`window`·`document`·`localStorage`·`sessionStorage`·`navigator` 전역도 쓰지 않는다.
+- `client` 는 `app` 과 서버 플랫폼(`@/server`)을 끌어오지 않고, `server-only`·`next/headers`·`next/cache`·`node:*` 같은 서버 전용 API 도 쓰지 않는다.
+- `server`·`actions` 는 `components/`·`lib/`·`app` 을 모른다.
+- `client` 가 `server` 에 닿는 길은 `actions/` 의 서버 액션뿐이다.
 - **`import type` 도 똑같이 막는다.** 계층을 넘어 함께 쓰는 타입은 `model` 에 둔다.
-- 정적 `import` 뿐 아니라 동적 `import()`/`require()` 와 `../`·`./../` 같은 상위 경로 상대 import 도 막는다. 계층 규칙은 경로 철자로 우회할 수 없다. 모든 import 는 `@/…` 별칭을 쓴다.
-- 그래프에 없는 feature 는 기본적으로 금지다. 새 feature 는 `FEATURE_DEPENDENCIES` 에 올리기 전까지 import 할 수 없다.
+- 상위 경로 상대 import(`../`, `./../` 등 `..` 세그먼트가 들어간 경로)는 `tests/e2e/**` 를 뺀 모든 `.ts`/`.tsx` 에서 금지다. 같은 폴더의 `./x` 는 허용한다. 계층을 넘는 import 는 `@/…` 별칭을 쓴다.
+- 그래프에 없는 feature 는 기본적으로 금지다. 등록된 feature 의 파일이 허용 목록 밖의 feature 를 import 하면 lint 가 실패한다. `app` 처럼 feature 밖에서 하는 import 는 이 규칙이 보지 않는다.
+
+동적 `import()`/`require()` 는 `no-restricted-syntax` 가 아래 두 경우만 막는다. 나머지(예: `model` → `client`, feature 그래프, `server/` → `features/`)와 상대 경로 동적 import 는 lint 가 보지 않으므로 코드 리뷰에서 지킨다.
+
+- `features/`·`shared/`·`server/`·`components/`·`lib/` 에서 `@/app`.
+- `features/*/model`·`features/*/client`·`shared/` 에서 `@/app`, `@/server`, `@/features/*/server`.
 
 ### 강제 방식
 
-- `eslint.config.mjs` — `no-restricted-imports` 규칙을 feature × 계층 조합마다 생성한다. 상위 경로(`../`) 금지, 패키지 경계 패턴(`@yonyoung/eslint-config/next`), 계층별 금지 패턴을 합친다. feature 그래프의 단일 원본은 이 파일의 `FEATURE_DEPENDENCIES` 다. `no-restricted-syntax` 가 동적 `import()`/`require()` 를 같은 경계로 막고, `model` 에는 `fetch`·`window` 같은 런타임 전역을 금지한다.
+- `eslint.config.mjs` — `no-restricted-imports` 규칙을 feature × 계층 조합마다 생성한다. 상위 경로(`../`) 금지, 패키지 경계 패턴(`@yonyoung/eslint-config/next`), 계층별 금지 패턴을 합친다. feature 그래프의 단일 원본은 이 파일의 `FEATURE_DEPENDENCIES` 다. `no-restricted-syntax` 는 위 두 경우의 동적 import 를, `no-restricted-globals` 는 `model` 의 런타임 전역을 막는다.
 - `tests/unit/app-shared/architecture-layout.test.ts` — lint 가 못 잡는 구조를 정적으로 검사한다.
-  - feature 파일은 모두 `FEATURE_DEPENDENCIES` 에 있는 feature 의 `model`·`server`·`actions`·`client` 안에 있다(새 feature 를 `FEATURE_DEPENDENCIES` 에 올리지 않으면 lint 와 이 테스트가 함께 실패한다).
-  - `actions/` 파일은 `"use server"` 로, `server/` 파일은 `import "server-only";` 로 시작한다.
+  - `features/` 아래 파일은 모두 `FEATURE_DEPENDENCIES` 에 있는 feature 의 `model`·`server`·`actions`·`client` 안에 있고, 테스트 파일(`.test.`)은 없다. 등록하지 않은 `features/<name>/` 은 lint 가 계층 규칙을 만들어 주지 않으므로 이 테스트가 실패시킨다.
+  - `actions/` 파일은 첫 문장이 `"use server"` 다.
+  - `server/` 파일에는 `import "server-only";` 줄이 있다.
   - `model/` 파일에는 `"use client"`·`"use server"`·`"use cache"` 지시어가 없다.
-  - 테스트의 `vi.mock`/`import()` 경로 문자열이 실제 파일을 가리킨다.
+  - 테스트의 `vi.mock`/`vi.doMock`/`vi.importActual`/`import()` 의 `@/…` 경로 문자열이 실제 파일을 가리킨다.
+
+### 새 feature 추가하기
+
+1. `eslint.config.mjs` 의 `FEATURE_DEPENDENCIES` 에 `name: [의존하는 feature]` 를 추가한다. 이 한 줄이 feature × 계층 lint 규칙을 만든다.
+2. `features/<name>/` 아래에는 `model`·`server`·`actions`·`client` 하위 폴더만 만든다.
+3. 이 문서의 위 그래프 코드블록을 같이 고친다. 손으로 옮긴 사본이라 config 와 어긋나도 검사가 없다.
+4. 기존 feature 가 새 feature 를 쓰려면 그 feature 의 의존 목록도 고친다.
+5. `pnpm --filter @yonyoung/web typecheck`, `lint`, `test:unit` 을 돌린다.
 
 ## 데이터 읽기
 
@@ -184,7 +200,7 @@ GenericForm 으로 묶으면 도메인 규칙이 조건문 속으로 사라진�
 - `tests/unit/app-shared/button-testid-contract.test.ts`
   — 모든 button 류 요소가 kebab-case `data-testid` 를 갖는지 정적 검사.
 - `tests/unit/app-shared/architecture-layout.test.ts`
-  — feature 계층 배치, `"use server"`/`server-only` 첫 문장, model 지시어 금지, 테스트 경로 문자열 정합성. (import 방향은 ESLint 가 강제한다.)
+  — feature 계층 배치, `actions/` 의 첫 문장 `"use server"`, `server/` 의 `server-only` import 줄, model 지시어 금지, 테스트 경로 문자열 정합성. (import 방향은 ESLint 가 강제한다.)
 - `tests/unit/server/security/api-proxy-prefixes.test.ts`
   — 프록시 allowlist 누락 검사.
 - `tests/unit/features/media/cloudflare-image-loader.test.ts`
