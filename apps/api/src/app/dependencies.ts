@@ -36,10 +36,8 @@ import {
   readR2TotalUsageBytesCached,
   type R2UsageScanResult,
 } from "../platform/storage/r2-usage";
-import {
-  createD1ViewCountStore,
-  type ViewCountStore,
-} from "../features/page-views/view-counts";
+import { createD1ViewCountStore } from "../features/page-views/view-counts";
+import type { ViewCountStore } from "../features/page-views/page-view.model";
 import {
   createD1MultipartUploadStateStore,
   type MultipartUploadStateStore,

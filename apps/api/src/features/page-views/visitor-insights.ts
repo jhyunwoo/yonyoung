@@ -5,9 +5,10 @@ import type {
   InsightsCore,
   InsightsSegment,
   PageViewAnalyticsRange,
+  PageViewDevice,
+  PageViewType,
   VisitorInsightsEntity,
 } from "./page-view.model";
-import type { PageViewDevice, PageViewType } from "./page-view-target";
 import {
   KST_OFFSET_MS,
   addDays,

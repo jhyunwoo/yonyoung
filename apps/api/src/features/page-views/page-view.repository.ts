@@ -6,18 +6,16 @@ import {
   pageViewEntries,
   pageViews,
 } from "../../platform/db/schema";
-import type {
-  DashboardPageViewStatsEntity,
-  PageViewAnalyticsEntity,
-  PageViewAnalyticsRange,
-  PageViewRepository,
-  PageViewStatsEntity,
-} from "./page-view.model";
 import {
   normalizePageViewResourceId,
+  type DashboardPageViewStatsEntity,
+  type PageViewAnalyticsEntity,
+  type PageViewAnalyticsRange,
   type PageViewDevice,
+  type PageViewRepository,
+  type PageViewStatsEntity,
   type PageViewType,
-} from "./page-view-target";
+} from "./page-view.model";
 import {
   addDays,
   bucketSeries,

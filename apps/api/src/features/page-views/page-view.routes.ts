@@ -23,16 +23,16 @@ import {
 } from "../../shared/http/route-guards";
 import type { HonoAppEnv } from "../../shared/env/bindings";
 import type { Context } from "hono";
-import type {
-  PageViewRepository,
-  VisitorEventRepository,
+import {
+  normalizePageViewResourceId,
+  type PageViewRepository,
+  type ViewCountStore,
+  type VisitorEventRepository,
 } from "./page-view.model";
-import type { ViewCountStore } from "./view-counts";
 import {
   classifyDevice,
   isBotUserAgent,
   isUuid,
-  normalizePageViewResourceId,
   normalizeReferrerHost,
 } from "./page-view-target";
 import { readValidated } from "../../shared/http/validated-input";

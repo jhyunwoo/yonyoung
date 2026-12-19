@@ -29,7 +29,7 @@ import type { AppDependencies } from "../app/dependencies";
 import type { R2UsageScanResult } from "../platform/storage/r2-usage";
 import type {
   ViewCountStore,
-} from "../features/page-views/view-counts";
+} from "../features/page-views/page-view.model";
 import {
   createMemoryMultipartUploadStateStore,
   type MultipartUploadStateStore,

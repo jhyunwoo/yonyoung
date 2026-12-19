@@ -6,8 +6,7 @@
  */
 
 import { chunkArray } from "../../platform/db/query-chunking";
-
-export type ViewResourceType = "activity" | "exhibition" | "home" | "notice";
+import type { ViewCountStore, ViewResourceType } from "./page-view.model";
 
 const VALID_RESOURCE_TYPES = new Set<ViewResourceType>([
   "activity",
@@ -20,14 +19,6 @@ export const isValidViewResourceType = (
   value: string,
 ): value is ViewResourceType =>
   VALID_RESOURCE_TYPES.has(value as ViewResourceType);
-
-export interface ViewCountStore {
-  recordView(resourceType: ViewResourceType, resourceId: string): Promise<void>;
-  getViewCounts(
-    resourceType: ViewResourceType,
-    resourceIds: string[],
-  ): Promise<Record<string, number>>;
-}
 
 type ViewCountDatabase = Pick<D1Database, "prepare">;
 
