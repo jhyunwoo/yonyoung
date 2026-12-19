@@ -7,7 +7,7 @@ import {
   mergeGenerationId,
   readNormalizedGenerationIds,
   removeGenerationId,
-} from "@/app/(dashboard)/dashboard/settings/generations/generation-management-shared";
+} from "@/features/dashboard/model/generation-management";
 
 /** 필터 select에서 흔한 권한을 위쪽에 고정하기 위한 표시 순서. */
 const ROLE_FILTER_ORDER = [

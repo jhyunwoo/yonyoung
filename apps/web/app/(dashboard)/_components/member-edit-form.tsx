@@ -20,6 +20,7 @@ import FormSubmitButton from "@/app/(dashboard)/_components/form-submit-button";
 import { useGuardedSubmit } from "@/shared/react/use-guarded-submit";
 import UploadProgressBar from "@/app/(dashboard)/_components/upload-progress-bar";
 import { useSelectedImageFile } from "@/features/media/client/use-selected-image-file";
+import { trimToNull } from "@/shared/utils/trim-to-null";
 
 type MemberEditFormProps = {
   user: ApiUser;
@@ -28,11 +29,6 @@ type MemberEditFormProps = {
   onSaved: (user: ApiUser) => void;
   onCancel?: () => void;
   inline?: boolean;
-};
-
-const toNullableText = (value: string): string | null => {
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : null;
 };
 
 const ERROR_FALLBACK_MESSAGE =
@@ -128,12 +124,12 @@ export default function MemberEditForm({
       const payload: ApiAdminUpdateUserInput = {
         name: name.trim(),
         image: nextImageValue.length > 0 ? nextImageValue : null,
-        familyName: toNullableText(familyName),
-        givenName: toNullableText(givenName),
-        college: toNullableText(college),
-        department: toNullableText(department),
-        studentNumber: toNullableText(studentNumber),
-        phoneNumber: toNullableText(phoneNumber),
+        familyName: trimToNull(familyName),
+        givenName: trimToNull(givenName),
+        college: trimToNull(college),
+        department: trimToNull(department),
+        studentNumber: trimToNull(studentNumber),
+        phoneNumber: trimToNull(phoneNumber),
         // 역할은 바꿨을 때만 보낸다. 역할이 비어 있거나 알 수 없는 사용자는 선택 상자에
         // 기본값(정회원)으로 보이는데, 그대로 보내면 이름만 고쳐도 역할이 조용히 바뀐다.
         ...(role !== coerceMemberRoleValue(user.role) ? { role } : {}),

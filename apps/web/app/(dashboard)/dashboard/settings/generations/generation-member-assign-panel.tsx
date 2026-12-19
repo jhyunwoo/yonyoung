@@ -6,7 +6,7 @@ import { Field } from "@/app/(dashboard)/_components/ui/field";
 import { Input, Select } from "@/app/(dashboard)/_components/ui/input";
 import { buildMemberDisplayName } from "@/features/auth/model/display-name";
 import { buildMemberRoleLabel } from "@/features/auth/model/member-role-label";
-import { readNormalizedGenerationIds } from "@/app/(dashboard)/dashboard/settings/generations/generation-management-shared";
+import { readNormalizedGenerationIds } from "@/features/dashboard/model/generation-management";
 import type { ApiGeneration, ApiUser } from "@yonyoung/contracts";
 import { UsersRound } from "lucide-react";
 

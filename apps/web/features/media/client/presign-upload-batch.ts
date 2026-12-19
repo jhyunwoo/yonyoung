@@ -1,8 +1,8 @@
 import {
-  clampProgress,
   type PresignPath,
   uploadWithPresign,
 } from "@/features/media/client/presign-upload";
+import { clampProgress } from "@/features/media/model/weighted-upload-progress";
 import { mapWithConcurrency } from "@/shared/utils/map-with-concurrency";
 
 /**

@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import LinktreeItemDetail from "@/app/(dashboard)/_components/linktree-item-detail";
 import AdminReadErrorNotice from "@/app/(dashboard)/_components/admin-read-error";
-import { findLinktreeItemById } from "@/app/(dashboard)/_components/linktree-shared";
+import { findLinktreeItemById } from "@/features/dashboard/model/linktree";
 import { serverAuthGuard } from "@/features/auth/server/auth-guard";
 import { isAdminRole } from "@/features/auth/model/auth-shared";
 import { getAdminLinktreeById } from "@/features/dashboard/server/admin-read-service";

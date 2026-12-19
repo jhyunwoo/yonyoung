@@ -10,7 +10,7 @@ import { useGuardedSubmit } from "@/shared/react/use-guarded-submit";
 import {
   normalizeLinktreeName,
   readLinktreeErrorMessage,
-} from "@/app/(dashboard)/_components/linktree-shared";
+} from "@/features/dashboard/model/linktree";
 
 type LinktreeGroupEditFormProps = {
   linktree: ApiLinktree;

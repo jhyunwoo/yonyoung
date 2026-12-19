@@ -10,7 +10,8 @@ import {
   normalizeLinktreeItemInput,
   normalizeLinktreeName,
   readLinktreeErrorMessage,
-} from "@/app/(dashboard)/_components/linktree-shared";
+} from "@/features/dashboard/model/linktree";
+import { isValidHttpUrl } from "@/shared/utils/is-valid-http-url";
 
 type LinktreeCreateFormProps = {
   listPath: string;
@@ -20,15 +21,6 @@ type LinktreeItemDraft = {
   id: number;
   name: string;
   link: string;
-};
-
-const isValidHttpUrl = (value: string): boolean => {
-  try {
-    const parsed = new URL(value);
-    return parsed.protocol === "http:" || parsed.protocol === "https:";
-  } catch {
-    return false;
-  }
 };
 
 const createItemDraft = (id: number): LinktreeItemDraft => ({

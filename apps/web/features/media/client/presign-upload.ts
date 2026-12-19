@@ -2,6 +2,7 @@ import Uppy from "@uppy/core";
 import AwsS3 from "@uppy/aws-s3";
 import { AdminApiError } from "@/shared/http/http";
 import { adminRequest } from "@/shared/http/admin-request";
+import { clampProgress } from "@/features/media/model/weighted-upload-progress";
 import {
   ALLOWED_ATTACHMENT_CONTENT_TYPES,
   ALLOWED_IMAGE_CONTENT_TYPES,
@@ -43,21 +44,6 @@ const readUploadProgress = (loaded: number, total: number): number => {
   }
 
   return raw;
-};
-
-export const clampProgress = (progress: number): number => {
-  if (!Number.isFinite(progress)) {
-    return 0;
-  }
-
-  if (progress < 0) {
-    return 0;
-  }
-  if (progress > 100) {
-    return 100;
-  }
-
-  return Math.round(progress);
 };
 
 /** 확장자 → MIME 타입 매핑 (브라우저가 file.type을 비우거나 비표준 이름을 보내는 경우 대비) */

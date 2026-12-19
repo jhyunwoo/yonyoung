@@ -63,3 +63,18 @@ export const createWeightedUploadProgressTracker = (input: {
     },
   };
 };
+
+export const clampProgress = (progress: number): number => {
+  if (!Number.isFinite(progress)) {
+    return 0;
+  }
+
+  if (progress < 0) {
+    return 0;
+  }
+  if (progress > 100) {
+    return 100;
+  }
+
+  return Math.round(progress);
+};

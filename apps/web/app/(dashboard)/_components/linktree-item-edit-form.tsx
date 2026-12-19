@@ -10,21 +10,13 @@ import { useGuardedSubmit } from "@/shared/react/use-guarded-submit";
 import {
   normalizeLinktreeItemInput,
   readLinktreeErrorMessage,
-} from "@/app/(dashboard)/_components/linktree-shared";
+} from "@/features/dashboard/model/linktree";
+import { isValidHttpUrl } from "@/shared/utils/is-valid-http-url";
 
 type LinktreeItemEditFormProps = {
   linktree: ApiLinktree;
   item: ApiLinktreeItem;
   listPath: string;
-};
-
-const isValidHttpUrl = (value: string): boolean => {
-  try {
-    const parsed = new URL(value);
-    return parsed.protocol === "http:" || parsed.protocol === "https:";
-  } catch {
-    return false;
-  }
 };
 
 export default function LinktreeItemEditForm({

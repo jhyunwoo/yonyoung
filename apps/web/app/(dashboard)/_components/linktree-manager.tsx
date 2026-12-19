@@ -3,7 +3,7 @@ import { formatAuditActor } from "@/features/dashboard/model/audit-display";
 import { listAdminLinktrees } from "@/features/dashboard/server/admin-read-service";
 import AdminReadErrorNotice from "@/app/(dashboard)/_components/admin-read-error";
 import { formatKoreanDate } from "@/shared/utils/date-formatters";
-import { sortLinktreesByName } from "@/app/(dashboard)/_components/linktree-shared";
+import { sortLinktreesByName } from "@/features/dashboard/model/linktree";
 
 type LinktreeManagerProps = {
   canWrite: boolean;

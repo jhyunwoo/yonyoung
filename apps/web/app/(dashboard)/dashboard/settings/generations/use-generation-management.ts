@@ -12,7 +12,7 @@ import {
   filterAssignableUsers,
   sortGenerationsBySortOrderDesc,
   validateGenerationFormInput,
-} from "@/app/(dashboard)/dashboard/settings/generations/generation-management-shared";
+} from "@/features/dashboard/model/generation-management";
 import {
   EMPTY_GENERATION_FORM_VALUES,
   buildGenerationAssignTargets,
@@ -23,14 +23,14 @@ import {
   toGenerationFormValues,
   type GenerationAssignmentTarget,
   type GenerationFormValues,
-} from "@/app/(dashboard)/dashboard/settings/generations/generation-management-selectors";
+} from "@/features/dashboard/model/generation-management-selectors";
 import {
   addVisibleUserIds,
   mergeUpdatedUsers,
   toggleSelectedUserId,
 } from "@/features/dashboard/model/member-selection";
 
-export { readRoleFilterLabel } from "@/app/(dashboard)/dashboard/settings/generations/generation-management-selectors";
+export { readRoleFilterLabel } from "@/features/dashboard/model/generation-management-selectors";
 
 const ERROR_FALLBACK_MESSAGE =
   "요청 처리 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.";
