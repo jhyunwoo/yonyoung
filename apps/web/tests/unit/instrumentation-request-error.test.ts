@@ -7,7 +7,7 @@ vi.mock("@/server/observability/logger", () => ({
   logger: { info: vi.fn(), error: logError },
 }));
 
-import { onRequestError } from "../../instrumentation";
+import { onRequestError } from "@/instrumentation";
 
 type RequestErrorArgs = Parameters<typeof onRequestError>;
 

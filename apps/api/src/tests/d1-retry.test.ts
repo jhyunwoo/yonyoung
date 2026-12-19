@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   isRetryableD1WriteError,
   runWithD1WriteRetry,
-} from "../lib/db/d1-retry";
+} from "../platform/db/d1-retry";
 
 describe("d1 write retry", () => {
   it("재시도 가능한 오류는 지수 백오프 후 재시도한다", async () => {

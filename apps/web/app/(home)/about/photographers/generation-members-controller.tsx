@@ -9,7 +9,7 @@ import {
 } from "react";
 import { useResetOnChange } from "@/shared/react/use-reset-on-change";
 import { useMountTransition } from "@/shared/react/use-mount-transition";
-import { shouldUseUnoptimizedImage } from "@/features/media/images/image-utils";
+import { shouldUseUnoptimizedImage } from "@/features/media/model/image-utils";
 import { useBodyScrollLock } from "@/app/(home)/_components/hooks/use-body-scroll-lock";
 import { sectionHeadingClass } from "@/app/(home)/_components/public-ui";
 

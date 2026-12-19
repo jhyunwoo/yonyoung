@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { createApp } from "../app";
-import { REQUIRED_DESCRIPTION_SECTIONS } from "../lib/openapi/descriptions";
-import { type OpenAPIDocument } from "../lib/openapi/merge";
+import { createApp } from "../app/createApp";
+import { REQUIRED_DESCRIPTION_SECTIONS } from "../app/docs/descriptions";
+import { type OpenAPIDocument } from "../app/docs/merge";
 import { expectErrorCode } from "./test-helpers";
 
 const authOpenApiFixture: OpenAPIDocument = {

@@ -1,7 +1,7 @@
 import { serverAuthGuard } from "@/features/auth/server/auth-guard";
 import GraduationSnapSettingsForm from "@/app/(dashboard)/dashboard/settings/graduation-snap/graduation-snap-settings-form";
 import AdminReadErrorNotice from "@/app/(dashboard)/_components/admin-read-error";
-import { getAdminGraduationSnap } from "@/features/dashboard/services/admin-read-service";
+import { getAdminGraduationSnap } from "@/features/dashboard/server/admin-read-service";
 
 export default async function SettingsGraduationSnapPage() {
   await serverAuthGuard.requirePresidentAccess();

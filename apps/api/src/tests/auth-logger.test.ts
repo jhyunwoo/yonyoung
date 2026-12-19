@@ -1,6 +1,6 @@
 import { DrizzleQueryError } from "drizzle-orm/errors";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { logBetterAuthMessage } from "../lib/auth/auth-logger";
+import { logBetterAuthMessage } from "../platform/auth/auth-logger";
 
 afterEach(() => vi.restoreAllMocks());
 

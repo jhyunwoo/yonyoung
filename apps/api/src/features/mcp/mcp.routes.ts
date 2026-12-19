@@ -2,22 +2,41 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import { createMcpHandler } from "@modelcontextprotocol/server";
 import { captureException } from "@sentry/cloudflare";
 import type { Context } from "hono";
-import { logError } from "../../app/middleware/logger";
-import type { Bindings } from "../../bindings/types";
-import type { Actor } from "../../lib/authorization/types";
-import { resolveMcpRuntimeEnv } from "../../lib/config/runtime-env";
-import type { AppDependencies } from "../../lib/services/dependencies";
+import { logError } from "../../shared/logging/request-log";
+import type { Bindings } from "../../shared/env/bindings";
+import type { Actor } from "../../shared/authorization/types";
+import { resolveMcpRuntimeEnv } from "../../shared/env/runtime-env";
 import { AppError } from "../../shared/errors/AppError";
-import { requireAuthenticatedActor } from "../../shared/http/route-guards";
-import type HonoAppType from "../../types/honoAppType";
+import {
+  requireAuthenticatedActor,
+  type ActorDependencies,
+} from "../../shared/http/route-guards";
+import type { HonoAppEnv } from "../../shared/env/bindings";
 import { buildMcpOverview } from "./exposure";
 import { createInternalApiClient, type InternalDispatch } from "./internal-api";
-import { mcpUnauthorizedResponse } from "./mcp-auth";
+import {
+  mcpUnauthorizedResponse,
+  type McpRequestAuthenticator,
+} from "../../platform/auth/mcp-auth";
+import type { McpConnectionStore } from "../../platform/auth/mcp-connection-store";
 import { buildMcpServer } from "./mcp-server";
 import type { McpToolContext } from "./tool-definition";
 import { MCP_TOOL_DEFINITIONS } from "./tools";
 
-type App = OpenAPIHono<HonoAppType>;
+type App = OpenAPIHono<HonoAppEnv>;
+
+export type McpRouteDependencies = ActorDependencies & {
+  authenticateMcpRequest: McpRequestAuthenticator;
+  loadActorByUserId: (
+    c: Context<HonoAppEnv>,
+    userId: string,
+  ) => Promise<Actor | null>;
+  getMcpConnectionStore: (c: Context<HonoAppEnv>) => McpConnectionStore;
+  verifyOAuthConsentQuery: (
+    c: Context<HonoAppEnv>,
+    query: string,
+  ) => Promise<boolean>;
+};
 
 const PROTECTED_RESOURCE_METADATA_PATHS = [
   "/.well-known/oauth-protected-resource",
@@ -35,7 +54,7 @@ const mcpForbiddenResponse = (message: string): Response =>
   );
 
 const readExecutionContext = (
-  c: Context<HonoAppType>,
+  c: Context<HonoAppEnv>,
 ): ExecutionContext | undefined => {
   try {
     return c.executionCtx as ExecutionContext;
@@ -67,7 +86,7 @@ const readRedirectHost = (redirectUri: string | null): string | null => {
 };
 
 const createMcpToolContext = (
-  c: Context<HonoAppType>,
+  c: Context<HonoAppEnv>,
   input: {
     actor: Actor;
     dispatch: InternalDispatch;
@@ -99,7 +118,10 @@ const createMcpToolContext = (
   };
 };
 
-export const registerMcpRoutes = (app: App, dependencies: AppDependencies) => {
+export const registerMcpRoutes = (
+  app: App,
+  dependencies: McpRouteDependencies,
+) => {
   const dispatch: InternalDispatch = (request, env, executionCtx) =>
     app.fetch(request, env as Bindings, executionCtx);
 

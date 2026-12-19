@@ -1,0 +1,92 @@
+import {
+  canAssignRole,
+  normalizeRole,
+} from "../../shared/authorization/policy";
+import type { Actor, Role } from "../../shared/authorization/types";
+import { AppError } from "../../shared/errors/AppError";
+import { isHttpUrl } from "../../shared/validation/url";
+import type { UserEntity } from "./user.model";
+
+/** 회원이 올린 파일 주소(프로필·대표 사진). 지워진 파일을 찾는 데 쓴다. */
+export const readUserUploadValues = (
+  target: Pick<UserEntity, "image" | "showcaseImageUrls"> | null,
+): unknown[] => (target ? [target.image, target.showcaseImageUrls] : []);
+
+export const canReadAllUsers = (role: string): boolean =>
+  role === "president" || role === "vice_president";
+
+type UserUrlFields = {
+  image: string | null;
+  showcaseImageUrls: string[];
+  personalLink: string | null;
+  generationId: string | null;
+  generationIds?: string[];
+};
+
+export const sanitizeUserUrlFields = <T extends UserUrlFields>(
+  user: T,
+): T & { generationIds: string[] } => {
+  const image = user.image?.trim() ?? null;
+  const personalLink = user.personalLink?.trim() ?? null;
+  return {
+    ...user,
+    image: image && isHttpUrl(image) ? image : null,
+    showcaseImageUrls: user.showcaseImageUrls
+      .map((url) => url.trim())
+      .filter(isHttpUrl),
+    personalLink: personalLink && isHttpUrl(personalLink) ? personalLink : null,
+    generationIds:
+      user.generationIds ?? (user.generationId ? [user.generationId] : []),
+  };
+};
+
+export const canManageTargetUser = (
+  actor: {
+    id: string;
+    role: Role;
+  },
+  targetUser: {
+    id: string;
+    role: string | null;
+  },
+): boolean => {
+  if (actor.id === targetUser.id) {
+    return true;
+  }
+
+  return (
+    canAssignRole(actor.role, targetUser.role) &&
+    normalizeRole(actor.role) !== normalizeRole(targetUser.role)
+  );
+};
+
+/** 회장이 한 명도 남지 않게 되는 변경(강등·삭제)을 막는다. */
+export const assertPresidentRemains = (input: {
+  presidentCount: number;
+  demotedOrRemovedPresidentCount: number;
+}): void => {
+  if (input.presidentCount - input.demotedOrRemovedPresidentCount <= 0) {
+    throw AppError.badRequest("회장 권한은 최소 1명 이상 유지되어야 합니다.");
+  }
+};
+
+/** 행위자가 맡은 기수 id 모음(`generationIds`와 `generationId`). */
+export const readActorGenerationIdSet = (
+  actor: Pick<Actor, "generationId" | "generationIds">,
+): Set<string> => {
+  const actorGenerationIdSet = new Set(actor.generationIds ?? []);
+  if (actor.generationId) {
+    actorGenerationIdSet.add(actor.generationId);
+  }
+  return actorGenerationIdSet;
+};
+
+/** 대상 회원의 기수 id. `generationIds`가 비어 있으면 `generationId`로 대신한다. */
+export const readTargetGenerationIds = (
+  target: Pick<UserEntity, "generationId" | "generationIds">,
+): string[] =>
+  (target.generationIds?.length ?? 0) > 0
+    ? (target.generationIds ?? [])
+    : target.generationId
+      ? [target.generationId]
+      : [];

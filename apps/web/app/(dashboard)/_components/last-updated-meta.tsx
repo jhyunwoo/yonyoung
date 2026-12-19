@@ -1,6 +1,6 @@
 import type { ApiAuditActor } from "@yonyoung/contracts";
 import { formatKoreanDate } from "@/shared/utils/date-formatters";
-import { formatAuditActor } from "@/features/dashboard/ui/audit-display";
+import { formatAuditActor } from "@/features/dashboard/model/audit-display";
 
 type LastUpdatedMetaProps = {
   updatedAt: number;

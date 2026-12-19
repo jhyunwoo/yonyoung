@@ -1,22 +1,9 @@
+import { clampProgress } from "@/features/media/model/weighted-upload-progress";
+
 type UploadProgressBarProps = {
   progressPercent: number | null;
   label?: string;
   className?: string;
-};
-
-const clampProgress = (progress: number): number => {
-  if (!Number.isFinite(progress)) {
-    return 0;
-  }
-
-  if (progress < 0) {
-    return 0;
-  }
-  if (progress > 100) {
-    return 100;
-  }
-
-  return Math.round(progress);
 };
 
 export default function UploadProgressBar({

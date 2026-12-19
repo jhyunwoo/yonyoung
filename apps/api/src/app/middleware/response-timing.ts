@@ -1,8 +1,8 @@
 import type { MiddlewareHandler } from "hono";
-import type HonoAppType from "../../types/honoAppType";
+import type { HonoAppEnv } from "../../shared/env/bindings";
 
 // 프록시/브라우저에서 엣지 지연을 구분할 수 있도록 총 처리 시간을 응답 헤더로 노출한다.
-export const responseTimingMiddleware: MiddlewareHandler<HonoAppType> = async (
+export const responseTimingMiddleware: MiddlewareHandler<HonoAppEnv> = async (
   c,
   next,
 ) => {

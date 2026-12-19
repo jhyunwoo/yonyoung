@@ -417,7 +417,7 @@
 /* ─────────────────────────────────────────────────────────────────────────
  * 대시보드 리치텍스트 오버라이드
  *
- * features/media/rich-text/rich-text-content.tsx 는 (home) 도 쓰므로 수정 금지.
+ * app/_components/rich-text-content.tsx 는 (home) 도 쓰므로 수정 금지.
  * 그 컴포넌트는 className 을 BASE_CLASS_NAMES 뒤에 붙이지만, 순서가 아니라
  * 캐스케이드 레이어가 승부를 가른다 — Tailwind v4 유틸은 @layer utilities
  * 안에 있고 아래 규칙들은 레이어 밖이라 항상 이긴다.

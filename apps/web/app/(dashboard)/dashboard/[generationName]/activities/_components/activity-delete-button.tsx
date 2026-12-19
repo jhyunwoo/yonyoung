@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { adminResourceApi } from "@/features/dashboard/api/admin-api/resources";
+import { adminResourceApi } from "@/features/dashboard/client/admin-api";
 import { readActivityErrorMessage } from "@/app/(dashboard)/dashboard/[generationName]/activities/_components/activity-shared";
 import { useConfirm } from "@/app/(dashboard)/_components/ui/confirm-provider";
 

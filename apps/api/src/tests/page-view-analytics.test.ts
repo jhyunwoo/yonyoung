@@ -10,7 +10,7 @@ import {
 import {
   classifyDevice,
   normalizeReferrerHost,
-} from "../lib/views/page-view-target";
+} from "../features/page-views/page-view-target";
 import { AppError } from "../shared/errors/AppError";
 
 // 2026-10-10 01:00 KST (2026-10-09 16:00 UTC). UTC 날짜와 KST 날짜가 다른 시각을 일부러 고른다.

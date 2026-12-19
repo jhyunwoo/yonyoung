@@ -5,7 +5,7 @@ import type { ApiGeneration, ApiUser } from "@yonyoung/contracts";
 import { AdminApiError } from "@/shared/http/http";
 const bulkUpdateUsersRoleMock = vi.hoisted(() => vi.fn());
 
-vi.mock("@/features/dashboard/api/admin-api/resources", () => ({
+vi.mock("@/features/dashboard/client/admin-api", () => ({
   adminResourceApi: {
     bulkUpdateUsersRole: bulkUpdateUsersRoleMock,
   },

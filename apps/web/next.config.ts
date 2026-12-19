@@ -145,11 +145,11 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   poweredByHeader: false,
   images: {
-    // R2 미디어는 Cloudflare 엣지에서 변환한다 (features/media/images/cloudflare-image-loader.ts).
+    // R2 미디어는 Cloudflare 엣지에서 변환한다 (features/media/model/cloudflare-image-loader.ts).
     // NEXT_PUBLIC_IMAGE_CDN_BASE_URL이 없거나 변환 대상이 아니면 원본 src를 그대로 반환한다.
     // custom loader 사용 중에는 /_next/image 엔드포인트가 생성되지 않는다.
     loader: "custom",
-    loaderFile: "./features/media/images/cloudflare-image-loader.ts",
+    loaderFile: "./features/media/model/cloudflare-image-loader.ts",
     // 이미지 1장당 생성되는 변환 후보 폭을 줄여 Cloudflare unique transformation 사용량을 억제한다.
     // 기본값은 3840/2048까지 포함해 4K 변환까지 만들어졌다.
     deviceSizes: [640, 828, 1080, 1440, 1920],

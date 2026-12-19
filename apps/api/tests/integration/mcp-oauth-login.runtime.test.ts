@@ -1,6 +1,6 @@
 import { applyD1Migrations, env, type D1Migration } from "cloudflare:test";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { createAuthWithEnv } from "../../src/lib/auth";
+import { createAuthWithEnv } from "../../src/platform/auth/better-auth";
 
 const WEB_ORIGIN = "https://web.example.test";
 const CLIENT_REDIRECT_URI = "https://claude.ai/api/mcp/auth_callback";

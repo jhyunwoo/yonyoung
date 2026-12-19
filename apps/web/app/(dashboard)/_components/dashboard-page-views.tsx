@@ -1,4 +1,4 @@
-import { getAdminPageViewStats } from "@/features/dashboard/services/admin-read-service";
+import { getAdminPageViewStats } from "@/features/dashboard/server/admin-read-service";
 import DashboardPageViewsCard from "@/app/(dashboard)/_components/dashboard-page-views-client";
 
 export default async function DashboardPageViews() {

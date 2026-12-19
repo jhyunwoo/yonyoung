@@ -6,7 +6,7 @@ import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useRef, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { shouldUseUnoptimizedImage } from "@/features/media/images/image-utils";
+import { shouldUseUnoptimizedImage } from "@/features/media/model/image-utils";
 import { useBodyScrollLock } from "./hooks/use-body-scroll-lock";
 import { LIGHTBOX_IMAGE_SIZES } from "./photo-preload-images";
 

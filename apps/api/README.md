@@ -16,11 +16,9 @@ Cloudflare Workers 기반 Hono API 서버입니다.
 ```text
 src/
   app/          # 애플리케이션 조립 (createApp, middleware, system/docs 라우트)
-  features/     # 도메인별 세로 단면 (contract · routes · policy · repository)
-  platform/     # 인프라 어댑터 (Drizzle 스키마, D1 헬퍼, DataService 조립)
-  shared/       # 도메인 없는 공용 요소 (errors, http guards, openapi primitives)
-  lib/          # 아직 feature로 옮기지 않은 가로 계층 (storage, uploads, health, cache)
-  routes/       # feature 라우터 마운트
+  features/     # 도메인별 세로 단면 (model · policy · service · contract · routes · repository)
+  platform/     # 인프라 어댑터 (db, storage, auth)
+  shared/       # 도메인 없는 공용 요소 (errors, authorization, http, openapi 등)
   index.ts      # Worker entrypoint (공개 API 캐시 경계 포함)
 
 tests/

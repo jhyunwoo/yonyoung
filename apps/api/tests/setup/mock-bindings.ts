@@ -1,4 +1,4 @@
-import type { AppBindings } from "../../src/types/honoAppType";
+import type { AppBindings } from "../../src/shared/env/bindings";
 
 type ViewCountRow = {
   resourceType: string;

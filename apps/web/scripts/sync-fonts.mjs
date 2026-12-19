@@ -18,7 +18,7 @@ const PACKAGE_DIR = path.join(PROJECT_ROOT, "node_modules", "@ibm", "plex-sans-k
 const SOURCE_DIR = path.join(PACKAGE_DIR, "fonts", "split", "woff2", "hinted");
 const SOURCE_LICENSE = path.join(PACKAGE_DIR, "LICENSE.txt");
 // OG 이미지(next/og, satori)는 woff2 와 unicode-range 서브셋을 읽지 못하므로, 서버가 파일로 읽을
-// 전체 woff 를 굵기 둘(400·700)만 함께 싣는다 — features/seo/og/og-card.tsx.
+// 전체 woff 를 굵기 둘(400·700)만 함께 싣는다 — features/seo/server/og-card.tsx.
 const OG_SOURCE_DIR = path.join(PACKAGE_DIR, "fonts", "complete", "woff", "hinted");
 const OG_FONT_FILES = ["IBMPlexSansKR-Regular.woff", "IBMPlexSansKR-Bold.woff"];
 

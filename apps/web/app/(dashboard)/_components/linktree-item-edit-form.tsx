@@ -4,27 +4,19 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ApiLinktree, ApiLinktreeItem } from "@yonyoung/contracts";
-import { adminResourceApi } from "@/features/dashboard/api/admin-api/resources";
+import { adminResourceApi } from "@/features/dashboard/client/admin-api";
 import FormSubmitButton from "@/app/(dashboard)/_components/form-submit-button";
 import { useGuardedSubmit } from "@/shared/react/use-guarded-submit";
 import {
   normalizeLinktreeItemInput,
   readLinktreeErrorMessage,
-} from "@/app/(dashboard)/_components/linktree-shared";
+} from "@/features/dashboard/model/linktree";
+import { isValidHttpUrl } from "@/shared/utils/is-valid-http-url";
 
 type LinktreeItemEditFormProps = {
   linktree: ApiLinktree;
   item: ApiLinktreeItem;
   listPath: string;
-};
-
-const isValidHttpUrl = (value: string): boolean => {
-  try {
-    const parsed = new URL(value);
-    return parsed.protocol === "http:" || parsed.protocol === "https:";
-  } catch {
-    return false;
-  }
 };
 
 export default function LinktreeItemEditForm({

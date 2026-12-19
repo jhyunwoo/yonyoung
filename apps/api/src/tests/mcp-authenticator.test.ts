@@ -10,8 +10,8 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   createBetterAuthMcpAuthenticator,
   type McpTokenIdentity,
-} from "../features/mcp/mcp-auth";
-import type HonoAppType from "../types/honoAppType";
+} from "../platform/auth/mcp-auth";
+import type { HonoAppEnv } from "../shared/env/bindings";
 
 const KEY_ID = "test-key";
 const RESOURCE_URL = "https://api.example.test/mcp";
@@ -45,7 +45,7 @@ const signToken = (claims: JWTPayload) =>
 const createProtectedApp = (loadJwks = createJwksLoader()) => {
   const authenticate = createBetterAuthMcpAuthenticator(loadJwks);
   const received: McpTokenIdentity[] = [];
-  const app = new Hono<HonoAppType>();
+  const app = new Hono<HonoAppEnv>();
   app.post("/mcp", (c) =>
     authenticate(c, async (identity) => {
       received.push(identity);
@@ -56,7 +56,7 @@ const createProtectedApp = (loadJwks = createJwksLoader()) => {
 };
 
 const callMcp = (
-  app: Hono<HonoAppType>,
+  app: Hono<HonoAppEnv>,
   env: ReturnType<typeof createEnv>,
   token?: string,
 ) =>
@@ -269,7 +269,7 @@ describe("createBetterAuthMcpAuthenticator", () => {
     const onAuthenticated = vi.fn(async () => {
       throw new Error("tool failed");
     });
-    const app = new Hono<HonoAppType>();
+    const app = new Hono<HonoAppEnv>();
     app.post("/mcp", (c) => authenticate(c, onAuthenticated));
     const token = await signToken({
       iss: env.MCP_AUTH_ISSUER,

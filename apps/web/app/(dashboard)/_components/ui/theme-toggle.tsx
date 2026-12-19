@@ -11,7 +11,7 @@ import {
   resolveTheme,
   storeThemeMode,
   type ThemeMode,
-} from "@/features/public/theme/theme-mode";
+} from "@/features/public/client/theme-mode";
 
 const MODES: readonly {
   value: ThemeMode;

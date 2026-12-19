@@ -12,8 +12,8 @@ import {
   HeatmapYAxis,
   resolveHeatmapLevelStyles,
 } from "@/components/charts";
-import { toHourlyColumns } from "@/features/dashboard/stats/insights-chart-data";
-import { formatCount, WEEKDAY_LABEL } from "@/features/dashboard/stats/insights-format";
+import { toHourlyColumns } from "@/features/dashboard/model/insights-chart-data";
+import { formatCount, WEEKDAY_LABEL } from "@/features/dashboard/model/insights-format";
 import ChartCard from "./chart-card";
 
 const LEVEL_COLORS = [

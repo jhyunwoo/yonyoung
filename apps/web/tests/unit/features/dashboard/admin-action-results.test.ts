@@ -3,9 +3,9 @@ import { type AdminApiError } from "@/shared/http/http";
 import {
   bindAdminWriteAction,
   unwrapAdminWriteActionResult,
-} from "@/features/dashboard/api/admin-api/action-results";
+} from "@/features/dashboard/client/admin-api";
 
-describe("features/dashboard/api/admin-api/action-results", () => {
+describe("features/dashboard/client/admin-api", () => {
   it("unwraps successful admin write results", async () => {
     const action = bindAdminWriteAction(async (id: string) => ({
       ok: true as const,

@@ -1,4 +1,4 @@
-import { readDashboardRuntimeMeta } from "@/features/dashboard/system/dashboard-runtime-meta";
+import { readDashboardRuntimeMeta } from "@/features/dashboard/server/dashboard-runtime-meta";
 
 const koreanDateTimeFormatter = new Intl.DateTimeFormat("ko-KR", {
   year: "numeric",

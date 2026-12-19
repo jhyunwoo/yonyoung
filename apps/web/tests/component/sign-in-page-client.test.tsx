@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, beforeEach, afterAll } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import SignInPageClient from "../../app/(dashboard)/auth/sign-in/sign-in-page-client";
+import SignInPageClient from "@/app/(dashboard)/auth/sign-in/sign-in-page-client";
 
 const signInWithGoogleMock = vi.hoisted(() => vi.fn());
 

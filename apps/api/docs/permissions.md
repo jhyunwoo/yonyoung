@@ -1,7 +1,7 @@
 # 권한(RBAC) 정리
 
 연영 홈페이지 API의 역할별 가능/불가능 동작 정리 문서.
-소스 오브 트루스는 `src/lib/authorization/policy.ts`(권한 매트릭스)와 각 모듈의 추가 가드이며,
+소스 오브 트루스는 `src/shared/authorization/policy.ts`(권한 매트릭스)와 각 모듈의 추가 가드이며,
 이 문서는 공지·연영장터 기능이 제거된 이후 상태를 기준으로 한다.
 
 ## 역할과 서열
@@ -86,7 +86,7 @@ C=생성, R=조회, U=수정, D=삭제. ✔=가능, ✖=불가.
 
 ### 첨부파일 — `/api/attachments`
 
-scope에 따라 다른 정책 리소스를 따른다 (`src/modules/attachments.ts`):
+scope에 따라 다른 정책 리소스를 따른다 (`src/features/attachments/attachment.policy.ts`):
 
 | scope         | 대상                  | 등록/수정/삭제            | 목록 조회(인증) |
 | ------------- | --------------------- | ------------------------- | --------------- |

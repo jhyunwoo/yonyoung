@@ -4,8 +4,8 @@ import {
   type McpToolCatalogEntry,
   type McpToolExposure,
 } from "@yonyoung/contracts/mcp";
-import { can, isManagerLikeRole } from "../../lib/authorization/policy";
-import type { Role } from "../../lib/authorization/types";
+import { can, isManagerLikeRole } from "../../shared/authorization/policy";
+import type { Role } from "../../shared/authorization/types";
 
 export const LEADERSHIP_ROLES: ReadonlySet<Role> = new Set([
   "president",

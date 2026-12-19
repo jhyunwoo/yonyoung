@@ -2,13 +2,13 @@ import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import type { ApiActivity } from "@yonyoung/contracts";
-import type { ImageDimensions } from "@/features/media/images/read-image-dimensions";
+import type { ImageDimensions } from "@/features/media/model/parse-image-dimensions";
 import type { PublicHomeHero } from "@/features/public/model/home-hero";
 import {
   toHeroFeatures,
   type HeroFeature,
 } from "@/features/public/model/home-hero-feature";
-import { shouldUseUnoptimizedImage } from "@/features/media/images/image-utils";
+import { shouldUseUnoptimizedImage } from "@/features/media/model/image-utils";
 import HeroParallax from "@/app/(home)/_components/hero-parallax";
 import HeroCarousel from "@/app/(home)/_components/hero-carousel";
 import {

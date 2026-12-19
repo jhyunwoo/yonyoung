@@ -1,6 +1,6 @@
 import { z } from "../../shared/openapi/zod";
 import { ALLOWED_IMAGE_CONTENT_TYPES } from "@yonyoung/contracts/uploads";
-import { UPLOAD_LIMITS } from "../../lib/storage/presign";
+import { UPLOAD_LIMITS } from "../../shared/storage/object-keys";
 
 export const ApiPresignRequestSchema = z
   .object({

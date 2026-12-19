@@ -16,9 +16,9 @@ import {
   bucketToDate,
   metricValue,
   uncollectedRange,
-} from "@/features/dashboard/stats/insights-chart-data";
-import { formatCount, NEUTRAL_COLOR } from "@/features/dashboard/stats/insights-format";
-import type { StatsMetric } from "@/features/dashboard/stats/stats-range";
+} from "@/features/dashboard/model/insights-chart-data";
+import { formatCount, NEUTRAL_COLOR } from "@/features/dashboard/model/insights-format";
+import type { StatsMetric } from "@/features/dashboard/model/stats-range";
 import ChartCard from "./chart-card";
 
 const GRANULARITY_LABEL = { day: "일", week: "주", month: "월" } as const;

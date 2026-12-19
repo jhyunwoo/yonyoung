@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   calculateWeightedUploadProgress,
   createWeightedUploadProgressTracker,
-} from "@/features/media/upload/weighted-upload-progress";
+} from "@/features/media/model/weighted-upload-progress";
 
 describe("weighted upload progress", () => {
   it("대표 이미지만 올릴 때는 대표 진행률이 곧 전체 진행률이다", () => {

@@ -6,10 +6,8 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 
-import {
-  assertAdminWriteAccess,
-  canPerformAdminWrite,
-} from "@/features/dashboard/actions/admin-write-access";
+import { canPerformAdminWrite } from "@/features/dashboard/model/admin-write-access";
+import { assertAdminWriteAccess } from "@/features/dashboard/server/admin-write-access";
 import type { AuthSession } from "@/features/auth/model/auth-shared";
 
 const createSession = (role: string): AuthSession => ({
@@ -26,7 +24,7 @@ const createSession = (role: string): AuthSession => ({
   },
 });
 
-describe("features/dashboard/actions/admin-write-access", () => {
+describe("features/dashboard/admin-write-access", () => {
   it("keeps member writes limited to verified-member scope", () => {
     const session = createSession("regular_member");
 
@@ -45,6 +43,18 @@ describe("features/dashboard/actions/admin-write-access", () => {
     expect(canPerformAdminWrite(createSession("vice_president"), "user_manager")).toBe(
       true,
     );
+  });
+
+  it("limits the president scope to the president role", () => {
+    expect(canPerformAdminWrite(createSession("president"), "president")).toBe(true);
+    expect(canPerformAdminWrite(createSession("vice_president"), "president")).toBe(
+      false,
+    );
+    expect(canPerformAdminWrite(createSession("manager"), "president")).toBe(false);
+    expect(canPerformAdminWrite(createSession("regular_member"), "president")).toBe(
+      false,
+    );
+    expect(canPerformAdminWrite(null, "president")).toBe(false);
   });
 
   it("allows authorized writes and rejects unauthorized writes", () => {

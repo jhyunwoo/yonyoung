@@ -1,26 +1,10 @@
 import { ExternalLink, FileText } from "lucide-react";
 import type { ApiAttachment } from "@yonyoung/contracts";
+import { formatFileSize } from "@/shared/utils/format-file-size";
 
 type AttachmentListProps = {
   attachments: ApiAttachment[];
   "data-testid"?: string;
-};
-
-/** 파일 크기를 사람이 읽기 좋은 단위로 변환합니다. */
-const formatFileSize = (bytes: number): string => {
-  if (!Number.isFinite(bytes) || bytes < 0) {
-    return "0 B";
-  }
-  if (bytes < 1024) {
-    return `${bytes} B`;
-  }
-  if (bytes < 1024 * 1024) {
-    return `${(bytes / 1024).toFixed(1)} KB`;
-  }
-  if (bytes < 1024 * 1024 * 1024) {
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  }
-  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 };
 
 /* 상자 대신 가는 선으로 나눈 행. 목록 맨 위 선은 ul 의 border-t 가 긋는다. */

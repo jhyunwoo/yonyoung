@@ -46,7 +46,7 @@ const { noContentSchema, writeRequestMock } = vi.hoisted(() => ({
     }),
 }));
 
-vi.mock("@/features/dashboard/actions/admin-write-core", () => ({
+vi.mock("@/features/dashboard/server/admin-write-core", () => ({
   readNoContentSchema: noContentSchema,
   writeRequest: writeRequestMock,
 }));
@@ -223,7 +223,7 @@ const actionContracts: ActionContract[] = [
     invoke: () => deleteExhibitionAction("exhibition-1"),
     path: "/exhibitions/exhibition-1",
     method: "DELETE",
-    accessScope: "leadership",
+    accessScope: "president",
     tags: ["admin:exhibitions", "public:exhibitions", "public:exhibition:exhibition-1"],
     responseSchema: noContentSchema,
   },
@@ -321,7 +321,7 @@ const actionContracts: ActionContract[] = [
     invoke: () => deleteGenerationAction("generation-1"),
     path: "/generations/generation-1",
     method: "DELETE",
-    accessScope: "leadership",
+    accessScope: "president",
     tags: [
       "admin:generations",
       "admin:users",

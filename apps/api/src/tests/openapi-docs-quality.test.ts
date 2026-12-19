@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { createApp } from "../app";
-import { type OpenAPIDocument } from "../lib/openapi/merge";
-import { REQUIRED_DESCRIPTION_SECTIONS } from "../lib/openapi/descriptions";
+import { createApp } from "../app/createApp";
+import { type OpenAPIDocument } from "../app/docs/merge";
+import { REQUIRED_DESCRIPTION_SECTIONS } from "../app/docs/descriptions";
 
 const authOpenApiFixtureWithUnknownPath: OpenAPIDocument = {
   openapi: "3.1.1",

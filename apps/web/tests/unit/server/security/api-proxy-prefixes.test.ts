@@ -18,9 +18,16 @@ const collectTypeScriptFiles = (relativeDirectory: string): string[] => {
 
 const API_CLIENT_SOURCE_FILES = [
   ...collectTypeScriptFiles("features/dashboard/actions"),
-  ...collectTypeScriptFiles("features/dashboard/api/admin-api"),
-  "features/dashboard/generation/generation-fetcher.ts",
-  "features/public/services/public-read-service.ts",
+  ...collectTypeScriptFiles("features/dashboard/client"),
+  ...collectTypeScriptFiles("features/media/client"),
+  // 공개 엔드포인트(/api/public/*)를 프록시로 부르는 브라우저 코드.
+  // features/auth/client 는 통째로 넣지 않는다(auth 는 프록시가 막는 prefix 다).
+  ...collectTypeScriptFiles("features/public/client"),
+  "app/_components/page-view-tracker.tsx",
+  "shared/http/admin-request.ts",
+  "features/dashboard/server/generation-fetcher.ts",
+  "features/dashboard/server/admin-write-core.ts",
+  "features/public/server/public-read-service.ts",
 ];
 
 const API_PATH_LITERAL_PATTERN = /["'`](\/(?:api\/)?[A-Za-z0-9-]+(?:\/[^"'`\n]*)?)["'`]/g;

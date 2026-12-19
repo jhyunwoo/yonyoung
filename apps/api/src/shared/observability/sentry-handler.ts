@@ -1,6 +1,6 @@
 import { withScope, withSentry } from "@sentry/cloudflare";
 import type { CloudflareOptions } from "@sentry/cloudflare";
-import type { Bindings } from "../../bindings/types";
+import type { Bindings } from "../env/bindings";
 import { sentryOptions } from "./sentry-options";
 
 type FetchHandler = {

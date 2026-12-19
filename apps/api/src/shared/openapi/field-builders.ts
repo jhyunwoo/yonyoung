@@ -1,5 +1,5 @@
-import { z } from "../../shared/openapi/zod";
-import { isHttpUrl } from "../../lib/validation/url";
+import { z } from "./zod";
+import { isHttpUrl } from "../validation/url";
 import { STUDENT_NUMBER_REGEX } from "@yonyoung/contracts/auth-profile";
 
 export const EXAMPLE_ID = "11111111-1111-4111-8111-111111111111";

@@ -1,11 +1,11 @@
 "use server";
 
 import { z } from "zod";
+import type { AdminWriteActionResult } from "@/features/dashboard/model/admin-write-result";
 import {
   readNoContentSchema,
   writeRequest,
-  type AdminWriteActionResult,
-} from "@/features/dashboard/actions/admin-write-core";
+} from "@/features/dashboard/server/admin-write-core";
 import { CACHE_TAGS, publicActivityTag } from "@/server/cache/tags";
 import {
   apiActivityImageSchema,

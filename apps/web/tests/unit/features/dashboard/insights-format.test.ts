@@ -6,7 +6,7 @@ import {
   insightsCsvFileName,
   insightsTrendToCsv,
   referrerLabel,
-} from "@/features/dashboard/stats/insights-format";
+} from "@/features/dashboard/model/insights-format";
 
 describe("insights-format", () => {
   it("체류 시간을 초·분으로 쓴다", () => {

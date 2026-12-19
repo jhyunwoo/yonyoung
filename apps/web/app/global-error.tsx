@@ -1,6 +1,6 @@
 "use client";
 
-import { captureBrowserException } from "@/lib/observability/sentry-client";
+import { captureBrowserException } from "@/shared/observability/sentry-client";
 import { useEffect } from "react";
 
 export default function GlobalError({

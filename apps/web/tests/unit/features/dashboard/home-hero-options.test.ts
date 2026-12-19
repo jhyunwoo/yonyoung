@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toHomeHeroTargetOptions } from "@/features/dashboard/settings/home-hero-options";
+import { toHomeHeroTargetOptions } from "@/features/dashboard/model/home-hero-options";
 
 describe("toHomeHeroTargetOptions", () => {
   it("최근 시작한 것부터 제목과 한국 날짜로 늘어놓는다", () => {

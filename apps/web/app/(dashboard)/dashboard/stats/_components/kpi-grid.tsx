@@ -11,12 +11,12 @@ import {
 } from "lucide-react";
 import { Line, LineChart } from "@/components/charts";
 import { StatTile } from "@/app/(dashboard)/_components/ui/stat-tile";
-import { bucketToDate } from "@/features/dashboard/stats/insights-chart-data";
+import { bucketToDate } from "@/features/dashboard/model/insights-chart-data";
 import {
   formatCount,
   formatDuration,
   formatPercent,
-} from "@/features/dashboard/stats/insights-format";
+} from "@/features/dashboard/model/insights-format";
 import Delta from "./delta";
 
 type TrendKey = "views" | "visitors" | "sessions" | "avgSessionMs";

@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { listPublicExhibitions } from "@/features/public/services/public-read-service";
+import { listPublicExhibitions } from "@/features/public/server/public-read-service";
 import { formatKoreanDateCompact } from "@/shared/utils/date-formatters";
-import { readRemoteImageDimensions } from "@/features/media/images/remote-image-dimensions";
-import { resolveImageOrientation } from "@/features/media/images/parse-image-dimensions";
-import { createPageMetadata, resolveSiteUrl } from "@/features/seo/metadata/seo";
-import { PAGE_SEO } from "@/features/seo/metadata/page-seo";
-import JsonLd from "@/features/seo/structured-data/json-ld";
-import { buildSectionPageJsonLd } from "@/features/seo/structured-data/schema-builders";
+import { readRemoteImageDimensions } from "@/features/media/server/remote-image-dimensions";
+import { resolveImageOrientation } from "@/features/media/model/parse-image-dimensions";
+import { createPageMetadata, resolveSiteUrl } from "@/features/seo/server/seo";
+import { PAGE_SEO } from "@/features/seo/server/page-seo";
+import JsonLd from "@/app/_components/json-ld";
+import { buildSectionPageJsonLd } from "@/features/seo/model/schema-builders";
 import PageTitleHero from "@/app/(home)/_components/page-title-hero";
 import ArchiveViewCounts, {
   ArchiveViewCountsProvider,

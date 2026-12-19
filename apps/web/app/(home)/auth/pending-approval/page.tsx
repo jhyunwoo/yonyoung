@@ -6,9 +6,9 @@ import {
   hasCompletedRequiredProfile,
   isUnverifiedRole,
 } from "@/features/auth/model/auth-shared";
-import { createPageMetadata } from "@/features/seo/metadata/seo";
-import { PAGE_SEO } from "@/features/seo/metadata/page-seo";
-import { toEditableUserProfile } from "@/features/dashboard/members/user-profile";
+import { createPageMetadata } from "@/features/seo/server/seo";
+import { PAGE_SEO } from "@/features/seo/server/page-seo";
+import { toEditableUserProfile } from "@/features/auth/model/user-profile";
 import {
   buttonOutlineClass,
   buttonPrimaryClass,

@@ -26,27 +26,27 @@ import {
   NoticesEditor,
   PackagesEditor,
 } from "@/app/(dashboard)/dashboard/settings/graduation-snap/graduation-snap-list-editors";
-import { adminResourceApi } from "@/features/dashboard/api/admin-api/resources";
-import { PRESIGN_PATHS } from "@/features/dashboard/api/admin-api/upload";
+import { adminResourceApi } from "@/features/dashboard/client/admin-api";
+import { PRESIGN_PATHS } from "@/features/media/client/presign-upload";
 import {
   buildGraduationSnapTextInput,
   toGraduationSnapDraft,
   toGraduationSnapImageInput,
   validateGraduationSnapTextInput,
   type GraduationSnapDraft,
-} from "@/features/dashboard/graduation-snap/graduation-snap-form";
-import { readImageDimensions } from "@/features/media/images/read-image-dimensions";
+} from "@/features/dashboard/model/graduation-snap-form";
+import { readImageDimensions } from "@/features/media/client/read-image-dimensions";
 import {
   readNewUploadImageItems,
   uploadDetailImages,
-} from "@/features/media/upload/detail-image-upload";
-import { createExistingUploadImageItem } from "@/features/media/upload/image-upload-state";
+} from "@/features/media/client/detail-image-upload";
+import { createExistingUploadImageItem } from "@/features/media/client/image-upload-state";
 import {
   uploadCoverOnce,
   type UploadedCover,
-} from "@/features/media/upload/upload-cover-once";
-import { useDetailImageField } from "@/features/media/upload/use-detail-image-field";
-import { useSelectedImageFile } from "@/features/media/upload/use-selected-image-file";
+} from "@/features/media/client/upload-cover-once";
+import { useDetailImageField } from "@/features/media/client/use-detail-image-field";
+import { useSelectedImageFile } from "@/features/media/client/use-selected-image-file";
 import { readErrorMessage } from "@/shared/http/read-error-message";
 import { useGuardedSubmit } from "@/shared/react/use-guarded-submit";
 import { useIsMounted } from "@/shared/react/use-is-mounted";

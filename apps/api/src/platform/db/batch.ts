@@ -1,7 +1,7 @@
 import type { BatchItem } from "drizzle-orm/batch";
-import type createDB from "../../lib/db";
+import type { DbClient } from "./client";
 
-type Database = ReturnType<typeof createDB>;
+type Database = DbClient;
 
 /**
  * 여러 쓰기를 D1 batch 한 번으로 실행한다. D1 batch는 하나의 트랜잭션이라 중간 문장이

@@ -3,15 +3,17 @@ import {
   can,
   isManagerLikeRole,
   isMemberLikeRole,
-} from "../../lib/authorization/policy";
-import type { Actor, Resource, Role } from "../../lib/authorization/types";
+} from "../../shared/authorization/policy";
+import type { Actor, Resource, Role } from "../../shared/authorization/types";
 import {
   ALLOWED_IMAGE_CONTENT_TYPES,
+  UPLOAD_LIMITS,
   parseManagedObjectKey,
   type ManagedUploadResourcePath,
   type ManagedUploadSlot,
-} from "../../lib/storage/presign";
+} from "../../shared/storage/object-keys";
 import { AppError } from "../../shared/errors/AppError";
+import type { MultipartUploadState } from "./upload.model";
 
 export type ManagedResource = Extract<
   Resource,
@@ -59,6 +61,12 @@ export const normalizeUploadRequest = <T extends { contentType: string }>(
   ...body,
   contentType: normalizeUploadContentType(body.contentType),
 });
+
+export const assertUserProfileUploadAllowed = (role: Role): void => {
+  if (!isUserProfileUploadAllowed(role)) {
+    throw AppError.forbidden();
+  }
+};
 
 export const assertCanCreateOrUpdate = (
   role: Role,
@@ -118,4 +126,63 @@ export const assertMultipartOwnership = (input: {
   }
 
   assertCanCreateOrUpdate(input.actor.role, mappedResource);
+};
+
+/** 파일 크기를 고정 파트 크기로 나눈 파트 수가 한도 안인지 확인하고 그 수를 돌려준다. */
+export const assertMultipartPartCountWithinLimit = (
+  fileSize: number,
+): number => {
+  const expectedPartCount = Math.ceil(
+    fileSize / UPLOAD_LIMITS.multipartPartSizeBytes,
+  );
+  if (expectedPartCount > UPLOAD_LIMITS.multipartMaxParts) {
+    throw AppError.payloadTooLarge(
+      `파트 수가 허용 범위(${UPLOAD_LIMITS.multipartMaxParts})를 초과합니다.`,
+    );
+  }
+  return expectedPartCount;
+};
+
+/** 파트 번호가 초기화 때 확정한 범위 안인지 확인하고, 그 파트가 가져야 할 바이트 수를 돌려준다. */
+export const resolveMultipartPartContentLength = (
+  state: Pick<MultipartUploadState, "fileSize" | "partSize" | "maxPartNumber">,
+  partNumber: number,
+): number => {
+  if (partNumber > state.maxPartNumber) {
+    throw AppError.unprocessableEntity(
+      "partNumber가 초기화된 파트 범위를 벗어났습니다.",
+    );
+  }
+
+  // 마지막 파트만 나머지 바이트를 갖고, 그 앞은 모두 고정 파트 크기다.
+  return partNumber === state.maxPartNumber
+    ? state.fileSize - state.partSize * (state.maxPartNumber - 1)
+    : state.partSize;
+};
+
+export const assertUniqueMultipartPartNumbers = (
+  parts: ReadonlyArray<{ partNumber: number }>,
+): void => {
+  const uniquePartCount = new Set(parts.map((part) => part.partNumber)).size;
+  if (uniquePartCount !== parts.length) {
+    throw AppError.unprocessableEntity("중복된 partNumber가 존재합니다.");
+  }
+};
+
+/** 완료 요청은 1부터 maxPartNumber까지의 파트를 빠짐없이 담아야 한다. */
+export const assertExactMultipartPartSet = (
+  parts: ReadonlyArray<{ partNumber: number }>,
+  maxPartNumber: number,
+): void => {
+  const sortedPartNumbers = parts
+    .map((part) => part.partNumber)
+    .sort((left, right) => left - right);
+  const hasExactPartSet =
+    sortedPartNumbers.length === maxPartNumber &&
+    sortedPartNumbers.every((partNumber, index) => partNumber === index + 1);
+  if (!hasExactPartSet) {
+    throw AppError.unprocessableEntity(
+      "초기화 시 확정된 모든 파트를 빠짐없이 제출해야 합니다.",
+    );
+  }
 };

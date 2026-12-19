@@ -3,7 +3,7 @@ import type {
   ApiGraduationSnap,
   ApiGraduationSnapImage,
 } from "@yonyoung/contracts/graduation-snap";
-import type { ImageDimensions } from "@/features/media/images/read-image-dimensions";
+import type { ImageDimensions } from "@/features/media/model/parse-image-dimensions";
 import type { PublicHomeHero } from "@/features/public/model/home-hero";
 import { formatGraduationSnapPeriod } from "@/features/public/model/graduation-snap";
 import { formatKoreanDateRange } from "@/shared/utils/date-formatters";

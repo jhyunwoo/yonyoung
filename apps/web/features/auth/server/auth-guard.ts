@@ -1,3 +1,4 @@
+import "server-only";
 import { cache } from "react";
 import { forbidden, redirect } from "next/navigation";
 import { fetchSessionFromApi } from "@/features/auth/server/auth-server";

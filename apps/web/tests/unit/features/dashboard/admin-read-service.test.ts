@@ -19,7 +19,7 @@ import {
   getAdminDashboardStats,
   getAdminUserById,
   listAdminActivities,
-} from "@/features/dashboard/services/admin-read-service";
+} from "@/features/dashboard/server/admin-read-service";
 
 const ACTIVITY = {
   id: "20000000-0000-4000-8000-000000000001",

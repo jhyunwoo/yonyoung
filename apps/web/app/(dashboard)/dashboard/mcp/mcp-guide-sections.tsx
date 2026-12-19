@@ -1,7 +1,7 @@
 import type { ApiMcpOverview } from "@yonyoung/contracts/mcp";
 import { Badge } from "@/app/(dashboard)/_components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/app/(dashboard)/_components/ui/card";
-import { groupToolsByCategory } from "@/features/mcp/mcp-tool-groups";
+import { groupToolsByCategory } from "@/features/dashboard/model/mcp-tool-groups";
 import CopyUrlButton from "@/app/(dashboard)/dashboard/mcp/copy-url-button";
 
 /** 외부 제품 화면 이름은 바뀔 수 있다. 바꿀 때 공식 도움말을 다시 확인하고 날짜를 고친다. */

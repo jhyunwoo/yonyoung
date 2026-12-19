@@ -1,6 +1,6 @@
 import type { MiddlewareHandler } from "hono";
 import { secureHeaders } from "hono/secure-headers";
-import type HonoAppType from "../../types/honoAppType";
+import type { HonoAppEnv } from "../../shared/env/bindings";
 
 const API_CSP = [
   "default-src 'none'",
@@ -41,7 +41,7 @@ const isCspReportOnlyEnabled = (value: string | undefined): boolean => {
 };
 
 export const apiSecurityHeadersMiddleware: MiddlewareHandler<
-  HonoAppType
+  HonoAppEnv
 > = async (c, next) => {
   await baseSecureHeaders(c, async () => {
     await next();

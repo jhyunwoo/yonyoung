@@ -1,48 +1,45 @@
 import { type OpenAPIHono, createRoute } from "@hono/zod-openapi";
-import type HonoAppType from "../../types/honoAppType";
-import { ok } from "../../lib/http/response";
-import type { AppDependencies } from "../../lib/services/dependencies";
+import type { HonoAppEnv } from "../../shared/env/bindings";
+import type { Context } from "hono";
+import type { RecruitingPlanRepository } from "./recruiting-plan.model";
+import { ok } from "../../shared/http/response";
+import { scheduleRemovedUploadCleanup } from "../../shared/http/schedule-upload-cleanup";
+import { readBeforeUploadCleanup } from "../../shared/storage/upload-cleanup";
 import {
-  readBeforeUploadCleanup,
-  scheduleRemovedUploadCleanup,
-} from "../../lib/http/removed-upload-cleanup";
-import { requireAuthenticatedActor } from "../../shared/http/route-guards";
+  requireAuthenticatedActor,
+  type ActorDependencies,
+} from "../../shared/http/route-guards";
 import { readValidated } from "../../shared/http/validated-input";
-import {
-  hasMeaningfulRichTextHtml,
-  sanitizeRichTextHtml,
-} from "../../lib/content/rich-text";
+import { requireMeaningfulRichText } from "../../shared/content/rich-text";
 import {
   dataResponse,
   errorResponses,
   jsonBody,
-} from "../../lib/openapi/responses";
+} from "../../shared/openapi/responses";
 import {
   ApiRecruitingPlanSchema,
   ApiUpsertCurrentRecruitingPlanSchema,
 } from "./recruiting-plan.contract";
+import {
+  assertRecruitmentPeriod,
+  isPrivilegedActor,
+  sanitizeRecruitingPlanContentField,
+} from "./recruiting-plan.policy";
 import { AppError } from "../../shared/errors/AppError";
 
-type App = OpenAPIHono<HonoAppType>;
+type App = OpenAPIHono<HonoAppEnv>;
 
 /**
  * 이 feature 가 실제로 쓰는 것만 선언한다.
  * 애플리케이션 전체 dependency bag 을 받으면 무엇에 의존하는지 파일을 다 읽어야 알 수 있다.
  */
-export type RecruitingPlanRouteDependencies = Pick<
-  AppDependencies,
-  "resolveActor" | "getDataService" | "deleteUnreferencedUploads"
->;
-
-const isPrivilegedActor = (role: string): boolean =>
-  role === "president" || role === "vice_president";
-
-const sanitizeRecruitingPlanContentField = <T extends { content: string }>(
-  plan: T,
-): T => ({
-  ...plan,
-  content: sanitizeRichTextHtml(plan.content),
-});
+export type RecruitingPlanRouteDependencies = ActorDependencies & {
+  getDataService: (c: Context<HonoAppEnv>) => RecruitingPlanRepository;
+  deleteUnreferencedUploads: (
+    c: Context<HonoAppEnv>,
+    keys: readonly string[],
+  ) => Promise<void>;
+};
 
 const getCurrentRecruitingPlanRoute = createRoute({
   method: "get",
@@ -106,16 +103,12 @@ export const registerRecruitingPlanRoutes = (
 
     const body = readValidated(c, "json", ApiUpsertCurrentRecruitingPlanSchema);
 
-    const sanitizedContent = sanitizeRichTextHtml(body.content);
-    if (!hasMeaningfulRichTextHtml(sanitizedContent)) {
-      throw AppError.badRequest("세부 내용은 비워둘 수 없습니다.");
-    }
+    const sanitizedContent = requireMeaningfulRichText(
+      body.content,
+      "세부 내용은 비워둘 수 없습니다.",
+    );
 
-    if (body.recruitmentStartAt > body.recruitmentEndAt) {
-      throw AppError.badRequest(
-        "모집 시작 일시는 모집 종료 일시보다 늦을 수 없습니다.",
-      );
-    }
+    assertRecruitmentPeriod(body.recruitmentStartAt, body.recruitmentEndAt);
 
     const dataService = dependencies.getDataService(c);
     const before = await readBeforeUploadCleanup(() =>

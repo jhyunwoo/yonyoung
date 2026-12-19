@@ -3,8 +3,8 @@ import {
   createD1ViewCountStore,
   createNoopViewCountStore,
   isValidViewResourceType,
-  type ViewCountStore,
-} from "../lib/views/view-counts";
+} from "../features/page-views/view-counts";
+import type { ViewCountStore } from "../features/page-views/page-view.model";
 import {
   IDs,
   createDataServiceMock,

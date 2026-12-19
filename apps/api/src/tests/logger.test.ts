@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { loggerMiddleware, logError } from "../app/middleware/logger";
-import type HonoAppType from "../types/honoAppType";
+import { loggerMiddleware } from "../app/middleware/logger";
+import { logError } from "../shared/logging/request-log";
+import type { HonoAppEnv } from "../shared/env/bindings";
 import type { Context } from "hono";
 
 const createWaitUntilCollector = () => {
@@ -48,7 +49,7 @@ const createContext = (input?: {
       variables.set(key, value);
     },
     get: (key: string) => variables.get(key),
-  } as unknown as Context<HonoAppType>;
+  } as unknown as Context<HonoAppEnv>;
 
   return {
     context,

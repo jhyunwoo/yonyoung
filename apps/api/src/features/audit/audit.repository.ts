@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { isNull } from "drizzle-orm";
-import type createDB from "../../lib/db";
+import type { DbClient } from "../../platform/db/client";
 import { auditLogs, user } from "../../platform/db/schema";
 import { selectInChunks } from "../../platform/db/query-chunking";
 import {
@@ -11,9 +11,9 @@ import type {
   AuditActorEntity,
   AuditLogEntity,
   AuditResourceType,
-} from "../../lib/services/types";
+} from "./audit.model";
 
-type Database = ReturnType<typeof createDB>;
+type Database = DbClient;
 
 const toAuditActor = (input: {
   actorId: string | null;
@@ -241,5 +241,3 @@ export const createAuditRepository = (db: Database) => ({
     return listLatestAuditActorsByResourceId(db, resourceType, resourceIds);
   },
 });
-
-export type AuditRepository = ReturnType<typeof createAuditRepository>;

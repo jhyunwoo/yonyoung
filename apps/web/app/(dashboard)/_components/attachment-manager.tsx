@@ -7,36 +7,21 @@ import {
   type ApiAttachment,
   type ApiAttachmentScope,
 } from "@yonyoung/contracts";
-import { adminResourceApi } from "@/features/dashboard/api/admin-api/resources";
+import { adminResourceApi } from "@/features/dashboard/client/admin-api";
 import {
   PRESIGN_PATHS,
   resolveUploadContentType,
   uploadWithPresign,
-} from "@/features/dashboard/api/admin-api/upload";
+} from "@/features/media/client/presign-upload";
 import { AdminApiError } from "@/shared/http/http";
 import UploadProgressBar from "@/app/(dashboard)/_components/upload-progress-bar";
+import { isValidHttpUrl } from "@/shared/utils/is-valid-http-url";
+import { formatFileSize } from "@/shared/utils/format-file-size";
 
 type AttachmentManagerProps = {
   /** "activity": 활동 자료 (resourceId 필수), "site_donate": 후원 페이지 자료 */
   scope: ApiAttachmentScope;
   resourceId?: string;
-};
-
-/** 파일 크기를 사람이 읽기 좋은 단위로 변환합니다. */
-export const formatFileSize = (bytes: number): string => {
-  if (!Number.isFinite(bytes) || bytes < 0) {
-    return "0 B";
-  }
-  if (bytes < 1024) {
-    return `${bytes} B`;
-  }
-  if (bytes < 1024 * 1024) {
-    return `${(bytes / 1024).toFixed(1)} KB`;
-  }
-  if (bytes < 1024 * 1024 * 1024) {
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  }
-  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 };
 
 const readErrorMessage = (error: unknown): string => {
@@ -62,15 +47,6 @@ export const truncateFileName = (fileName: string): string => {
 /** 목록 끝에 붙일 sortOrder. 삭제로 번호가 비어도 기존 항목과 겹치지 않게 최댓값 + 1을 쓴다. */
 export const nextAttachmentSortOrder = (attachments: readonly ApiAttachment[]): number =>
   attachments.reduce((max, attachment) => Math.max(max, attachment.sortOrder), -1) + 1;
-
-const isValidHttpUrl = (value: string): boolean => {
-  try {
-    const parsed = new URL(value);
-    return parsed.protocol === "https:" || parsed.protocol === "http:";
-  } catch {
-    return false;
-  }
-};
 
 /**
  * 관리자용 첨부파일 관리 컴포넌트 (회계 자료, 월간연영회 PDF 등).

@@ -3,21 +3,21 @@
 import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import type { ApiGeneration, ApiUser } from "@yonyoung/contracts";
 import { readErrorMessage } from "@/shared/http/read-error-message";
-import { adminResourceApi } from "@/features/dashboard/api/admin-api/resources";
-import { type BulkMemberRoleValue } from "@/features/dashboard/members/member-role-options";
-import { buildMemberRoleLabel } from "@/features/dashboard/members/member-role-label";
+import { adminResourceApi } from "@/features/dashboard/client/admin-api";
+import { type BulkMemberRoleValue } from "@/features/dashboard/model/member-role-options";
+import { buildMemberRoleLabel } from "@/features/auth/model/member-role-label";
 import {
   buildMemberDirectoryFilterOptions,
   buildMemberGenerationNamesById,
   filterMemberDirectoryUsers,
-} from "@/features/dashboard/members/member-directory";
+} from "@/features/dashboard/model/member-directory";
 import {
   addVisibleUserIds,
   hasActiveMemberFilters,
   mergeUpdatedUsers,
   summarizeMemberSelection,
   toggleSelectedUserId,
-} from "@/features/dashboard/members/member-selection";
+} from "@/features/dashboard/model/member-selection";
 import { useConfirm } from "@/app/(dashboard)/_components/ui/confirm-provider";
 import MemberBulkToolbar from "@/app/(dashboard)/dashboard/settings/members/_components/member-bulk-toolbar";
 import MemberCard from "@/app/(dashboard)/dashboard/settings/members/_components/member-card";

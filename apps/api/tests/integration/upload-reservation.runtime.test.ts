@@ -1,6 +1,6 @@
 import { applyD1Migrations, env, type D1Migration } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
-import { createD1UploadReservationStore } from "../../src/lib/uploads/upload-reservation";
+import { createD1UploadReservationStore } from "../../src/features/uploads/upload-reservation";
 
 const db = env.db as D1Database;
 const GRACE_MS = 2 * 60 * 1000;

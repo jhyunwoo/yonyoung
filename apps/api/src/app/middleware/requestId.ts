@@ -1,5 +1,5 @@
 import type { MiddlewareHandler } from "hono";
-import type HonoAppType from "../../types/honoAppType";
+import type { HonoAppEnv } from "../../shared/env/bindings";
 
 const readIncomingRequestId = (request: Request): string | null => {
   const fromHeader = request.headers.get("x-request-id")?.trim();
@@ -15,7 +15,7 @@ const readIncomingRequestId = (request: Request): string | null => {
   return null;
 };
 
-export const requestIdMiddleware: MiddlewareHandler<HonoAppType> = async (
+export const requestIdMiddleware: MiddlewareHandler<HonoAppEnv> = async (
   c,
   next,
 ) => {

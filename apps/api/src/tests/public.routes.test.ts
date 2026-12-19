@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { buildSignedPublicObjectUrl } from "../lib/storage/presign";
+import { buildSignedPublicObjectUrl } from "../shared/storage/public-object-signature";
 import {
   IDs,
   createActivity,
@@ -1113,4 +1113,58 @@ describe("public route path canonicalization", () => {
     expect(canonical.status).toBe(200);
     expect(listPublicActivities).toHaveBeenCalledTimes(1);
   });
+
+  // 공개 라우트는 서로 다른 라우터(attachments · public · page-views)에 나뉘어 마운트된다.
+  // 정규형 검사는 앱 수준에서 모든 라우터보다 먼저 돈다. attachments 는 예전에 검사를 건너뛰던 라우터이고,
+  // public · page-views 는 회귀 방지로 함께 확인한다.
+  it.each([
+    {
+      router: "attachments",
+      encodedPath: "/api/public/attachment%73?scope=site_donate",
+      canonicalPath: "/api/public/attachments?scope=site_donate",
+      init: undefined,
+    },
+    {
+      router: "public",
+      encodedPath: "/api/public/generation%73",
+      canonicalPath: "/api/public/generations",
+      init: undefined,
+    },
+    {
+      router: "page-views",
+      encodedPath: "/api/public/page-view%73",
+      canonicalPath: "/api/public/page-views",
+      init: {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pageType: "home" }),
+      },
+    },
+  ])(
+    "$router 라우터의 공개 경로도 퍼센트 인코딩 철자는 404, 정규형은 200이다",
+    async ({ encodedPath, canonicalPath, init }) => {
+      const listAttachments = fn(async () => []);
+      const listGenerations = fn(async () => [createGeneration()]);
+      const recordPageView = fn(async () => undefined);
+      const app = createTestApp({
+        actor: null,
+        dataService: createDataServiceMock({
+          listAttachments,
+          listGenerations,
+          recordPageView,
+        }),
+      });
+
+      const encoded = await app.request(encodedPath, init);
+      const canonical = await app.request(canonicalPath, init);
+
+      expect(encoded.status).toBe(404);
+      expect(canonical.status).toBe(200);
+      expect(
+        listAttachments.mock.calls.length +
+          listGenerations.mock.calls.length +
+          recordPageView.mock.calls.length,
+      ).toBe(1);
+    },
+  );
 });

@@ -3,7 +3,7 @@ import LinktreeGroupDetail from "@/app/(dashboard)/_components/linktree-group-de
 import AdminReadErrorNotice from "@/app/(dashboard)/_components/admin-read-error";
 import { serverAuthGuard } from "@/features/auth/server/auth-guard";
 import { isAdminRole } from "@/features/auth/model/auth-shared";
-import { getAdminLinktreeById } from "@/features/dashboard/services/admin-read-service";
+import { getAdminLinktreeById } from "@/features/dashboard/server/admin-read-service";
 
 export default async function SettingsLinktreeDetailPage({
   params,

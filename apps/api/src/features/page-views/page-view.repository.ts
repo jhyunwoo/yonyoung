@@ -1,22 +1,21 @@
 import { and, eq, gte, isNull, lt, sql } from "drizzle-orm";
-import type createDB from "../../lib/db";
+import type { DbClient } from "../../platform/db/client";
 import {
   activities,
   exhibitions,
   pageViewEntries,
   pageViews,
 } from "../../platform/db/schema";
-import type {
-  DashboardPageViewStatsEntity,
-  PageViewAnalyticsEntity,
-  PageViewAnalyticsRange,
-  PageViewStatsEntity,
-} from "../../lib/services/types";
 import {
   normalizePageViewResourceId,
+  type DashboardPageViewStatsEntity,
+  type PageViewAnalyticsEntity,
+  type PageViewAnalyticsRange,
   type PageViewDevice,
+  type PageViewRepository,
+  type PageViewStatsEntity,
   type PageViewType,
-} from "../../lib/views/page-view-target";
+} from "./page-view.model";
 import {
   addDays,
   bucketSeries,
@@ -27,7 +26,7 @@ import {
   weekdayAverages,
 } from "./page-view-analytics";
 
-type Database = ReturnType<typeof createDB>;
+type Database = DbClient;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
@@ -36,7 +35,7 @@ const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
 const toKstDailyBucketStart = (timestamp: number): number =>
   Math.floor((timestamp + KST_OFFSET_MS) / DAY_MS) * DAY_MS - KST_OFFSET_MS;
 
-export const createPageViewRepository = (db: Database) => ({
+export const createPageViewRepository = (db: Database): PageViewRepository => ({
   async isActiveViewResource(
     pageType: PageViewType,
     resourceId: string | undefined,
@@ -528,5 +527,3 @@ export const createPageViewRepository = (db: Database) => ({
     };
   },
 });
-
-export type PageViewRepository = ReturnType<typeof createPageViewRepository>;

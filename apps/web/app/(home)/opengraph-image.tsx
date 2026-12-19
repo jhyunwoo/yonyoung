@@ -1,5 +1,9 @@
-import { OG_CONTENT_TYPE, OG_IMAGE_SIZE, renderOgCard } from "@/features/seo/og/og-card";
-import { PAGE_SEO } from "@/features/seo/metadata/page-seo";
+import {
+  OG_CONTENT_TYPE,
+  OG_IMAGE_SIZE,
+  renderOgCard,
+} from "@/features/seo/server/og-card";
+import { PAGE_SEO } from "@/features/seo/server/page-seo";
 
 export const alt = PAGE_SEO.home.title;
 export const size = OG_IMAGE_SIZE;

@@ -2,12 +2,12 @@
 
 import { z } from "zod";
 import { CACHE_TAGS } from "@/server/cache/tags";
+import type { AdminWriteActionResult } from "@/features/dashboard/model/admin-write-result";
 import {
   readNoContentSchema,
   writeRequest,
-  type AdminWriteActionResult,
-} from "@/features/dashboard/actions/admin-write-core";
-import { parseActionInput } from "@/features/dashboard/actions/action-input";
+} from "@/features/dashboard/server/admin-write-core";
+import { parseActionInput } from "@/features/dashboard/model/action-input";
 import {
   apiAttachmentSchema,
   apiCreateAttachmentInputSchema,

@@ -1,18 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type * as UploadModule from "@/features/dashboard/api/admin-api/upload";
+import type * as UploadModule from "@/features/media/client/presign-upload";
 
 const uploadWithPresignMock = vi.hoisted(() => vi.fn());
 
-vi.mock("@/features/dashboard/api/admin-api/upload", async (importOriginal) => {
+vi.mock("@/features/media/client/presign-upload", async (importOriginal) => {
   const actual = await importOriginal<typeof UploadModule>();
   return { ...actual, uploadWithPresign: uploadWithPresignMock };
 });
 
-import { PRESIGN_PATHS } from "@/features/dashboard/api/admin-api/upload";
+import { PRESIGN_PATHS } from "@/features/media/client/presign-upload";
 import {
   type UploadedCover,
   uploadCoverOnce,
-} from "@/features/media/upload/upload-cover-once";
+} from "@/features/media/client/upload-cover-once";
 
 const coverFile = new File(["cover"], "cover.jpg", { type: "image/jpeg" });
 

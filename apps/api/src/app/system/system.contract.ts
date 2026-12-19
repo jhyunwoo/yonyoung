@@ -1,5 +1,5 @@
 import { createRoute } from "@hono/zod-openapi";
-import { errorResponses } from "../../lib/openapi/responses";
+import { errorResponses } from "../../shared/openapi/responses";
 import { z } from "../../shared/openapi/zod";
 
 export const healthCheckSchema = z.object({

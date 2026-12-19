@@ -3,7 +3,7 @@ import {
   resolveAuthAllowedHosts,
   resolveCrossSubDomainCookieDomain,
   shouldEnableCrossSubDomainCookies,
-} from "../lib/auth";
+} from "../platform/auth/better-auth";
 
 describe("resolveCrossSubDomainCookieDomain", () => {
   it("workers.dev 서브도메인에서 루트 도메인을 반환한다", () => {

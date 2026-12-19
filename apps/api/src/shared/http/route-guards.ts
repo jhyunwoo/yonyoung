@@ -1,11 +1,14 @@
 import type { Context } from "hono";
-import { can } from "../../lib/authorization/policy";
-import type { Action, Actor, Resource } from "../../lib/authorization/types";
-import type { AppDependencies } from "../../lib/services/dependencies";
+import { can } from "../authorization/policy";
+import type { Action, Actor, Resource } from "../authorization/types";
 
 /** actor 해석에 필요한 것만 받는다. 라우트 가드는 나머지 의존성을 알 필요가 없다. */
-export type ActorDependencies = Pick<AppDependencies, "resolveActor">;
-import type HonoAppType from "../../types/honoAppType";
+export type ResolveActor = (
+  c: Context<HonoAppEnv>,
+) => Promise<Actor | null> | Actor | null;
+
+export type ActorDependencies = { resolveActor: ResolveActor };
+import type { HonoAppEnv } from "../env/bindings";
 import { AppError } from "../errors/AppError";
 
 /**
@@ -16,7 +19,7 @@ import { AppError } from "../errors/AppError";
  * route contract의 성공 응답으로 좁혀지므로 `Promise<any>` 주석이 필요 없다.
  */
 export const requireAuthenticatedActor = async (
-  c: Context<HonoAppType>,
+  c: Context<HonoAppEnv>,
   dependencies: ActorDependencies,
 ): Promise<Actor> => {
   const existingActor = c.get("actor");

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createMemoryMcpConnectionStore } from "../features/mcp/mcp-connection-store";
+import { createMemoryMcpConnectionStore } from "../platform/auth/mcp-connection-store";
 import { IDs, createActor, createTestApp } from "./test-helpers";
 
 const createWebApp = (input: {

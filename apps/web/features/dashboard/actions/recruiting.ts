@@ -1,9 +1,7 @@
 "use server";
 
-import {
-  writeRequest,
-  type AdminWriteActionResult,
-} from "@/features/dashboard/actions/admin-write-core";
+import type { AdminWriteActionResult } from "@/features/dashboard/model/admin-write-result";
+import { writeRequest } from "@/features/dashboard/server/admin-write-core";
 import { CACHE_TAGS } from "@/server/cache/tags";
 import {
   apiRecruitingPlanSchema,

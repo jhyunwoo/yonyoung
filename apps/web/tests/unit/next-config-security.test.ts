@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import nextConfig from "../../next.config";
+import nextConfig from "@/next.config";
 
 describe("next.config security headers", () => {
   it("sets security headers on non-API routes", async () => {

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { ApiUser } from "@yonyoung/contracts";
-import { readMemberGenerationNameText } from "@/features/dashboard/members/member-directory";
+import { readMemberGenerationNameText } from "@/features/dashboard/model/member-directory";
 import { formatKoreanDate } from "@/shared/utils/date-formatters";
 import LastUpdatedMeta from "@/app/(dashboard)/_components/last-updated-meta";
 

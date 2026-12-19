@@ -1,11 +1,11 @@
 "use server";
 
 import { z } from "zod";
+import type { AdminWriteActionResult } from "@/features/dashboard/model/admin-write-result";
 import {
   readNoContentSchema,
   writeRequest,
-  type AdminWriteActionResult,
-} from "@/features/dashboard/actions/admin-write-core";
+} from "@/features/dashboard/server/admin-write-core";
 import { CACHE_TAGS, publicExhibitionTag } from "@/server/cache/tags";
 import {
   apiCreateExhibitionImageInputSchema,
@@ -74,7 +74,8 @@ export const deleteExhibitionAction = async (
     path: `/exhibitions/${encodeURIComponent(id)}`,
     method: "DELETE",
     responseSchema: readNoContentSchema,
-    accessScope: "leadership",
+    // 전시 삭제는 회장만 한다(API 역할 매트릭스와 상세 화면의 canDelete 와 같은 규칙).
+    accessScope: "president",
     tags: exhibitionTags(id),
   });
 };

@@ -7,7 +7,7 @@ import {
   normalizeLinktreeName,
   readLinktreeErrorMessage,
   sortLinktreesByName,
-} from "@/app/(dashboard)/_components/linktree-shared";
+} from "@/features/dashboard/model/linktree";
 import { readActivityErrorMessage } from "@/app/(dashboard)/dashboard/[generationName]/activities/_components/activity-shared";
 import { readExhibitionErrorMessage } from "@/app/(dashboard)/dashboard/[generationName]/exhibitions/_components/exhibition-shared";
 import {
@@ -19,7 +19,7 @@ import {
   readNormalizedGenerationIds,
   sortGenerationsBySortOrderDesc,
   validateGenerationFormInput,
-} from "@/app/(dashboard)/dashboard/settings/generations/generation-management-shared";
+} from "@/features/dashboard/model/generation-management";
 import type { ApiGeneration, ApiLinktree, ApiUser } from "@yonyoung/contracts";
 
 describe("dashboard shared helpers", () => {

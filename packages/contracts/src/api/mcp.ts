@@ -262,7 +262,7 @@ export const MCP_TOOL_CATALOG = [
     description:
       "활동 세부 이미지 하나를 삭제합니다. 실행 전에 사용자에게 꼭 확인하세요.",
     category: "activities",
-    exposure: can(["activity", "delete"]),
+    exposure: can(["activity", "update"]),
     readOnly: false,
     destructive: true,
     examplePrompt: "흔들린 사진 한 장을 지워줘",

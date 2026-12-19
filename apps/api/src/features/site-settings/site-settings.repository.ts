@@ -5,17 +5,18 @@ import {
   apiHomeHeroTypeSchema,
   type ApiHomeHeroItem,
 } from "@yonyoung/contracts/site-settings";
-import type createDB from "../../lib/db";
+import type { DbClient } from "../../platform/db/client";
 import { siteSettings } from "../../platform/db/schema";
-import type { SiteSettingsEntity } from "../../lib/services/types";
+import type {
+  SiteSettingsEntity,
+  SiteSettingsRepository,
+} from "./site-settings.model";
+import { normalizeInstagramId } from "./site-settings.policy";
 
-type Database = ReturnType<typeof createDB>;
+type Database = DbClient;
 
 // 사이트 설정은 행이 하나뿐인 싱글턴 테이블이다.
 const SITE_SETTINGS_SINGLETON_ID = "default";
-
-const normalizeInstagramId = (value: string): string =>
-  value.trim().replace(/^@+/, "");
 
 // 저장할 때 검증하므로 모르는 값은 없어야 하지만, 컬럼이 자유 문자열이라 읽을 때 한 번 더 좁힌다.
 const toHomeHeroType = (value: string): SiteSettingsEntity["homeHeroType"] => {
@@ -77,7 +78,9 @@ const toSiteSettingsEntity = (
   };
 };
 
-export const createSiteSettingsRepository = (db: Database) => {
+export const createSiteSettingsRepository = (
+  db: Database,
+): SiteSettingsRepository => {
   const getSiteSettings = async (): Promise<SiteSettingsEntity> => {
     const row =
       (await db.query.siteSettings.findFirst({
@@ -174,7 +177,3 @@ export const createSiteSettingsRepository = (db: Database) => {
     },
   };
 };
-
-export type SiteSettingsRepository = ReturnType<
-  typeof createSiteSettingsRepository
->;

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import worker from "../../src/index";
-import type { Bindings } from "../../src/bindings/types";
+import type { Bindings } from "../../src/shared/env/bindings";
 
 describe("public API cached entrypoint", () => {
   it("공개 GET 요청만 인증 헤더를 제거해 캐시 전용 entrypoint로 전달한다", async () => {

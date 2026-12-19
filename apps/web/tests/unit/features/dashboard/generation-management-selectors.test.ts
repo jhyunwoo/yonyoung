@@ -9,11 +9,11 @@ import {
   resolveActiveRoleFilter,
   resolveSelectedGenerationId,
   toGenerationFormValues,
-} from "@/app/(dashboard)/dashboard/settings/generations/generation-management-selectors";
+} from "@/features/dashboard/model/generation-management-selectors";
 import {
   USER_ROLE_FILTER_ALL,
   USER_ROLE_FILTER_NONE,
-} from "@/app/(dashboard)/dashboard/settings/generations/generation-management-shared";
+} from "@/features/dashboard/model/generation-management";
 
 const createGeneration = (
   overrides: Partial<ApiGeneration> & Pick<ApiGeneration, "id">,

@@ -29,6 +29,7 @@ import type * as ApiExhibitions from "../features/exhibitions/exhibition.contrac
 import type * as ApiGenerations from "../features/generations/generation.contract";
 import type * as ApiGraduationSnap from "../features/graduation-snap/graduation-snap.contract";
 import type * as ApiLinktree from "../features/linktree/linktree.contract";
+import type * as ApiPageViews from "../features/page-views/page-view.contract";
 import type * as ApiRecruiting from "../features/recruiting-plan/recruiting-plan.contract";
 import type * as ApiSiteSettings from "../features/site-settings/site-settings.contract";
 import type * as ApiUploads from "../features/uploads/upload.contract";
@@ -118,6 +119,32 @@ export type ResponseContractCompatibility = [
     IsAssignable<
       Output<typeof ApiLinktree.ApiLinktreeSchema>,
       Input<typeof SharedLinktree.apiLinktreeSchema>
+    >
+  >,
+  // 웹 대시보드의 getDashboardPageViewStats는 /admin/page-views/dashboard 응답을 ApiPageViewStats로 읽는다.
+  Expect<
+    IsAssignable<
+      Output<typeof ApiPageViews.ApiDashboardPageViewStatsSchema>,
+      Input<typeof SharedDashboard.apiPageViewStatsSchema>
+    >
+  >,
+  Expect<
+    IsAssignable<
+      Output<typeof ApiPageViews.ApiPageViewAnalyticsSchema>,
+      Input<typeof SharedDashboard.apiPageViewAnalyticsSchema>
+    >
+  >,
+  Expect<
+    IsAssignable<
+      Output<typeof ApiPageViews.ApiVisitorInsightsSchema>,
+      Input<typeof SharedDashboard.apiVisitorInsightsSchema>
+    >
+  >,
+  // 공유 스키마가 없다. 웹 useViewCounts는 GET /api/public/views의 data를 Record<string, number>로 읽는다.
+  Expect<
+    IsAssignable<
+      Output<typeof ApiPageViews.ApiViewCountsResponseSchema>,
+      Record<string, number>
     >
   >,
   Expect<
@@ -229,6 +256,13 @@ export type RequestContractCompatibility = [
     IsAssignable<
       Output<typeof SharedLinktree.apiUpdateLinktreeInputSchema>,
       Input<typeof ApiLinktree.ApiUpdateLinktreeSchema>
+    >
+  >,
+  // 웹 PageViewTracker는 pageType을 ApiInsightsPageType으로 받아 POST /api/public/page-views에 보낸다.
+  Expect<
+    IsAssignable<
+      SharedDashboard.ApiInsightsPageType,
+      Input<typeof ApiPageViews.ApiRecordPageViewRequestSchema>["pageType"]
     >
   >,
   Expect<

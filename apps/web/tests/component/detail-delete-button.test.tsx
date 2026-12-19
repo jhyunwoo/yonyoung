@@ -12,7 +12,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: pushMock }),
 }));
 
-vi.mock("@/features/dashboard/api/admin-api/resources", () => ({
+vi.mock("@/features/dashboard/client/admin-api", () => ({
   adminResourceApi: {
     deleteActivity: deleteActivityMock,
     deleteExhibition: deleteExhibitionMock,

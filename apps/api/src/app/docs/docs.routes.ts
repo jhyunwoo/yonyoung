@@ -6,20 +6,17 @@ import {
   OPENAPI_BASE_DOCUMENT,
   OPENAPI_JSON_PATHS,
   OPENAPI_UI_PATHS,
-} from "../openapi";
-import { runInBackground } from "../../lib/http/background-task";
+} from "./openapi";
+import { runInBackground } from "../../shared/http/background-task";
 import { AppError } from "../../shared/errors/AppError";
-import { enrichOpenApiDocument } from "../../lib/openapi/enrich";
-import {
-  mergeOpenApiDocuments,
-  type OpenAPIDocument,
-} from "../../lib/openapi/merge";
-import { errorResponses } from "../../lib/openapi/responses";
-import { ApiOpenApiDocumentSchema } from "../../shared/openapi/openapi-document.contract";
-import type { AppDependencies } from "../../lib/services/dependencies";
-import type HonoAppType from "../../types/honoAppType";
+import { enrichOpenApiDocument } from "./enrich";
+import { mergeOpenApiDocuments, type OpenAPIDocument } from "./merge";
+import { errorResponses } from "../../shared/openapi/responses";
+import { ApiOpenApiDocumentSchema } from "./openapi-document.contract";
+import type { AppDependencies } from "../dependencies";
+import type { HonoAppEnv } from "../../shared/env/bindings";
 
-type App = OpenAPIHono<HonoAppType>;
+type App = OpenAPIHono<HonoAppEnv>;
 
 /**
  * 이 feature 가 실제로 쓰는 것만 선언한다.
@@ -85,7 +82,7 @@ const createDocsUiRoute = (path: string, operationId: string) =>
   });
 
 const buildOpenApiDocument = async (
-  c: Context<HonoAppType>,
+  c: Context<HonoAppEnv>,
   app: App,
   dependencies: DocsRouteDependencies,
 ) => {
@@ -98,7 +95,7 @@ const buildOpenApiDocument = async (
   return enrichOpenApiDocument(merged);
 };
 
-const readAuthSchemaCacheSignature = (c: Context<HonoAppType>): string => {
+const readAuthSchemaCacheSignature = (c: Context<HonoAppEnv>): string => {
   const env = c.env;
   return [
     env?.BETTER_AUTH_URL ?? "",
@@ -109,7 +106,7 @@ const readAuthSchemaCacheSignature = (c: Context<HonoAppType>): string => {
   ].join("|");
 };
 
-const readOpenApiDocumentCacheKey = (c: Context<HonoAppType>): string => {
+const readOpenApiDocumentCacheKey = (c: Context<HonoAppEnv>): string => {
   return `${new URL(c.req.url).origin}|${readAuthSchemaCacheSignature(c)}`;
 };
 
@@ -125,12 +122,12 @@ const cacheOpenApiDocument = (
   });
 };
 
-const setDocsCacheHeaders = (c: Context<HonoAppType>): void => {
+const setDocsCacheHeaders = (c: Context<HonoAppEnv>): void => {
   c.header("Cache-Control", DOCS_CACHE_CONTROL);
 };
 
 const assertDocsEnabled = (
-  c: Context<HonoAppType>,
+  c: Context<HonoAppEnv>,
   dependencies: DocsRouteDependencies,
 ): void => {
   if (!dependencies.isDocsEnabled(c)) {
@@ -197,7 +194,7 @@ export const registerDocsRoutes = (app: App, dependencies: AppDependencies) => {
     });
   }
 
-  const scalarReference = Scalar<HonoAppType>({
+  const scalarReference = Scalar<HonoAppEnv>({
     url: "/api/openapi.json",
     pageTitle: "Yonyoung API Docs",
     theme: "saturn",

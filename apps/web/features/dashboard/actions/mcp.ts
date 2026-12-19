@@ -1,10 +1,10 @@
 "use server";
 
+import type { AdminWriteActionResult } from "@/features/dashboard/model/admin-write-result";
 import {
   readNoContentSchema,
   writeRequest,
-  type AdminWriteActionResult,
-} from "@/features/dashboard/actions/admin-write-core";
+} from "@/features/dashboard/server/admin-write-core";
 
 export const revokeMcpConnectionAction = async (
   clientId: string,

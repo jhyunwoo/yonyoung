@@ -2,8 +2,8 @@
 
 import { IMAGE_UPLOAD_ACCEPT } from "@yonyoung/contracts";
 import { useMemo } from "react";
-import type { UploadImageItem } from "@/features/media/upload/image-upload-state";
-import type { DetailImageField } from "@/features/media/upload/use-detail-image-field";
+import type { UploadImageItem } from "@/features/media/client/image-upload-state";
+import type { DetailImageField } from "@/features/media/client/use-detail-image-field";
 import SortableImageGrid from "@/app/(dashboard)/_components/sortable-image-grid";
 import UploadProgressBar from "@/app/(dashboard)/_components/upload-progress-bar";
 import {

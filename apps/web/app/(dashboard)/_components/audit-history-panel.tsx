@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { adminResourceApi } from "@/features/dashboard/api/admin-api/resources";
+import { adminResourceApi } from "@/features/dashboard/client/admin-api";
 import type { ApiAuditLog, ApiAuditResourceType } from "@yonyoung/contracts";
 import { formatKoreanDate } from "@/shared/utils/date-formatters";
 import {
   formatAuditActionLabel,
   formatAuditActor,
-} from "@/features/dashboard/ui/audit-display";
+} from "@/features/dashboard/model/audit-display";
 import { Skeleton } from "@/components/ui/skeleton";
 
 type AuditHistoryPanelProps = {

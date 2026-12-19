@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { readImageDimensions } from "@/features/media/images/read-image-dimensions";
+import { readImageDimensions } from "@/features/media/client/read-image-dimensions";
 
 /** onload/onerror를 제어할 수 있는 가짜 Image 클래스를 만들어 전역에 주입한다. */
 const stubImageElement = (options: {

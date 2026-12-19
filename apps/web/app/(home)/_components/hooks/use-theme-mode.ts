@@ -9,7 +9,7 @@ import {
   resolveTheme,
   storeThemeMode,
   type ThemeMode,
-} from "@/features/public/theme/theme-mode";
+} from "@/features/public/client/theme-mode";
 
 /**
  * 테마 모드 상태와 `<html>` 동기화를 담당한다.

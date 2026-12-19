@@ -3,7 +3,7 @@ import {
   invalidateR2UsageCache,
   readR2TotalUsageBytes,
   readR2TotalUsageBytesCached,
-} from "../lib/storage/usage";
+} from "../platform/storage/r2-usage";
 
 const noSleep = async (): Promise<void> => undefined;
 

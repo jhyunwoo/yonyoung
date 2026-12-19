@@ -1,10 +1,10 @@
 "use server";
 
+import type { AdminWriteActionResult } from "@/features/dashboard/model/admin-write-result";
 import {
   readNoContentSchema,
   writeRequest,
-  type AdminWriteActionResult,
-} from "@/features/dashboard/actions/admin-write-core";
+} from "@/features/dashboard/server/admin-write-core";
 import { CACHE_TAGS } from "@/server/cache/tags";
 import {
   apiCreateGenerationInputSchema,
@@ -77,7 +77,8 @@ export const deleteGenerationAction = async (
     path: `/generations/${encodeURIComponent(id)}`,
     method: "DELETE",
     responseSchema: readNoContentSchema,
-    accessScope: "leadership",
+    // 기수 삭제는 회장만 한다(API 역할 매트릭스의 generation:delete).
+    accessScope: "president",
     tags: GENERATION_CACHE_TAGS,
   });
 };

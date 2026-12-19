@@ -6,14 +6,14 @@ import {
   toPathSankey,
   toReferrerSankey,
   type SankeyData,
-} from "@/features/dashboard/stats/insights-chart-data";
+} from "@/features/dashboard/model/insights-chart-data";
 import {
   formatCount,
   NEUTRAL_COLOR,
   PAGE_TYPE_COLOR,
   PAGE_TYPE_LABEL,
   referrerLabel,
-} from "@/features/dashboard/stats/insights-format";
+} from "@/features/dashboard/model/insights-format";
 import ChartCard from "./chart-card";
 
 const LABEL_TO_COLOR = new Map<string, string>(

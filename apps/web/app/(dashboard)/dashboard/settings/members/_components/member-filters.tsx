@@ -1,6 +1,6 @@
 "use client";
 
-import type { MemberDirectoryFilterOptions } from "@/features/dashboard/members/member-directory";
+import type { MemberDirectoryFilterOptions } from "@/features/dashboard/model/member-directory";
 
 export type MemberFilterState = {
   query: string;

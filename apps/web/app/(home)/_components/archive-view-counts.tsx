@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, type ReactNode } from "react";
-import { useViewCounts } from "@/features/public/services/use-view-counts";
+import { useViewCounts } from "@/features/public/client/use-view-counts";
 import ViewCountBadge from "@/app/(home)/_components/view-count-badge";
 
 type ViewCounts = Record<string, number>;

@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 import { runAtomically } from "../../platform/db/batch";
-import type createDB from "../../lib/db";
+import type { DbClient } from "../../platform/db/client";
 import {
   activities,
   activityImages,
@@ -9,8 +9,9 @@ import {
 import type {
   ActivityEntity,
   ActivityImageEntity,
+  ActivityRepository,
   ImageDimensionsInput,
-} from "../../lib/services/types";
+} from "./activity.model";
 import { selectInChunks } from "../../platform/db/query-chunking";
 import {
   sortBySortOrder,
@@ -19,7 +20,7 @@ import {
 } from "../../platform/db/row-values";
 import { listLatestAuditActorsByResourceId } from "../audit/audit.repository";
 
-type Database = ReturnType<typeof createDB>;
+type Database = DbClient;
 type ActivityRow = typeof activities.$inferSelect;
 
 export type CreateActivityInput = {
@@ -234,7 +235,7 @@ const mapActivitiesWithImages = async (
 export const createActivityRepository = (
   db: Database,
   database: D1Database,
-) => {
+): ActivityRepository => {
   const findActiveActivity = (id: string) =>
     db.query.activities.findFirst({
       where: and(eq(activities.id, id), isNull(activities.deletedAt)),
@@ -616,5 +617,3 @@ export const createActivityRepository = (
     },
   };
 };
-
-export type ActivityRepository = ReturnType<typeof createActivityRepository>;

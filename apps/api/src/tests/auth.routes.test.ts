@@ -1,17 +1,17 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { registerAuthRoutes } from "../features/auth/auth.routes";
-import type HonoAppType from "../types/honoAppType";
+import type { HonoAppEnv } from "../shared/env/bindings";
 
-vi.mock("../lib/auth", () => ({
+vi.mock("../platform/auth/better-auth", () => ({
   createAuth: vi.fn(),
 }));
 
-import { createAuth } from "../lib/auth";
+import { createAuth } from "../platform/auth/better-auth";
 
 describe("auth routes", () => {
   const mockCreateAuth = vi.mocked(createAuth);
-  const bindings = { db: {} as D1Database } as HonoAppType["Bindings"];
+  const bindings = { db: {} as D1Database } as HonoAppEnv["Bindings"];
 
   beforeEach(() => {
     mockCreateAuth.mockReset();
@@ -21,7 +21,7 @@ describe("auth routes", () => {
     const handler = vi.fn(async () => new Response("ok", { status: 200 }));
     mockCreateAuth.mockReturnValue({ handler } as never);
 
-    const app = new OpenAPIHono<HonoAppType>();
+    const app = new OpenAPIHono<HonoAppEnv>();
     registerAuthRoutes(app);
 
     const response = await app.request("/api/auth/get-session", {
@@ -41,7 +41,7 @@ describe("auth routes", () => {
     const handler = vi.fn(async () => new Response("ok", { status: 200 }));
     mockCreateAuth.mockReturnValue({ handler } as never);
 
-    const app = new OpenAPIHono<HonoAppType>();
+    const app = new OpenAPIHono<HonoAppEnv>();
     registerAuthRoutes(app);
 
     const response = await app.request("/api/auth/sign-in/email", {
@@ -63,8 +63,8 @@ describe("auth routes", () => {
 
   describe("OAuth 클라이언트 등록 횟수 제한", () => {
     const register = (
-      app: OpenAPIHono<HonoAppType>,
-      env: HonoAppType["Bindings"],
+      app: OpenAPIHono<HonoAppEnv>,
+      env: HonoAppEnv["Bindings"],
     ) =>
       app.request(
         "/api/auth/oauth2/register",
@@ -83,7 +83,7 @@ describe("auth routes", () => {
       const handler = vi.fn(async () => new Response("ok", { status: 200 }));
       mockCreateAuth.mockReturnValue({ handler } as never);
       const limit = vi.fn(async () => ({ success: false }));
-      const app = new OpenAPIHono<HonoAppType>();
+      const app = new OpenAPIHono<HonoAppEnv>();
       registerAuthRoutes(app);
 
       const response = await register(app, {
@@ -102,7 +102,7 @@ describe("auth routes", () => {
     it("한도 안이면 Better Auth에 위임한다", async () => {
       const handler = vi.fn(async () => new Response("ok", { status: 200 }));
       mockCreateAuth.mockReturnValue({ handler } as never);
-      const app = new OpenAPIHono<HonoAppType>();
+      const app = new OpenAPIHono<HonoAppEnv>();
       registerAuthRoutes(app);
 
       const response = await register(app, {
@@ -119,7 +119,7 @@ describe("auth routes", () => {
     it("바인딩이 없거나 한도 조회가 실패하면 등록을 막지 않는다", async () => {
       const handler = vi.fn(async () => new Response("ok", { status: 200 }));
       mockCreateAuth.mockReturnValue({ handler } as never);
-      const app = new OpenAPIHono<HonoAppType>();
+      const app = new OpenAPIHono<HonoAppEnv>();
       registerAuthRoutes(app);
 
       expect((await register(app, bindings)).status).toBe(200);
@@ -141,8 +141,8 @@ describe("auth routes", () => {
 
   describe("로그인 시작 횟수 제한", () => {
     const signIn = (
-      app: OpenAPIHono<HonoAppType>,
-      env: HonoAppType["Bindings"],
+      app: OpenAPIHono<HonoAppEnv>,
+      env: HonoAppEnv["Bindings"],
     ) =>
       app.request(
         "/api/auth/sign-in/social",
@@ -161,7 +161,7 @@ describe("auth routes", () => {
       const handler = vi.fn(async () => new Response("ok", { status: 200 }));
       mockCreateAuth.mockReturnValue({ handler } as never);
       const limit = vi.fn(async () => ({ success: false }));
-      const app = new OpenAPIHono<HonoAppType>();
+      const app = new OpenAPIHono<HonoAppEnv>();
       registerAuthRoutes(app);
 
       const response = await signIn(app, {
@@ -179,7 +179,7 @@ describe("auth routes", () => {
     it("한도 안이거나 바인딩이 없거나 한도 조회가 실패하면 로그인을 막지 않는다", async () => {
       const handler = vi.fn(async () => new Response("ok", { status: 200 }));
       mockCreateAuth.mockReturnValue({ handler } as never);
-      const app = new OpenAPIHono<HonoAppType>();
+      const app = new OpenAPIHono<HonoAppEnv>();
       registerAuthRoutes(app);
 
       expect((await signIn(app, bindings)).status).toBe(200);
@@ -205,7 +205,7 @@ describe("auth routes", () => {
       const handler = vi.fn(async () => new Response("ok", { status: 200 }));
       mockCreateAuth.mockReturnValue({ handler } as never);
       const limit = vi.fn(async () => ({ success: false }));
-      const app = new OpenAPIHono<HonoAppType>();
+      const app = new OpenAPIHono<HonoAppEnv>();
       registerAuthRoutes(app);
 
       const response = await signIn(app, {
@@ -223,7 +223,7 @@ describe("auth routes", () => {
   it("정규화되지 않은 경로는 Better Auth에 넘기지 않는다", async () => {
     const handler = vi.fn(async () => new Response("ok", { status: 200 }));
     mockCreateAuth.mockReturnValue({ handler } as never);
-    const app = new OpenAPIHono<HonoAppType>();
+    const app = new OpenAPIHono<HonoAppEnv>();
     registerAuthRoutes(app);
 
     for (const path of [
@@ -250,7 +250,7 @@ describe("auth routes", () => {
     const handler = vi.fn(async () => new Response("{}", { status: 200 }));
     mockCreateAuth.mockReturnValue({ handler } as never);
 
-    const app = new OpenAPIHono<HonoAppType>();
+    const app = new OpenAPIHono<HonoAppEnv>();
     registerAuthRoutes(app);
 
     const hidden = await app.request(
@@ -274,7 +274,7 @@ describe("auth routes", () => {
     const handler = vi.fn(async (_request: Request) => new Response(null, { status: 302 }));
     mockCreateAuth.mockReturnValue({ handler } as never);
 
-    const app = new OpenAPIHono<HonoAppType>();
+    const app = new OpenAPIHono<HonoAppEnv>();
     registerAuthRoutes(app);
 
     await app.request("/api/auth/oauth2/authorize", {

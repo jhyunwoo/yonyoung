@@ -10,7 +10,7 @@ vi.mock("next/cache", () => ({
   cacheTag: cacheTagMock,
 }));
 
-import { fetchGenerationsFromServer } from "@/features/dashboard/generation/generation-fetcher";
+import { fetchGenerationsFromServer } from "@/features/dashboard/server/generation-fetcher";
 
 const generation = (id: string, sortOrder: number) => ({
   id,
@@ -29,7 +29,7 @@ const jsonResponse = (body: unknown, status = 200) =>
     headers: { "content-type": "application/json" },
   });
 
-describe("features/dashboard/generation/generation-fetcher", () => {
+describe("features/dashboard/server/generation-fetcher", () => {
   const originalApiBaseUrl = process.env.API_BASE_URL;
 
   beforeEach(() => {

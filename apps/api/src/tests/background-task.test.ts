@@ -1,14 +1,14 @@
 import type { Context } from "hono";
 import { describe, expect, it, vi } from "vitest";
-import { runInBackground } from "../lib/http/background-task";
-import type HonoAppType from "../types/honoAppType";
+import { runInBackground } from "../shared/http/background-task";
+import type { HonoAppEnv } from "../shared/env/bindings";
 
 const createContext = (
   input?: {
     executionCtx?: ExecutionContext;
     throwOnExecutionCtx?: boolean;
   },
-): Context<HonoAppType> => {
+): Context<HonoAppEnv> => {
   const context = {} as {
     executionCtx?: ExecutionContext;
   };
@@ -23,7 +23,7 @@ const createContext = (
     context.executionCtx = input.executionCtx;
   }
 
-  return context as unknown as Context<HonoAppType>;
+  return context as unknown as Context<HonoAppEnv>;
 };
 
 describe("runInBackground", () => {

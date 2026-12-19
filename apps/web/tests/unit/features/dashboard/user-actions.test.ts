@@ -31,7 +31,7 @@ vi.mock("@/features/auth/server/auth-guard", () => ({
   },
 }));
 
-vi.mock("@/features/dashboard/actions/admin-write-access", () => ({
+vi.mock("@/features/dashboard/server/admin-write-access", () => ({
   assertAdminWriteAccess: assertAdminWriteAccessMock,
 }));
 

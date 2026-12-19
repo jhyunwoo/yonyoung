@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   buildUploadObjectKeyPrefix,
-  createR2PresignService,
   isUploadObjectKeyPrefixOwnedBy,
-} from "../lib/storage/presign";
+} from "../shared/storage/object-keys";
+import { createR2PresignService } from "../features/uploads/r2-presign-service";
 
 describe("multipart presigned URL checksum policy", () => {
   it("자동 CRC 파라미터 없이 Content-Length를 서명한다", async () => {

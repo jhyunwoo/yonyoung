@@ -109,7 +109,7 @@ App Router의 route group 두 개가 각각 독립적인 루트 레이아웃과 
 - `app/api/[...path]`: 허용된 일반 API를 같은 origin으로 프록시
 - `app/api/auth/[...path]`: Better Auth 요청과 `Set-Cookie`를 보존하는 인증 전용 프록시
 - `app/api/internal/*`: 클라이언트 오류와 Web Vitals 수집
-- `app/(home)/**/opengraph-image.tsx`: 라우트별 Open Graph 이미지(`features/seo/og/og-card.tsx`로 그린다)
+- `app/(home)/**/opengraph-image.tsx`: 라우트별 Open Graph 이미지(`features/seo/server/og-card.tsx`로 그린다)
 - `app/manifest.ts`, `app/robots.ts`, `app/sitemap.ts`: PWA·검색 엔진 메타데이터
 
 `/archive`는 `next.config.ts`에서 `/archive/records`로 영구 리디렉션됩니다.
@@ -127,20 +127,24 @@ App Router의 route group 두 개가 각각 독립적인 루트 레이아웃과 
 │   ├── robots.ts
 │   └── sitemap.ts
 ├── components/ui/              # route group에 종속되지 않는 공용 UI
-├── features/
-│   ├── auth/                   # 세션, 역할, 인증 가드
-│   ├── dashboard/              # 관리자 서버 액션, API, 캐시, 도메인 로직
-│   ├── media/                  # 이미지, 리치 텍스트, 업로드
-│   ├── public/                 # 공개 API 읽기 모델과 서비스
-│   └── seo/                    # 메타데이터, JSON-LD, OG
+├── features/                   # 도메인 로직. 각 feature 는 model/ server/ actions/ client/ 로 나뉜다(컴포넌트 없음)
+│   ├── auth/                   # 세션, 역할, 인증 가드, 프로필 모델
+│   ├── dashboard/              # model(순수 규칙) · server(읽기·쓰기 코어) · actions(서버 액션) · client(admin-api)
+│   ├── media/                  # model(이미지·리치 텍스트 규칙) · server · client(업로드 훅·presign)
+│   ├── public/                 # model · server(공개 읽기·캐시) · client(조회수·테마)
+│   └── seo/                    # model(JSON-LD 빌더) · server(메타데이터·OG)
 ├── server/
 │   ├── cache/                  # Next cache tag 정의
 │   ├── http/                   # timeout, API 클라이언트, 요청 컨텍스트
 │   ├── observability/          # 구조화 로그와 민감정보 제거
 │   └── security/               # 프록시 allowlist, CSRF, body limit, origin 검사
-├── shared/
+├── shared/                     # 도메인 없는 공용 요소
 │   ├── http/                   # 클라이언트/서버 공용 HTTP 유틸리티
-│   └── security/               # 공용 CSRF 헤더
+│   ├── observability/          # 공용 관측 유틸리티
+│   ├── react/                  # 공용 React 훅
+│   ├── security/               # 공용 CSRF 헤더
+│   └── utils/                  # 순수 유틸리티
+├── lib/                        # shadcn `cn` 하나뿐
 ├── tests/
 │   ├── unit/                   # 순수 로직·서버 경계 테스트
 │   ├── component/              # Testing Library 컴포넌트 테스트
@@ -184,21 +188,21 @@ Web과 API는 같은 계약 package를 사용합니다. API feature는 shared sc
 
 ### 캐시
 
-공개 읽기는 `features/public/services/public-read-service.ts`에서 `"use cache"`와 `cacheTag`를 사용합니다. 관리자 쓰기는 `features/dashboard/actions/*`의 서버 액션을 통해 수행하며, 성공하면 `updateTag`로 관련 공개/관리자 캐시를 함께 무효화합니다. 새 쓰기 작업은 `server/cache/tags.ts`의 적절한 태그를 빠뜨리지 않아야 합니다.
+공개 읽기는 `features/public/server/public-read-service.ts`에서 `"use cache"`와 `cacheTag`를 사용합니다. 관리자 쓰기는 `features/dashboard/actions/*`의 서버 액션을 통해 수행하며, 성공하면 `updateTag`로 관련 공개/관리자 캐시를 함께 무효화합니다. 새 쓰기 작업은 `server/cache/tags.ts`의 적절한 태그를 빠뜨리지 않아야 합니다.
 
 ## 인증과 권한
 
 - `proxy.ts`는 `/dashboard/:path*` 진입 전에 API 세션을 확인합니다.
 - 미인증 사용자는 `/auth/sign-in?next=...`로 이동합니다.
 - `unverified` 사용자는 대시보드에 접근할 수 없습니다.
-- 세부 페이지와 서버 액션은 `features/auth/server/auth-guard.ts` 및 `admin-write-access.ts`로 다시 권한을 검사합니다.
+- 세부 페이지와 서버 액션은 `features/auth/server/auth-guard.ts` 및 `features/dashboard/server/admin-write-access.ts`로 다시 권한을 검사합니다.
 - 프런트엔드 권한 검사는 UX 보호 계층이며 최종 인가는 반드시 API에서도 수행해야 합니다.
 
 운영은 reverse proxy 뒤에 있으므로 내부 `request.nextUrl.origin`만 신뢰하면 안 됩니다. `NEXT_PUBLIC_SITE_URL`을 공개 origin으로 설정하고 인증 프록시가 공개 `x-forwarded-host`와 `x-forwarded-proto`를 API에 전달하게 유지하십시오. Google OAuth callback은 웹 origin의 `/api/auth/callback/google`과 일치해야 하며, state cookie 검사를 우회해서는 안 됩니다.
 
 ## 이미지와 업로드
 
-- `next/image`는 `features/media/images/cloudflare-image-loader.ts`의 전역 custom loader를 사용합니다.
+- `next/image`는 `features/media/model/cloudflare-image-loader.ts`의 전역 custom loader를 사용합니다.
 - R2 미디어만 `${NEXT_PUBLIC_IMAGE_CDN_BASE_URL}/cdn-cgi/image/...`로 변환합니다.
 - 로컬 `/public` 자산과 Google 프로필 이미지는 원본 URL을 그대로 반환합니다.
 - custom loader 구성에서는 `/_next/image` endpoint가 생성되지 않습니다.
@@ -222,7 +226,7 @@ Web과 API는 같은 계약 package를 사용합니다. API feature는 shared sc
 
 ### 단위·컴포넌트
 
-Vitest는 `tests/unit`, `tests/component`, 일부 `features/**/*.test.ts`를 실행합니다. 커버리지는 `vitest.config.ts`의 핵심 경계 파일과 전역 threshold를 적용합니다. threshold 실패를 해결할 때 기준을 낮추기보다 누락된 동작 분기를 테스트하십시오.
+Vitest는 `tests/unit`, `tests/component`를 실행합니다. 커버리지는 `vitest.config.ts`의 핵심 경계 파일과 전역 threshold를 적용합니다. threshold 실패를 해결할 때 기준을 낮추기보다 누락된 동작 분기를 테스트하십시오.
 
 대시보드의 button 계열 요소에는 접근 가능한 이름과 kebab-case `data-testid`가 필요합니다. 계약 테스트가 route group 격리, API prefix allowlist, 디자인 토큰 대비 등 구조적 규칙도 검사합니다.
 
