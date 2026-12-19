@@ -1,4 +1,4 @@
-import type { Actor } from "../../lib/authorization/types";
+import type { Actor } from "../../shared/authorization/types";
 import type { AppDependencies } from "../../lib/services/dependencies";
 
 /**

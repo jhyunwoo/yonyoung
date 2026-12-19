@@ -1,6 +1,6 @@
 import { verifyOAuthQueryParams } from "@better-auth/oauth-provider";
 import type { Context } from "hono";
-import { resolveTrustedClientIp } from "../http/client-ip";
+import { resolveTrustedClientIp } from "../../shared/http/client-ip";
 import { getActorFromSession, loadActorByUserId } from "../../platform/auth/session";
 import {
   createBetterAuthMcpAuthenticator,
@@ -11,7 +11,8 @@ import {
   type McpConnectionStore,
 } from "../../platform/auth/mcp-connection-store";
 import { createAuth } from "../../platform/auth/better-auth";
-import { type Actor } from "../authorization/types";
+import { type Actor } from "../../shared/authorization/types";
+import type { ResolveActor } from "../../shared/http/route-guards";
 import type { HonoAppEnv } from "../../shared/env/bindings";
 import { parseBooleanEnv, parseNumberEnv } from "../../shared/env/env";
 import { resolveD1Database } from "../../platform/db/client";
@@ -41,10 +42,6 @@ import {
   createD1UploadReservationStore,
   type UploadReservationStore,
 } from "../uploads/upload-reservation";
-
-export type ResolveActor = (
-  c: Context<HonoAppEnv>,
-) => Promise<Actor | null> | Actor | null;
 
 export type GetDataService = (c: Context<HonoAppEnv>) => DataService;
 

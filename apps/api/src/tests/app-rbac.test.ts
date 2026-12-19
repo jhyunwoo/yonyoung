@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { createApp } from "../app";
-import type { Actor, Role } from "../lib/authorization/types";
+import type { Actor, Role } from "../shared/authorization/types";
 import type {
   DataService,
   PresignService,

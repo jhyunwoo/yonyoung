@@ -1,7 +1,7 @@
 import { type OpenAPIHono, createRoute } from "@hono/zod-openapi";
 import type { HonoAppEnv } from "../../shared/env/bindings";
 import type { AppBindings } from "../../shared/env/bindings";
-import { noContent, ok } from "../../lib/http/response";
+import { noContent, ok } from "../../shared/http/response";
 import type { AppDependencies } from "../../lib/services/dependencies";
 import {
   assertPermission,
@@ -9,10 +9,10 @@ import {
 } from "../../shared/http/route-guards";
 import { readValidated } from "../../shared/http/validated-input";
 import { recordAuditLog } from "../../lib/audit";
-import { respondWithPublicCache } from "../../lib/http/public-cache";
-import { scheduleRemovedUploadCleanup } from "../../lib/http/removed-upload-cleanup";
-import { can } from "../../lib/authorization/policy";
-import type { Resource, Role } from "../../lib/authorization/types";
+import { respondWithPublicCache } from "../../shared/http/public-cache";
+import { scheduleRemovedUploadCleanup } from "../../shared/http/removed-upload-cleanup";
+import { can } from "../../shared/authorization/policy";
+import type { Resource, Role } from "../../shared/authorization/types";
 import type {
   AttachmentScope,
   CreateAttachmentInput,
@@ -29,7 +29,7 @@ import {
   errorResponses,
   jsonBody,
   noContentResponse,
-} from "../../lib/openapi/responses";
+} from "../../shared/openapi/responses";
 import {
   ApiAttachmentListQuerySchema,
   ApiAttachmentSchema,
@@ -37,7 +37,7 @@ import {
   ApiUpdateAttachmentSchema,
 } from "./attachment.contract";
 import { ApiIdParamSchema } from "../../shared/openapi/common.contract";
-import { isHttpUrl } from "../../lib/validation/url";
+import { isHttpUrl } from "../../shared/validation/url";
 import { AppError } from "../../shared/errors/AppError";
 
 type App = OpenAPIHono<HonoAppEnv>;

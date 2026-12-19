@@ -1,7 +1,7 @@
 import type { Context } from "hono";
 import type { ApiErrorCode } from "@yonyoung/contracts";
-import { type AppError } from "./AppError";
-import { resolveApiErrorCode, type ErrorCode } from "./errorCodes";
+import { type AppError } from "../errors/AppError";
+import { resolveApiErrorCode, type ErrorCode } from "../errors/errorCodes";
 
 const DEFAULT_INTERNAL_MESSAGE = "서버 내부 오류가 발생했습니다.";
 

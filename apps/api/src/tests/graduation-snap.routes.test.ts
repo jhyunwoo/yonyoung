@@ -14,7 +14,7 @@ import {
   fn,
   readJson,
 } from "./test-helpers";
-import { sanitizeRichTextHtml } from "../lib/content/rich-text";
+import { sanitizeRichTextHtml } from "../shared/content/rich-text";
 
 const LEGACY_NOTICE_HTML =
   '<ul><li>안내</li></ul><a href="https://apply.example" data-validation-marker="present">신청</a>';

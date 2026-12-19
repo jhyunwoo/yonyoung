@@ -37,13 +37,13 @@ import {
   errorResponses,
   noContentResponse,
   jsonBody,
-} from "../../lib/openapi/responses";
-import { badRequest, internalError, noContent, ok } from "../../lib/http/response";
-import { respondWithPublicCache } from "../../lib/http/public-cache";
+} from "../../shared/openapi/responses";
+import { badRequest, internalError, noContent, ok } from "../../shared/http/response";
+import { respondWithPublicCache } from "../../shared/http/public-cache";
 import { type AppDependencies } from "../../lib/services/dependencies";
 import type { GraduationSnapEntity } from "../../lib/services/types";
 import type { HonoAppEnv } from "../../shared/env/bindings";
-import { sanitizeRichTextHtml } from "../../lib/content/rich-text";
+import { sanitizeRichTextHtml } from "../../shared/content/rich-text";
 import { createR2Client, resolveR2Bucket } from "../../platform/storage/r2-client";
 import {
   ALLOWED_ATTACHMENT_CONTENT_TYPES,
@@ -58,7 +58,7 @@ import {
   isEntityPageViewType,
   normalizePageViewResourceId,
 } from "../../lib/views/page-view-target";
-import { isHttpUrl } from "../../lib/validation/url";
+import { isHttpUrl } from "../../shared/validation/url";
 import { DEFAULT_SITE_SETTINGS } from "@yonyoung/contracts";
 import { DEFAULT_GRADUATION_SNAP } from "@yonyoung/contracts/graduation-snap";
 import { AppError } from "../../shared/errors/AppError";

@@ -3,7 +3,7 @@ import {
   PUBLIC_CACHE_CONTROL,
   respondWithPublicCache,
   withPublicCacheHeaders,
-} from "../lib/http/public-cache";
+} from "../shared/http/public-cache";
 import type { HonoAppEnv } from "../shared/env/bindings";
 import type { Context } from "hono";
 

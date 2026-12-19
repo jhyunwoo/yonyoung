@@ -1,5 +1,5 @@
 import { type Context } from "hono";
-import type { HonoAppEnv } from "../../shared/env/bindings";
+import type { HonoAppEnv } from "../env/bindings";
 import { runInBackground } from "./background-task";
 import { isTrustedProxyRequest } from "./client-ip";
 
@@ -25,12 +25,7 @@ const TRANSIENT_RESPONSE_HEADERS = [
   "x-response-time",
 ] as const;
 
-type PublicCacheStatus =
-  | "hit"
-  | "miss"
-  | "stale"
-  | "bypass"
-  | "skip-store";
+type PublicCacheStatus = "hit" | "miss" | "stale" | "bypass" | "skip-store";
 type PublicCacheSource = "edge" | "kv" | "origin" | "bypass";
 
 type KvCachedResponseEnvelope = {
@@ -181,12 +176,14 @@ const createEdgeCacheKey = (requestUrl: string): Request =>
 const createKvCacheKey = (requestUrl: string): string | null => {
   const url = toCacheKeyUrl(requestUrl);
   const sortedSearch = new URLSearchParams(
-    [...url.searchParams.entries()].sort(([leftKey, leftValue], [rightKey, rightValue]) => {
-      const keyComparison = leftKey.localeCompare(rightKey);
-      return keyComparison !== 0
-        ? keyComparison
-        : leftValue.localeCompare(rightValue);
-    }),
+    [...url.searchParams.entries()].sort(
+      ([leftKey, leftValue], [rightKey, rightValue]) => {
+        const keyComparison = leftKey.localeCompare(rightKey);
+        return keyComparison !== 0
+          ? keyComparison
+          : leftValue.localeCompare(rightValue);
+      },
+    ),
   ).toString();
   const key = `${PUBLIC_CACHE_KV_KEY_PREFIX}${url.pathname}${
     sortedSearch ? `?${sortedSearch}` : ""
@@ -301,15 +298,13 @@ const writeToKv = async (
   });
 };
 
-const storeInAvailableCaches = async (
-  input: {
-    edgeCache: Cache | null;
-    edgeKey: Request;
-    kvCache: KVNamespace | null;
-    kvKey: string | null;
-    response: Response;
-  },
-): Promise<void> => {
+const storeInAvailableCaches = async (input: {
+  edgeCache: Cache | null;
+  edgeKey: Request;
+  kvCache: KVNamespace | null;
+  kvKey: string | null;
+  response: Response;
+}): Promise<void> => {
   const tasks: Promise<unknown>[] = [];
 
   if (input.edgeCache) {

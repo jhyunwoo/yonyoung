@@ -6,7 +6,7 @@ import { errorHandler } from "../../src/app/middleware/errorHandler";
 import type { HonoAppEnv } from "../../src/shared/env/bindings";
 
 vi.mock("@sentry/cloudflare", () => ({ captureException: vi.fn() }));
-vi.mock("../../src/app/middleware/logger", () => ({ logError: vi.fn() }));
+vi.mock("../../src/shared/logging/request-log", () => ({ logError: vi.fn() }));
 
 describe("Sentry handled API errors", () => {
   beforeEach(() => vi.clearAllMocks());

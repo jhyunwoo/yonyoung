@@ -3,7 +3,7 @@ import {
   hasMeaningfulRichTextHtml,
   sanitizeRichTextHtml,
   stripRichTextHtmlToText,
-} from "../lib/content/rich-text";
+} from "../shared/content/rich-text";
 
 describe("rich-text sanitize helpers", () => {
   it("허용되지 않은 태그/이벤트 핸들러를 제거한다", () => {

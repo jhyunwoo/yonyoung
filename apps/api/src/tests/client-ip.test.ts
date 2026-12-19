@@ -1,6 +1,6 @@
 import type { Context } from "hono";
 import { describe, expect, it } from "vitest";
-import { resolveTrustedClientIp } from "../lib/http/client-ip";
+import { resolveTrustedClientIp } from "../shared/http/client-ip";
 import type { HonoAppEnv } from "../shared/env/bindings";
 
 const createContext = (input: {

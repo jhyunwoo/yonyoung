@@ -1,7 +1,7 @@
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { type Context } from "hono";
-import { normalizeRole } from "../../lib/authorization/policy";
-import { type Actor } from "../../lib/authorization/types";
+import { normalizeRole } from "../../shared/authorization/policy";
+import { type Actor } from "../../shared/authorization/types";
 import { generations, user, userGenerations } from "../db/schema";
 import { createAuth } from "./better-auth";
 import type { HonoAppEnv } from "../../shared/env/bindings";

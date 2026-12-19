@@ -1,5 +1,5 @@
 import type { CallToolResult } from "@modelcontextprotocol/server";
-import type { Actor } from "../../lib/authorization/types";
+import type { Actor } from "../../shared/authorization/types";
 import { LEADERSHIP_ROLES } from "./exposure";
 import type { McpToolContext } from "./tool-definition";
 import { describeApiFailure, toolFailure, toolSuccess } from "./tool-result";

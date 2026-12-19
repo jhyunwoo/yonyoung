@@ -2,15 +2,13 @@ import { type OpenAPIHono, createRoute } from "@hono/zod-openapi";
 import {
   assertDateRangeAfterPatch,
   isOneSidedDateRangePatch,
-} from "../../lib/validation/date-range";
+} from "../../shared/validation/date-range";
 import type { HonoAppEnv } from "../../shared/env/bindings";
-import { noContent, ok } from "../../lib/http/response";
+import { noContent, ok } from "../../shared/http/response";
 import { type AppDependencies } from "../../lib/services/dependencies";
 import type { ExhibitionEntity } from "../../lib/services/types";
-import {
-  readBeforeUploadCleanup,
-  scheduleRemovedUploadCleanup,
-} from "../../lib/http/removed-upload-cleanup";
+import { scheduleRemovedUploadCleanup } from "../../shared/http/removed-upload-cleanup";
+import { readBeforeUploadCleanup } from "../../shared/storage/upload-cleanup";
 import {
   assertPermission,
   requireAuthenticatedActor,
@@ -27,7 +25,7 @@ import {
   errorResponses,
   jsonBody,
   noContentResponse,
-} from "../../lib/openapi/responses";
+} from "../../shared/openapi/responses";
 import {
   ApiCreateExhibitionImageBatchSchema,
   ApiCreateExhibitionImageSchema,
@@ -46,7 +44,7 @@ import {
 import {
   hasMeaningfulRichTextHtml,
   sanitizeRichTextHtml,
-} from "../../lib/content/rich-text";
+} from "../../shared/content/rich-text";
 import { AppError } from "../../shared/errors/AppError";
 
 type App = OpenAPIHono<HonoAppEnv>;

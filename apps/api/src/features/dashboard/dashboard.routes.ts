@@ -1,12 +1,12 @@
 import { type OpenAPIHono, createRoute } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import type { HonoAppEnv } from "../../shared/env/bindings";
-import { ok } from "../../lib/http/response";
+import { ok } from "../../shared/http/response";
 import { type AppDependencies } from "../../lib/services/dependencies";
 import { requireAuthenticatedActor } from "../../shared/http/route-guards";
 import { readValidated } from "../../shared/http/validated-input";
-import { isManagerLikeRole } from "../../lib/authorization/policy";
-import { dataResponse, errorResponses } from "../../lib/openapi/responses";
+import { isManagerLikeRole } from "../../shared/authorization/policy";
+import { dataResponse, errorResponses } from "../../shared/openapi/responses";
 import {
   ApiAdminDashboardStatsQuerySchema,
   ApiAdminDashboardStatsSchema,
@@ -16,7 +16,7 @@ import {
   R2_STORAGE_LIMIT_BYTES,
 } from "../../platform/storage/r2-usage";
 import { resolveR2Bucket } from "../../platform/storage/r2-client";
-import { logError } from "../../app/middleware/logger";
+import { logError } from "../../shared/logging/request-log";
 import { AppError } from "../../shared/errors/AppError";
 
 type App = OpenAPIHono<HonoAppEnv>;

@@ -1,7 +1,6 @@
 import type { Context } from "hono";
-import type { HonoAppEnv } from "../../shared/env/bindings";
-import type { AppDependencies } from "../services/dependencies";
-import { collectRemovedObjectKeys } from "../../shared/storage/object-keys";
+import type { HonoAppEnv } from "../env/bindings";
+import { collectRemovedObjectKeys } from "../storage/object-keys";
 import { runNonCriticalTask } from "./non-critical";
 
 /**
@@ -12,7 +11,12 @@ import { runNonCriticalTask } from "./non-critical";
  */
 export const scheduleRemovedUploadCleanup = async (
   c: Context<HonoAppEnv>,
-  dependencies: Pick<AppDependencies, "deleteUnreferencedUploads">,
+  dependencies: {
+    deleteUnreferencedUploads: (
+      c: Context<HonoAppEnv>,
+      keys: readonly string[],
+    ) => Promise<void>;
+  },
   before: readonly unknown[],
   after: readonly unknown[] = [],
 ): Promise<void> => {
@@ -27,18 +31,4 @@ export const scheduleRemovedUploadCleanup = async (
     () => dependencies.deleteUnreferencedUploads(c, keys),
     { fallback: "await" },
   );
-};
-
-/**
- * 지워질 파일을 알아내기 위한 변경 전 조회. 정리는 부가 작업이므로 이 조회가 실패해도
- * 본 요청(삭제·수정)은 그대로 진행한다 — 그때 놓친 파일은 고아 정리가 지운다.
- */
-export const readBeforeUploadCleanup = async <T>(
-  read: () => Promise<T | null>,
-): Promise<T | null> => {
-  try {
-    return await read();
-  } catch {
-    return null;
-  }
 };

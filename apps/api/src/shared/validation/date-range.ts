@@ -1,4 +1,4 @@
-import { AppError } from "../../shared/errors/AppError";
+import { AppError } from "../errors/AppError";
 
 type StoredDateRange = {
   startDate: Date | number;

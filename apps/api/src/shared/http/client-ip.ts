@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import type { Context } from "hono";
-import type { HonoAppEnv } from "../../shared/env/bindings";
+import type { HonoAppEnv } from "../env/bindings";
 
 /**
  * 웹 BFF(`apps/web/app/api/[...path]/route.ts`)가 방문자 IP를 실어 보내는 헤더.

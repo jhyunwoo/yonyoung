@@ -1,26 +1,26 @@
 import { type OpenAPIHono, createRoute } from "@hono/zod-openapi";
 import type { z } from "zod";
 import type { HonoAppEnv } from "../../shared/env/bindings";
-import { ok } from "../../lib/http/response";
+import { ok } from "../../shared/http/response";
 import type { AppDependencies } from "../../lib/services/dependencies";
 import type {
   GraduationSnapEntity,
   GraduationSnapUpdate,
 } from "../../lib/services/types";
-import { scheduleRemovedUploadCleanup } from "../../lib/http/removed-upload-cleanup";
+import { scheduleRemovedUploadCleanup } from "../../shared/http/removed-upload-cleanup";
 import { requireAuthenticatedActor } from "../../shared/http/route-guards";
 import { readValidated } from "../../shared/http/validated-input";
-import { can } from "../../lib/authorization/policy";
-import type { Role } from "../../lib/authorization/types";
+import { can } from "../../shared/authorization/policy";
+import type { Role } from "../../shared/authorization/types";
 import {
   hasMeaningfulRichTextHtml,
   sanitizeRichTextHtml,
-} from "../../lib/content/rich-text";
+} from "../../shared/content/rich-text";
 import {
   dataResponse,
   errorResponses,
   jsonBody,
-} from "../../lib/openapi/responses";
+} from "../../shared/openapi/responses";
 import {
   GRADUATION_SNAP_AUDIT_RESOURCE_ID,
   recordAuditLog,

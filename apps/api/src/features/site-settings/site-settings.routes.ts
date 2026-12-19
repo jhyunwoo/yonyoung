@@ -1,16 +1,16 @@
 import { type OpenAPIHono, createRoute } from "@hono/zod-openapi";
 import type { HonoAppEnv } from "../../shared/env/bindings";
-import { ok } from "../../lib/http/response";
+import { ok } from "../../shared/http/response";
 import type { AppDependencies } from "../../lib/services/dependencies";
 import { requireAuthenticatedActor } from "../../shared/http/route-guards";
 import { readValidated } from "../../shared/http/validated-input";
-import { can } from "../../lib/authorization/policy";
-import type { Role } from "../../lib/authorization/types";
+import { can } from "../../shared/authorization/policy";
+import type { Role } from "../../shared/authorization/types";
 import {
   dataResponse,
   errorResponses,
   jsonBody,
-} from "../../lib/openapi/responses";
+} from "../../shared/openapi/responses";
 import {
   ApiSiteSettingsSchema,
   ApiUpdateSiteSettingsSchema,

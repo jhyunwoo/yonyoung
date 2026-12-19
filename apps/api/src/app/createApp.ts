@@ -1,7 +1,7 @@
 import { OpenAPIHono, type OpenAPIHonoOptions } from "@hono/zod-openapi";
 import type { HonoAppEnv } from "../shared/env/bindings";
 import { AppError } from "../shared/errors/AppError";
-import { notFound } from "../lib/http/response";
+import { notFound } from "../shared/http/response";
 import {
   type AppDependencies,
   createDefaultDependencies,

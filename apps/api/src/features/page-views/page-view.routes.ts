@@ -14,9 +14,9 @@ import {
   dataResponse,
   errorResponses,
   jsonBody,
-} from "../../lib/openapi/responses";
+} from "../../shared/openapi/responses";
 import { z } from "../../shared/openapi/zod";
-import { ok } from "../../lib/http/response";
+import { ok } from "../../shared/http/response";
 import { type AppDependencies } from "../../lib/services/dependencies";
 import { requireAuthenticatedActor } from "../../shared/http/route-guards";
 import type { HonoAppEnv } from "../../shared/env/bindings";

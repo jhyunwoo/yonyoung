@@ -1,6 +1,6 @@
 import { type OpenAPIHono, createRoute } from "@hono/zod-openapi";
 import type { Context } from "hono";
-import { noContent, ok } from "../../lib/http/response";
+import { noContent, ok } from "../../shared/http/response";
 import type { AppDependencies } from "../../lib/services/dependencies";
 import { MissingStorageConfigError } from "../../shared/errors/storage-config-error";
 import {
@@ -20,7 +20,7 @@ import {
   errorResponses,
   jsonBody,
   noContentResponse,
-} from "../../lib/openapi/responses";
+} from "../../shared/openapi/responses";
 import { AppError, isAppError } from "../../shared/errors/AppError";
 import { logger } from "../../shared/logging/logger";
 import { requireAuthenticatedActor } from "../../shared/http/route-guards";

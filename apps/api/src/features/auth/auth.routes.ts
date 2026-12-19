@@ -2,8 +2,8 @@ import { type OpenAPIHono } from "@hono/zod-openapi";
 import type { MiddlewareHandler } from "hono";
 import { createAuth } from "../../platform/auth/better-auth";
 import { resolveDocsEnabled } from "../../shared/env/runtime-env";
-import { resolveTrustedClientIp } from "../../lib/http/client-ip";
-import { notFound } from "../../lib/http/response";
+import { resolveTrustedClientIp } from "../../shared/http/client-ip";
+import { notFound } from "../../shared/http/response";
 import { resolveD1Database } from "../../platform/db/client";
 import type { HonoAppEnv } from "../../shared/env/bindings";
 

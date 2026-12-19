@@ -121,6 +121,10 @@ const permissionMatrix: PermissionMatrix = {
   },
 };
 
-export const can = (role: Role, resource: Resource, action: Action): boolean => {
+export const can = (
+  role: Role,
+  resource: Resource,
+  action: Action,
+): boolean => {
   return permissionMatrix[role][resource][action];
 };

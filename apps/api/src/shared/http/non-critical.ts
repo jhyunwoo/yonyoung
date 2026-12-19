@@ -1,6 +1,6 @@
 import type { Context } from "hono";
-import type { HonoAppEnv } from "../../shared/env/bindings";
-import { logError } from "../../app/middleware/logger";
+import type { HonoAppEnv } from "../env/bindings";
+import { logError } from "../logging/request-log";
 import { runInBackground, type BackgroundTaskOptions } from "./background-task";
 
 const toLabeledError = (label: string, error: unknown): Error => {

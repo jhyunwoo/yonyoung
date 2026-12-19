@@ -1,9 +1,9 @@
 import { captureException } from "@sentry/cloudflare";
 import type { ErrorHandler } from "hono";
 import type { HonoAppEnv } from "../../shared/env/bindings";
-import { mapErrorToAppError } from "../../shared/errors/mapError";
-import { toErrorResponse } from "../../shared/errors/httpProblem";
-import { logError } from "./logger";
+import { mapErrorToAppError } from "../../shared/http/map-error";
+import { toErrorResponse } from "../../shared/http/http-problem";
+import { logError } from "../../shared/logging/request-log";
 
 export const errorHandler: ErrorHandler<HonoAppEnv> = (error, c) => {
   const mapped = mapErrorToAppError(error);

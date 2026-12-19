@@ -2,9 +2,9 @@ import { type OpenAPIHono, createRoute } from "@hono/zod-openapi";
 import {
   assertDateRangeAfterPatch,
   isOneSidedDateRangePatch,
-} from "../../lib/validation/date-range";
+} from "../../shared/validation/date-range";
 import type { HonoAppEnv } from "../../shared/env/bindings";
-import { noContent, ok } from "../../lib/http/response";
+import { noContent, ok } from "../../shared/http/response";
 import { type AppDependencies } from "../../lib/services/dependencies";
 import {
   assertPermission,
@@ -22,7 +22,7 @@ import {
   errorResponses,
   jsonBody,
   noContentResponse,
-} from "../../lib/openapi/responses";
+} from "../../shared/openapi/responses";
 import {
   ApiCreateGenerationSchema,
   ApiGenerationSchema,

@@ -1,4 +1,4 @@
-import type { Actor } from "../../lib/authorization/types";
+import type { Actor } from "../authorization/types";
 
 type RuntimeBindingOverrides = {
   SENTRY_DSN?: string;

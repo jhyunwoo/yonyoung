@@ -5,7 +5,7 @@ import {
   toPublicHealthReport,
   type PublicHealthReport,
 } from "../../lib/health/check";
-import { isManagerLikeRole } from "../../lib/authorization/policy";
+import { isManagerLikeRole } from "../../shared/authorization/policy";
 import type { AppDependencies } from "../../lib/services/dependencies";
 import { AppError } from "../../shared/errors/AppError";
 import { requireAuthenticatedActor } from "../../shared/http/route-guards";

@@ -10,7 +10,7 @@ import {
   resolveAuthRuntimeEnv,
   type AuthRuntimeEnv,
 } from "../../shared/env/runtime-env";
-import { isHttpUrl } from "../../lib/validation/url";
+import { isHttpUrl } from "../../shared/validation/url";
 import { isAllowedMcpRedirectUri } from "./mcp-redirect";
 import { logBetterAuthMessage } from "./auth-logger";
 

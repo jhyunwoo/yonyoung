@@ -1,6 +1,6 @@
-import { z } from "../../shared/openapi/zod";
+import { z } from "./zod";
 import type { ZodType } from "zod";
-import { ApiErrorResponseSchema } from "../../shared/openapi/common.contract";
+import { ApiErrorResponseSchema } from "./common.contract";
 
 export const jsonBody = <T extends ZodType>(
   schema: T,
@@ -34,8 +34,7 @@ export const dataResponse = <T extends ZodType>(
 
 export const createdResponse = <T extends ZodType>(
   schema: T,
-  description =
-    "리소스가 성공적으로 생성되었습니다. 생성 결과는 응답 본문의 data 필드에 포함됩니다.",
+  description = "리소스가 성공적으로 생성되었습니다. 생성 결과는 응답 본문의 data 필드에 포함됩니다.",
 ) => ({
   description,
   content: {

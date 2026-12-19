@@ -1,6 +1,6 @@
 import type { Context } from "hono";
 import { describe, expect, it, vi } from "vitest";
-import { runInBackground } from "../lib/http/background-task";
+import { runInBackground } from "../shared/http/background-task";
 import type { HonoAppEnv } from "../shared/env/bindings";
 
 const createContext = (

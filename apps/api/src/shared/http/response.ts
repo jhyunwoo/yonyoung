@@ -1,6 +1,6 @@
 import { type Context } from "hono";
-import { AppError } from "../../shared/errors/AppError";
-import { toErrorResponse } from "../../shared/errors/httpProblem";
+import { AppError } from "../errors/AppError";
+import { toErrorResponse } from "./http-problem";
 
 const normalizeValue = (value: unknown): unknown => {
   if (value instanceof Date) {

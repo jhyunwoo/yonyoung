@@ -1,9 +1,9 @@
 import { HTTPException } from "hono/http-exception";
 import { ZodError } from "zod";
-import { MissingStorageConfigError } from "./storage-config-error";
-import { AppError, isAppError } from "./AppError";
-import { ERROR_CODES, type ErrorCode } from "./errorCodes";
-import { unwrapQueryError } from "./queryError";
+import { MissingStorageConfigError } from "../errors/storage-config-error";
+import { AppError, isAppError } from "../errors/AppError";
+import { ERROR_CODES, type ErrorCode } from "../errors/errorCodes";
+import { unwrapQueryError } from "../errors/queryError";
 
 type LegacyHttpErrorLike = {
   status: number;

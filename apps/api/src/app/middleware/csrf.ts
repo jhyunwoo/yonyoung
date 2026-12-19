@@ -1,7 +1,7 @@
 import type { MiddlewareHandler } from "hono";
 import type { HonoAppEnv } from "../../shared/env/bindings";
 import { getAuthCorsOrigins } from "../../platform/auth/better-auth";
-import { forbidden } from "../../lib/http/response";
+import { forbidden } from "../../shared/http/response";
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 const CSRF_EXEMPT_PREFIXES = [

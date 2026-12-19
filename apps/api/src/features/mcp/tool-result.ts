@@ -1,6 +1,6 @@
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import { CORE_ROLE_LABELS } from "@yonyoung/contracts/auth-roles";
-import type { Role } from "../../lib/authorization/types";
+import type { Role } from "../../shared/authorization/types";
 import type { InternalApiFailure, InternalApiResult } from "./internal-api";
 
 const guidanceByStatus = (status: number, role: Role): string => {

@@ -7,7 +7,7 @@ import {
   createMemoryMcpConnectionStore,
   type McpConnectionStore,
 } from "../platform/auth/mcp-connection-store";
-import type { Actor } from "../lib/authorization/types";
+import type { Actor } from "../shared/authorization/types";
 import type { AppDependencies } from "../lib/services/dependencies";
 import type { DataService } from "../lib/services/types";
 import { createTestApp } from "./test-helpers";

@@ -2,16 +2,14 @@ import { type OpenAPIHono, createRoute } from "@hono/zod-openapi";
 import {
   assertDateRangeAfterPatch,
   isOneSidedDateRangePatch,
-} from "../../lib/validation/date-range";
+} from "../../shared/validation/date-range";
 import type { HonoAppEnv } from "../../shared/env/bindings";
-import type { Actor } from "../../lib/authorization/types";
-import { noContent, ok } from "../../lib/http/response";
+import type { Actor } from "../../shared/authorization/types";
+import { noContent, ok } from "../../shared/http/response";
 import { type AppDependencies } from "../../lib/services/dependencies";
 import type { ActivityEntity } from "../../lib/services/types";
-import {
-  readBeforeUploadCleanup,
-  scheduleRemovedUploadCleanup,
-} from "../../lib/http/removed-upload-cleanup";
+import { scheduleRemovedUploadCleanup } from "../../shared/http/removed-upload-cleanup";
+import { readBeforeUploadCleanup } from "../../shared/storage/upload-cleanup";
 import { AppError } from "../../shared/errors/AppError";
 import {
   assertPermission,
@@ -26,14 +24,14 @@ import {
 import {
   hasMeaningfulRichTextHtml,
   sanitizeRichTextHtml,
-} from "../../lib/content/rich-text";
+} from "../../shared/content/rich-text";
 import {
   createdResponse,
   dataResponse,
   errorResponses,
   jsonBody,
   noContentResponse,
-} from "../../lib/openapi/responses";
+} from "../../shared/openapi/responses";
 import {
   ApiActivityImageSchema,
   ApiActivitySchema,

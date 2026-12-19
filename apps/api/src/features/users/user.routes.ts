@@ -1,13 +1,11 @@
 import { type OpenAPIHono, createRoute } from "@hono/zod-openapi";
 import { z } from "../../shared/openapi/zod";
 import type { HonoAppEnv } from "../../shared/env/bindings";
-import { noContent, ok } from "../../lib/http/response";
+import { noContent, ok } from "../../shared/http/response";
 import { type AppDependencies } from "../../lib/services/dependencies";
 import type { UserEntity } from "../../lib/services/types";
-import {
-  readBeforeUploadCleanup,
-  scheduleRemovedUploadCleanup,
-} from "../../lib/http/removed-upload-cleanup";
+import { scheduleRemovedUploadCleanup } from "../../shared/http/removed-upload-cleanup";
+import { readBeforeUploadCleanup } from "../../shared/storage/upload-cleanup";
 import { requireAuthenticatedActor } from "../../shared/http/route-guards";
 import { readValidated } from "../../shared/http/validated-input";
 import { parseBody } from "../../lib/validation/request";
@@ -21,13 +19,13 @@ import {
   canAssignRole,
   isMemberLikeRole,
   normalizeRole,
-} from "../../lib/authorization/policy";
+} from "../../shared/authorization/policy";
 import {
   dataResponse,
   errorResponses,
   jsonBody,
   noContentResponse,
-} from "../../lib/openapi/responses";
+} from "../../shared/openapi/responses";
 import {
   ApiAdminUpdateUserSchema,
   ApiBulkUpdateUserRoleSchema,
@@ -37,8 +35,8 @@ import {
   ApiUserSchema,
 } from "./user.contract";
 import { ApiUserIdParamSchema } from "../../shared/openapi/common.contract";
-import type { Role } from "../../lib/authorization/types";
-import { isHttpUrl } from "../../lib/validation/url";
+import type { Role } from "../../shared/authorization/types";
+import { isHttpUrl } from "../../shared/validation/url";
 import { AppError } from "../../shared/errors/AppError";
 
 type App = OpenAPIHono<HonoAppEnv>;

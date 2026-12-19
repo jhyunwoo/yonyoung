@@ -1,5 +1,5 @@
 import type { Context } from "hono";
-import type { HonoAppEnv } from "../../shared/env/bindings";
+import type { HonoAppEnv } from "../env/bindings";
 
 type FallbackMode = "await" | "fire-and-forget";
 
@@ -9,7 +9,8 @@ export type BackgroundTaskOptions = {
   onError?: (error: unknown) => void;
 };
 
-type BackgroundTaskInput = Promise<unknown> | (() => Promise<unknown> | unknown);
+type BackgroundTaskInput =
+  Promise<unknown> | (() => Promise<unknown> | unknown);
 
 const swallowError = (error: unknown, onError?: (error: unknown) => void) => {
   if (onError) {

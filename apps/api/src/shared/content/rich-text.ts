@@ -53,7 +53,10 @@ const readPositiveNumberAttribute = (value: string): string => {
 
 const buildWhiteList = (): Record<string, string[]> => {
   return Object.fromEntries(
-    ALLOWED_TAGS.map((tag) => [tag, [...(ALLOWED_ATTRS[tag as keyof typeof ALLOWED_ATTRS] ?? [])]]),
+    ALLOWED_TAGS.map((tag) => [
+      tag,
+      [...(ALLOWED_ATTRS[tag as keyof typeof ALLOWED_ATTRS] ?? [])],
+    ]),
   );
 };
 
@@ -75,7 +78,10 @@ const SANITIZE_OPTIONS: IFilterXSSOptions = {
       return "noopener noreferrer nofollow";
     }
 
-    if ((tag === "th" || tag === "td") && (name === "colspan" || name === "rowspan")) {
+    if (
+      (tag === "th" || tag === "td") &&
+      (name === "colspan" || name === "rowspan")
+    ) {
       return readPositiveNumberAttribute(value);
     }
 
@@ -84,7 +90,10 @@ const SANITIZE_OPTIONS: IFilterXSSOptions = {
 };
 
 const normalizeWhitespace = (value: string): string =>
-  value.replace(/\u00a0|&#160;|&nbsp;/gi, " ").replace(/\s+/g, " ").trim();
+  value
+    .replace(/\u00a0|&#160;|&nbsp;/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 
 export const sanitizeRichTextHtml = (rawHtml: string): string => {
   return filterXss(rawHtml, SANITIZE_OPTIONS);

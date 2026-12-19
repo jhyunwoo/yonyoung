@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { loggerMiddleware, logError } from "../app/middleware/logger";
+import { loggerMiddleware } from "../app/middleware/logger";
+import { logError } from "../shared/logging/request-log";
 import type { HonoAppEnv } from "../shared/env/bindings";
 import type { Context } from "hono";
 

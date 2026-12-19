@@ -1,22 +1,20 @@
 import { type OpenAPIHono, createRoute } from "@hono/zod-openapi";
 import type { HonoAppEnv } from "../../shared/env/bindings";
-import { ok } from "../../lib/http/response";
+import { ok } from "../../shared/http/response";
 import type { AppDependencies } from "../../lib/services/dependencies";
-import {
-  readBeforeUploadCleanup,
-  scheduleRemovedUploadCleanup,
-} from "../../lib/http/removed-upload-cleanup";
+import { scheduleRemovedUploadCleanup } from "../../shared/http/removed-upload-cleanup";
+import { readBeforeUploadCleanup } from "../../shared/storage/upload-cleanup";
 import { requireAuthenticatedActor } from "../../shared/http/route-guards";
 import { readValidated } from "../../shared/http/validated-input";
 import {
   hasMeaningfulRichTextHtml,
   sanitizeRichTextHtml,
-} from "../../lib/content/rich-text";
+} from "../../shared/content/rich-text";
 import {
   dataResponse,
   errorResponses,
   jsonBody,
-} from "../../lib/openapi/responses";
+} from "../../shared/openapi/responses";
 import {
   ApiRecruitingPlanSchema,
   ApiUpsertCurrentRecruitingPlanSchema,

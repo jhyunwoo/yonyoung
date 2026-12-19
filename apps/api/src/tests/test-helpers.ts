@@ -3,7 +3,7 @@ import { createHmac } from "node:crypto";
 import { DEFAULT_SITE_SETTINGS } from "@yonyoung/contracts";
 import { DEFAULT_GRADUATION_SNAP } from "@yonyoung/contracts/graduation-snap";
 import { createApp } from "../app";
-import type { Actor, Role } from "../lib/authorization/types";
+import type { Actor, Role } from "../shared/authorization/types";
 import type {
   ActivityEntity,
   ActivityImageEntity,

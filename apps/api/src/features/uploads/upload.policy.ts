@@ -3,8 +3,8 @@ import {
   can,
   isManagerLikeRole,
   isMemberLikeRole,
-} from "../../lib/authorization/policy";
-import type { Actor, Resource, Role } from "../../lib/authorization/types";
+} from "../../shared/authorization/policy";
+import type { Actor, Resource, Role } from "../../shared/authorization/types";
 import {
   ALLOWED_IMAGE_CONTENT_TYPES,
   parseManagedObjectKey,
