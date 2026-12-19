@@ -246,16 +246,6 @@ export const registerPublicRoutes = (
   app: App,
   dependencies: PublicRouteDependencies,
 ) => {
-  // Hono는 퍼센트 인코딩을 푼 경로로 라우팅하지만 공개 캐시 키(엣지·KV·엔트리포인트)는 원래
-  // URL 경로를 쓴다. `/api/public/activit%69es`처럼 같은 라우트를 다른 철자로 부르면 매번 새 캐시
-  // 항목이 되어 요청마다 D1·R2를 읽게 된다. 공개 경로는 모두 ASCII라 정규형만 받는다.
-  app.use("/api/public/*", async (c, next) => {
-    if (new URL(c.req.url).pathname !== c.req.path) {
-      throw AppError.notFound();
-    }
-    await next();
-  });
-
   app.get("/api/public/media/:objectKey{.+}", async (c) => {
     const objectKey = c.req.param("objectKey");
     if (typeof objectKey !== "string" || objectKey.length === 0) {

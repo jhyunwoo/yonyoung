@@ -21,6 +21,7 @@ import { responseTimingMiddleware } from "./middleware/response-timing";
 import { apiSecurityHeadersMiddleware } from "./middleware/securityHeaders";
 import { legacyApiRedirectMiddleware } from "./middleware/legacyApiRedirect";
 import { sessionMiddleware } from "./middleware/session";
+import { canonicalPublicPathMiddleware } from "./middleware/canonical-public-path";
 import { registerSystemRoutes } from "./system/system.routes";
 
 const AUTH_MAX_BODY_BYTES = 64 * 1024;
@@ -91,6 +92,9 @@ const registerMiddleware = (
   app.use("/ui", apiSecurityHeadersMiddleware);
 
   app.use("/api/*", sessionMiddleware(dependencies));
+
+  // 공개 라우트는 여러 도메인 라우터에 나뉘어 있다. 어느 라우터가 먼저 매칭하든 정규형 검사를 거치게 한다.
+  app.use("/api/public/*", canonicalPublicPathMiddleware);
 };
 
 const registerErrorHandling = (app: OpenAPIHono<HonoAppEnv>) => {

@@ -4,7 +4,7 @@
 
 ```text
 Request
-  → Hono middleware (requestId → logger → response timing → CORS → CSRF → security headers → session)
+  → Hono middleware (requestId → logger → response timing → CORS → CSRF → security headers → session → 공개 경로 정규형 검사)
   → feature route (HTTP 계약 · 검증된 입력 읽기 · 응답 직렬화)
   → feature service / policy (권한 · sanitize · 감사 로그 · 도메인 불변식)
   → feature repository (Drizzle 쿼리 · row 매핑)
