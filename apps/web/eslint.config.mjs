@@ -115,7 +115,7 @@ const eslintConfig = defineConfig([
     files: ["**/*.ts", "**/*.tsx"],
     rules: restrictImports(),
   },
-  // Playwright e2e 는 자체 mock-api 를 상대 경로로 import 한다(이 작업에서 e2e 는 수정하지 않는다).
+  // Playwright e2e 는 같은 폴더 밖의 자체 mock-api 를 상대 경로로 import 한다.
   // 패키지 경계 규칙은 그대로 두고 상위 경로 금지만 뺀다.
   {
     files: ["tests/e2e/**/*.ts"],
@@ -223,6 +223,8 @@ const eslintConfig = defineConfig([
       "app 밖에서는 app 을 import 하지 않는다.",
     ),
   },
+  // 같은 규칙(no-restricted-syntax)이라 이 파일들에는 위 블록 대신 이 블록만 적용된다.
+  // 그래서 이 정규식은 위 블록의 `@/app` 금지를 반드시 포함해야 한다.
   {
     files: [
       "features/*/model/**/*.{ts,tsx}",
