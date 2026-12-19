@@ -160,7 +160,9 @@ feature가 필요한 부분만 `Pick<…>`으로 받으므로 service와 route�
   스키마 이름을 스냅샷으로 고정한다. 구조 리팩터링만으로 이 스냅샷이 바뀌면 안 된다.
 - `src/tests/route-table.snapshot.test.ts`
   — 라우트·미들웨어 등록 **순서**를 고정한다. OpenAPI 스냅샷은 정렬해서 저장하므로 순서 변화를
-  잡지 못한다. 공개 핸들러가 `features/public/`에 남아 있어야 하는 것도 이 순서(마운트 순서)에 기대고 있다.
+  잡지 못한다. 공개 경로 정규형 검사(`app/middleware/canonical-public-path.ts`)가 모든 라우터 마운트보다
+  먼저 등록되어 있다는 것도 이 순서로 지킨다. 그래서 공개 핸들러는 어느 feature 라우터에 있어도 검사를 거치지만,
+  경로는 `/api/public/` 아래에 있어야 한다(검사·`PublicApi` 엔트리포인트·세션/CSRF 생략이 모두 경로로 가른다).
 - `src/tests/d1-query-safety.test.ts`
   — `src/` 전체에서 원시 D1 SQL에 런타임 값을 보간하지 않는지 전수 검사한다.
   가변 개수 바인딩 자리표시자(`${placeholders}`)만 예외로 허용한다.
