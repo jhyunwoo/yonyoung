@@ -11,17 +11,20 @@ import {
   type ActorDependencies,
 } from "../../shared/http/route-guards";
 import { readValidated } from "../../shared/http/validated-input";
-import { recordAuditLog } from "../audit/audit.service";
 import { respondWithPublicCache } from "../../shared/http/public-cache";
 import { scheduleRemovedUploadCleanup } from "../../shared/http/removed-upload-cleanup";
-import { can } from "../../shared/authorization/policy";
-import type { Resource, Role } from "../../shared/authorization/types";
-import type {
-  AttachmentRepository,
-  AttachmentScope,
-  CreateAttachmentInput,
-} from "./attachment.model";
-import { parseManagedObjectKey } from "../../shared/storage/object-keys";
+import type { AttachmentRepository, AttachmentScope } from "./attachment.model";
+import {
+  parseManagedFileUrl,
+  policyResourceByScope,
+} from "./attachment.policy";
+import {
+  createAttachment,
+  deleteAttachment,
+  listPublicAttachments,
+  updateAttachment,
+  type AttachmentServicePorts,
+} from "./attachment.service";
 import {
   resolvePublicObjectBaseOrigin,
   resolvePublicObjectSigningSecrets,
@@ -41,8 +44,6 @@ import {
   ApiUpdateAttachmentSchema,
 } from "./attachment.contract";
 import { ApiIdParamSchema } from "../../shared/openapi/common.contract";
-import { isHttpUrl } from "../../shared/validation/url";
-import { AppError } from "../../shared/errors/AppError";
 
 type App = OpenAPIHono<HonoAppEnv>;
 
@@ -62,86 +63,34 @@ export type AttachmentRouteDependencies = ActorDependencies & {
   ) => Promise<void>;
 };
 
-// 첨부파일 권한은 scope별로 다른 리소스 정책을 따른다:
-// site_donate(후원 페이지)는 site_setting(회장/부회장 전용), activity는 활동 관리 권한(운영진 이상)
-const policyResourceByScope: Record<AttachmentScope, Resource> = {
-  activity: "activity",
-  site_donate: "site_setting",
-};
-
-const uploadPathByScope: Record<AttachmentScope, "activities" | "site"> = {
-  activity: "activities",
-  site_donate: "site",
-};
-
-const canManageScope = (role: Role, scope: AttachmentScope): boolean => {
-  const resource = policyResourceByScope[scope];
-  return can(role, resource, "create") || can(role, resource, "update");
-};
-
 /**
  * fileUrl이 유효한 공개 미디어 URL이며 해당 scope의 file 슬롯 objectKey를
  * 가리키는지 검증한다. actorId를 전달한 생성 경로에서는 발급 대상 사용자도 검증한다.
+ * 경로·슬롯 규칙은 policy가, origin과 서명은 환경 값이 필요해 여기서 본다.
  */
-const isValidManagedFileUrl = async (input: {
-  fileUrl: string;
-  scope: AttachmentScope;
-  actorId?: string;
-  env: AppBindings;
-}): Promise<boolean> => {
-  let parsedUrl: URL;
-  try {
-    parsedUrl = new URL(input.fileUrl);
-  } catch {
+const verifyManagedFileUrl = async (
+  env: AppBindings,
+  fileUrl: string,
+  context: { scope: AttachmentScope; actorId?: string },
+): Promise<boolean> => {
+  const managed = parseManagedFileUrl(fileUrl, context.scope, context.actorId);
+  if (!managed) {
     return false;
   }
 
-  if (parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:") {
+  const expectedOrigin = resolvePublicObjectBaseOrigin(env);
+  if (!expectedOrigin || managed.origin !== expectedOrigin) {
     return false;
   }
 
-  const expectedOrigin = resolvePublicObjectBaseOrigin(input.env);
-  if (!expectedOrigin || parsedUrl.origin !== expectedOrigin) {
-    return false;
-  }
-
-  const mediaPrefix = "/api/public/media/";
-  if (!parsedUrl.pathname.startsWith(mediaPrefix)) {
-    return false;
-  }
-
-  let objectKey: string;
-  try {
-    objectKey = parsedUrl.pathname
-      .slice(mediaPrefix.length)
-      .split("/")
-      .map((segment) => decodeURIComponent(segment))
-      .join("/");
-  } catch {
-    return false;
-  }
-
-  const parsedKey = parseManagedObjectKey(objectKey);
-  if (!parsedKey) {
-    return false;
-  }
-
-  if (
-    parsedKey.slot !== "file" ||
-    parsedKey.resourcePath !== uploadPathByScope[input.scope] ||
-    (input.actorId !== undefined && parsedKey.actorId !== input.actorId)
-  ) {
-    return false;
-  }
-
-  const signingSecrets = resolvePublicObjectSigningSecrets(input.env);
+  const signingSecrets = resolvePublicObjectSigningSecrets(env);
   if (signingSecrets.length === 0) {
     return false;
   }
 
   return verifySignedPublicObjectSignature({
-    objectKey,
-    signature: parsedUrl.searchParams.get("sig"),
+    objectKey: managed.objectKey,
+    signature: managed.signature,
     signingSecrets,
   });
 };
@@ -239,6 +188,16 @@ export const registerAttachmentRoutes = (
   app: App,
   dependencies: AttachmentRouteDependencies,
 ) => {
+  const buildServicePorts = (
+    c: Context<HonoAppEnv>,
+  ): AttachmentServicePorts => ({
+    getData: () => dependencies.getDataService(c),
+    verifyManagedFileUrl: (fileUrl, context) =>
+      verifyManagedFileUrl(c.env, fileUrl, context),
+    scheduleUploadCleanup: (before, after) =>
+      scheduleRemovedUploadCleanup(c, dependencies, before, after),
+  });
+
   app.openapi(listAttachmentsRoute, async (c) => {
     const actor = await requireAuthenticatedActor(c, dependencies);
 
@@ -269,59 +228,7 @@ export const registerAttachmentRoutes = (
 
     const body = readValidated(c, "json", ApiCreateAttachmentSchema);
 
-    if (!canManageScope(actor.role, body.scope)) {
-      throw AppError.forbidden();
-    }
-
-    if (body.scope === "activity" && !body.resourceId) {
-      throw AppError.badRequest(
-        "scope=activity에는 resourceId(활동 UUID)가 필요합니다.",
-      );
-    }
-
-    const isLinkAttachment = body.linkUrl !== undefined;
-    if (
-      !isLinkAttachment &&
-      !(await isValidManagedFileUrl({
-        fileUrl: body.fileUrl ?? "",
-        scope: body.scope,
-        actorId: actor.id,
-        env: c.env,
-      }))
-    ) {
-      throw AppError.badRequest(
-        "fileUrl이 올바르지 않습니다. 업로드 완료 후 발급된 공개 미디어 URL을 전달해 주세요.",
-      );
-    }
-
-    const createInput: CreateAttachmentInput = {
-      scope: body.scope,
-      resourceId: body.resourceId ?? null,
-      title: body.title,
-      fileUrl: body.fileUrl ?? null,
-      fileName: body.fileName ?? null,
-      fileSize: body.fileSize ?? null,
-      mimeType: body.mimeType ?? null,
-      linkUrl: body.linkUrl ?? null,
-      sortOrder: body.sortOrder,
-    };
-
-    const dataService = dependencies.getDataService(c);
-    const data = await dataService.addAttachment(createInput);
-    if (!data) {
-      throw AppError.notFound("첨부할 활동을 찾을 수 없습니다.");
-    }
-
-    await recordAuditLog({
-      dataService,
-      actor: actor,
-      resourceType: "attachment",
-      resourceId: data.id,
-      action: "create",
-      changedFields: isLinkAttachment
-        ? ["title", "linkUrl"]
-        : ["title", "fileUrl", "fileName", "fileSize", "mimeType"],
-    });
+    const data = await createAttachment(buildServicePorts(c), actor, body);
 
     return ok(c, data, 201);
   });
@@ -333,29 +240,12 @@ export const registerAttachmentRoutes = (
 
     const body = readValidated(c, "json", ApiUpdateAttachmentSchema);
 
-    const dataService = dependencies.getDataService(c);
-    const existing = await dataService.getAttachmentById(params.id);
-    if (!existing) {
-      throw AppError.notFound("첨부파일을 찾을 수 없습니다.");
-    }
-
-    if (!canManageScope(actor.role, existing.scope)) {
-      throw AppError.forbidden();
-    }
-
-    const data = await dataService.updateAttachment(params.id, body);
-    if (!data) {
-      throw AppError.notFound("첨부파일을 찾을 수 없습니다.");
-    }
-
-    await recordAuditLog({
-      dataService,
-      actor: actor,
-      resourceType: "attachment",
-      resourceId: data.id,
-      action: "update",
-      changedFields: Object.keys(body).sort(),
-    });
+    const data = await updateAttachment(
+      buildServicePorts(c),
+      actor,
+      params.id,
+      body,
+    );
 
     return ok(c, data);
   });
@@ -365,30 +255,7 @@ export const registerAttachmentRoutes = (
 
     const params = readValidated(c, "param", ApiIdParamSchema);
 
-    const dataService = dependencies.getDataService(c);
-    const existing = await dataService.getAttachmentById(params.id);
-    if (!existing) {
-      throw AppError.notFound("첨부파일을 찾을 수 없습니다.");
-    }
-
-    if (!canManageScope(actor.role, existing.scope)) {
-      throw AppError.forbidden();
-    }
-
-    const deleted = await dataService.deleteAttachment(params.id);
-    if (!deleted) {
-      throw AppError.notFound("첨부파일을 찾을 수 없습니다.");
-    }
-    await scheduleRemovedUploadCleanup(c, dependencies, [existing.fileUrl]);
-
-    await recordAuditLog({
-      dataService,
-      actor: actor,
-      resourceType: "attachment",
-      resourceId: params.id,
-      action: "delete",
-      changedFields: ["deleted"],
-    });
+    await deleteAttachment(buildServicePorts(c), actor, params.id);
 
     return noContent(c);
   });
@@ -397,45 +264,7 @@ export const registerAttachmentRoutes = (
     respondWithPublicCache(c, async () => {
       const query = readValidated(c, "query", ApiAttachmentListQuerySchema);
 
-      const dataService = dependencies.getDataService(c);
-      if (query.scope === "activity") {
-        if (!query.resourceId) {
-          return ok(c, []);
-        }
-
-        const activity = await dataService.getActivityById(query.resourceId);
-        if (!activity) {
-          return ok(c, []);
-        }
-      }
-
-      const data = await dataService.listAttachments(
-        query.scope,
-        query.resourceId ?? null,
-      );
-
-      const publicVisibility = await Promise.all(
-        data.map(async (attachment) => {
-          if (attachment.linkUrl !== null) {
-            return isHttpUrl(attachment.linkUrl);
-          }
-
-          if (attachment.fileUrl === null) {
-            return false;
-          }
-
-          return isValidManagedFileUrl({
-            fileUrl: attachment.fileUrl,
-            scope: attachment.scope,
-            env: c.env,
-          });
-        }),
-      );
-
-      return ok(
-        c,
-        data.filter((_, index) => publicVisibility[index]),
-      );
+      return ok(c, await listPublicAttachments(buildServicePorts(c), query));
     }),
   );
 };
