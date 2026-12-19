@@ -54,20 +54,22 @@ const withLoaded = (current: ReadonlySet<number>, indices: number[]) =>
     : new Set([...current, ...indices]);
 
 /**
- * 홈 히어로에서 고른 전시 여러 장을 7초마다 넘긴다.
+ * 홈 히어로의 여러 장을 7초마다 넘긴다.
  *
  * 장의 내용은 서버 컴포넌트가 그려 넘기고, 여기서는 어느 장을 보일지만 정한다. 모든 장을 한
  * 칸(grid 1/1)에 겹쳐 처음부터 그리므로 띠 높이는 가장 긴 장에 맞춰 정해지고 넘겨도 바뀌지 않는다
  * (CLS 0). 전환은 globals.css 의 "커튼 와이프"가 `data-hero-slide-state` 를 보고 그린다.
  *
- * 시간은 진행 막대의 CSS 애니메이션이 잰다 — 막대가 끝나면(animationend) 다음 장으로 간다.
- * 그래서 일시정지는 막대를 `animation-play-state: paused` 로 멈추는 것으로 충분하고, 다시
- * 움직이면 남은 시간부터 이어진다. 멈추는 까닭은 넷이다: 멈춤 버튼(다시 누를 때까지), 마우스
- * hover, 키보드 포커스(:focus-visible — 터치로 누른 뒤 남은 포커스로는 멈추지 않는다), 탭 숨김.
- * 멈춘 동안에는 장 목록을 aria-live="polite" 로 두어 점으로 넘긴 장을 화면 낭독기가 읽는다.
+ * 장 밑에는 몇 번째 장인지 보여 주는 점만 둔다. 시간은 보이지 않는 타이머 요소의 CSS 애니메이션이
+ * 잰다 — 애니메이션이 끝나면(animationend) 다음 장으로 간다. 그래서 일시정지는 타이머를
+ * `animation-play-state: paused` 로 멈추는 것으로 충분하고, 다시 움직이면 남은 시간부터 이어진다.
+ * 멈추는 까닭은 넷이다: 점을 누름(그 뒤로는 다시 돌지 않는다 — 멈춤 버튼 대신 터치·화면 낭독기
+ * 사용자도 멈출 수 있게, WCAG 2.2.2), 마우스 hover, 키보드 포커스(:focus-visible — 터치로 누른 뒤
+ * 남은 포커스로는 멈추지 않는다), 탭 숨김. 멈춘 동안에는 장 목록을 aria-live="polite" 로 두어 점으로
+ * 넘긴 장을 화면 낭독기가 읽는다.
  *
- * 감소 모드에서는 막대와 멈춤 버튼이 숨겨져(motion-reduce:hidden) 저절로 넘기지 않는다. 점을
- * 눌러야만 넘어가므로 장 목록은 늘 polite 다.
+ * 감소 모드에서는 타이머가 숨겨져(motion-reduce:hidden — display:none 이라 애니메이션이 돌지
+ * 않는다) 저절로 넘기지 않는다. 점을 눌러야만 넘어가므로 장 목록은 늘 polite 다.
  *
  * 첫 장 밖의 포스터는 lazy 이미지이고, 받을 차례가 아닌 장은 CSS 가 이미지를 숨겨(display:none)
  * 브라우저가 받지 않는다. 페이지 load 뒤에 다음 장을, 넘길 때마다 들어올 장과 그다음 장만 받는다.
@@ -81,6 +83,7 @@ export default function HeroCarousel({ slides, titles }: HeroCarouselProps) {
   });
   // 포스터를 받을 장(첫 장은 서버가 priority 로 받는다).
   const [loaded, setLoaded] = useState<ReadonlySet<number>>(() => new Set([0]));
+  // 점을 한 번이라도 누르면 자동 넘김을 그만둔다.
   const [stopped, setStopped] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -97,7 +100,7 @@ export default function HeroCarousel({ slides, titles }: HeroCarouselProps) {
     return () => document.removeEventListener("visibilitychange", sync);
   }, []);
 
-  // 막대·버튼은 CSS 가 숨긴다. 여기서는 aria-live 를 정하려고 감소 모드만 안다.
+  // 타이머는 CSS 가 숨긴다. 여기서는 aria-live 를 정하려고 감소 모드만 안다.
   useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
     const sync = () => setReduceMotion(query.matches);
@@ -165,7 +168,7 @@ export default function HeroCarousel({ slides, titles }: HeroCarouselProps) {
     <div
       role="region"
       aria-roledescription="carousel"
-      aria-label="홈 전시"
+      aria-label="홈 첫 화면"
       className="bg-(--bg-secondary)"
       data-testid="home-hero-carousel"
       data-paused={paused ? "" : undefined}
@@ -204,57 +207,32 @@ export default function HeroCarousel({ slides, titles }: HeroCarouselProps) {
       </div>
 
       <div className="public-container pb-4 md:pb-6">
-        {/* 남은 시간. 감소 모드에서는 저절로 넘기지 않으므로 숨긴다. */}
-        <div
-          className="h-0.5 overflow-hidden bg-(--surface-border) motion-reduce:hidden"
-          aria-hidden
-        >
+        <div className="-ml-3.5 flex flex-wrap">
+          {/* 7초 타이머. 보이지 않고, 감소 모드에서는 저절로 넘기지 않으므로 숨긴다. */}
           <span
             key={active}
-            className="hero-carousel-progress block h-full bg-(--text-primary)"
+            aria-hidden
+            className="hero-carousel-timer motion-reduce:hidden"
             style={{
               animationDuration: `${SLIDE_INTERVAL_MS}ms`,
               animationPlayState: paused ? "paused" : "running",
             }}
-            data-testid="home-hero-carousel-progress"
             onAnimationEnd={() => goTo((active + 1) % count)}
           />
-        </div>
-        <div className="-ml-3.5 flex flex-wrap">
-          {/* 저절로 넘기기를 멈추고 다시 시작한다(WCAG 2.2.2). 감소 모드에는 넘김이 없어 숨긴다. */}
-          <button
-            type="button"
-            aria-label={stopped ? "자동 넘김 다시 시작" : "자동 넘김 멈추기"}
-            className="group inline-flex h-11 w-11 items-center justify-center text-(--text-primary) hover:text-(--text-muted) focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-(--text-primary) motion-reduce:hidden"
-            data-testid="home-hero-carousel-toggle"
-            onClick={() => setStopped((value) => !value)}
-          >
-            <svg
-              aria-hidden
-              viewBox="0 0 10 10"
-              className="size-2.5 fill-current transition-colors duration-200"
-            >
-              {stopped ? (
-                <path d="M2 1 L9 5 L2 9 Z" />
-              ) : (
-                <>
-                  <rect x="2" y="1" width="2" height="8" />
-                  <rect x="6" y="1" width="2" height="8" />
-                </>
-              )}
-            </svg>
-          </button>
           {titles.map((title, index) => {
             const isActive = index === active;
             return (
               <button
                 key={index}
                 type="button"
-                aria-label={`${index + 1}번째 전시 보기: ${title}`}
+                aria-label={`${index + 1}번째 장 보기: ${title}`}
                 aria-current={isActive ? "true" : undefined}
                 className="group inline-flex h-11 w-11 items-center justify-center focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-(--text-primary)"
                 data-testid={`home-hero-carousel-dot-${index}`}
-                onClick={() => goTo(index)}
+                onClick={() => {
+                  setStopped(true);
+                  goTo(index);
+                }}
               >
                 <span
                   aria-hidden

@@ -266,6 +266,10 @@ describe("site settings routes", () => {
     expect(createAuditLog).not.toHaveBeenCalled();
   });
 
+  // 직접 고르기 목록에 섞어 넣는 전시·활동(위 전시 목록·활동 하나와 다른 id)
+  const MIXED_EXHIBITION_ID = "40000000-0000-4000-8000-000000000009";
+  const MIXED_ACTIVITY_ID = "20000000-0000-4000-8000-000000000009";
+
   it("홈 히어로로 있는 전시·활동을 고르면 저장한다", async () => {
     const getExhibitionById = fn(async () => createExhibition());
     const getActivityById = fn(async () => createActivity());
@@ -293,6 +297,7 @@ describe("site settings routes", () => {
           homeHeroType: "exhibition",
           homeHeroTargetId: null,
           homeHeroExhibitionIds: [IDs.otherUuid, IDs.exhibition],
+          homeHeroItems: [],
         },
       ],
       // 전시가 아닌 종류는 전시 목록을 보내지 않아도 빈 목록으로 저장한다.
@@ -302,6 +307,7 @@ describe("site settings routes", () => {
           homeHeroType: "activity",
           homeHeroTargetId: IDs.activity,
           homeHeroExhibitionIds: [],
+          homeHeroItems: [],
         },
       ],
       [
@@ -310,6 +316,7 @@ describe("site settings routes", () => {
           homeHeroType: "graduation_snap",
           homeHeroTargetId: null,
           homeHeroExhibitionIds: [],
+          homeHeroItems: [],
         },
       ],
       [
@@ -322,6 +329,29 @@ describe("site settings routes", () => {
           homeHeroType: "latest_exhibition",
           homeHeroTargetId: null,
           homeHeroExhibitionIds: [],
+          homeHeroItems: [],
+        },
+      ],
+      // 직접 고르기는 섞인 목록을 순서대로 저장하고, 전시 목록은 비운다.
+      [
+        {
+          homeHeroType: "custom",
+          homeHeroTargetId: null,
+          homeHeroItems: [
+            { type: "activity", id: MIXED_ACTIVITY_ID },
+            { type: "graduation_snap" },
+            { type: "exhibition", id: MIXED_EXHIBITION_ID },
+          ],
+        },
+        {
+          homeHeroType: "custom",
+          homeHeroTargetId: null,
+          homeHeroExhibitionIds: [],
+          homeHeroItems: [
+            { type: "activity", id: MIXED_ACTIVITY_ID },
+            { type: "graduation_snap" },
+            { type: "exhibition", id: MIXED_EXHIBITION_ID },
+          ],
         },
       ],
     ] as const) {
@@ -336,6 +366,8 @@ describe("site settings routes", () => {
     expect(getExhibitionById).toHaveBeenCalledWith(IDs.otherUuid);
     expect(getExhibitionById).toHaveBeenCalledWith(IDs.exhibition);
     expect(getActivityById).toHaveBeenCalledWith(IDs.activity);
+    expect(getExhibitionById).toHaveBeenCalledWith(MIXED_EXHIBITION_ID);
+    expect(getActivityById).toHaveBeenCalledWith(MIXED_ACTIVITY_ID);
   });
 
   it("홈 히어로로 고른 전시·활동이 없으면 400을 반환하고 저장하지 않는다", async () => {
@@ -361,6 +393,24 @@ describe("site settings routes", () => {
         homeHeroExhibitionIds: [IDs.exhibition, IDs.otherUuid],
       },
       { homeHeroType: "activity", homeHeroTargetId: IDs.otherUuid },
+      // 직접 고르기 목록의 전시·활동도 같은 규칙으로 확인한다.
+      {
+        homeHeroType: "custom",
+        homeHeroTargetId: null,
+        homeHeroItems: [
+          { type: "graduation_snap" },
+          { type: "exhibition", id: IDs.exhibition },
+          { type: "exhibition", id: IDs.otherUuid },
+        ],
+      },
+      {
+        homeHeroType: "custom",
+        homeHeroTargetId: null,
+        homeHeroItems: [
+          { type: "exhibition", id: IDs.exhibition },
+          { type: "activity", id: IDs.otherUuid },
+        ],
+      },
     ]) {
       const response = await app.request("/api/site-settings", {
         method: "PATCH",
@@ -446,6 +496,61 @@ describe("site settings routes", () => {
       },
     ],
     ["종류 없이 보낸 전시 목록", { homeHeroExhibitionIds: [IDs.exhibition] }],
+    ["빈 직접 고르기 목록", { homeHeroType: "custom", homeHeroTargetId: null, homeHeroItems: [] }],
+    ["목록 없는 직접 고르기", { homeHeroType: "custom", homeHeroTargetId: null }],
+    [
+      "11개 직접 고르기 목록",
+      {
+        homeHeroType: "custom",
+        homeHeroTargetId: null,
+        homeHeroItems: exhibitionIds(11).map((id) => ({ type: "exhibition", id })),
+      },
+    ],
+    [
+      "졸업스냅이 두 번 든 직접 고르기 목록",
+      {
+        homeHeroType: "custom",
+        homeHeroTargetId: null,
+        homeHeroItems: [{ type: "graduation_snap" }, { type: "graduation_snap" }],
+      },
+    ],
+    [
+      "같은 활동이 두 번 든 직접 고르기 목록",
+      {
+        homeHeroType: "custom",
+        homeHeroTargetId: null,
+        homeHeroItems: [
+          { type: "activity", id: IDs.activity },
+          { type: "activity", id: IDs.activity },
+        ],
+      },
+    ],
+    [
+      "모르는 종류의 항목",
+      {
+        homeHeroType: "custom",
+        homeHeroTargetId: null,
+        homeHeroItems: [{ type: "notice", id: IDs.exhibition }],
+      },
+    ],
+    [
+      "uuid가 아닌 항목",
+      {
+        homeHeroType: "custom",
+        homeHeroTargetId: null,
+        homeHeroItems: [{ type: "activity", id: "activity-1" }],
+      },
+    ],
+    [
+      "직접 고르기 목록이 붙은 전시",
+      {
+        homeHeroType: "exhibition",
+        homeHeroTargetId: null,
+        homeHeroExhibitionIds: [IDs.exhibition],
+        homeHeroItems: [{ type: "graduation_snap" }],
+      },
+    ],
+    ["종류 없이 보낸 직접 고르기 목록", { homeHeroItems: [{ type: "graduation_snap" }] }],
     ["대상이 붙은 졸업스냅", { homeHeroType: "graduation_snap", homeHeroTargetId: IDs.otherUuid }],
     ["종류만 보냄", { homeHeroType: "latest_exhibition" }],
     ["대상만 보냄", { homeHeroTargetId: IDs.otherUuid }],

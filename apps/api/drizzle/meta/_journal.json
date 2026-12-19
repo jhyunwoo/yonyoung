@@ -141,6 +141,13 @@
       "when": 1797565038869,
       "tag": "0019_home_hero_exhibition_ids",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1797645086916,
+      "tag": "0020_home_hero_items",
+      "breakpoints": true
     }
   ]
 }

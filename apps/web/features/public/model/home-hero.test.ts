@@ -8,15 +8,18 @@ const activity = (id: string) => ({ id, title: `활동 ${id}` }) as ApiActivity;
 
 const LATEST = exhibition("latest");
 
+type HeroSettings = Parameters<typeof resolvePublicHomeHero>[0]["settings"];
+
 const resolve = (
-  settings: Parameters<typeof resolvePublicHomeHero>[0]["settings"],
+  // 직접 고르기 목록은 custom 일 때만 채운다.
+  settings: Omit<HeroSettings, "homeHeroItems"> & Partial<HeroSettings>,
   targets: Partial<Parameters<typeof resolvePublicHomeHero>[0]> = {},
 ) =>
   resolvePublicHomeHero({
-    settings,
+    settings: { homeHeroItems: [], ...settings },
     latestExhibition: LATEST,
     targetExhibitions: [],
-    targetActivity: null,
+    targetActivities: [],
     graduationSnap: null,
     ...targets,
   });
@@ -46,7 +49,7 @@ describe("resolvePublicHomeHero", () => {
     expect(
       resolve(
         { homeHeroType: "activity", homeHeroTargetId: "a1", homeHeroExhibitionIds: [] },
-        { targetActivity: activity("a1") },
+        { targetActivities: [activity("a1")] },
       ),
     ).toEqual({ type: "activity", activity: activity("a1") });
     expect(
@@ -141,12 +144,115 @@ describe("resolvePublicHomeHero", () => {
           homeHeroType: "activity",
           homeHeroTargetId: "gone",
           homeHeroExhibitionIds: [],
+          homeHeroItems: [],
         },
         latestExhibition: null,
         targetExhibitions: [],
-        targetActivity: null,
+        targetActivities: [],
         graduationSnap: null,
       }),
     ).toEqual({ type: "latest_exhibition", exhibition: null });
+  });
+
+  describe("직접 고르기(custom)", () => {
+    const custom = (homeHeroItems: HeroSettings["homeHeroItems"]) => ({
+      homeHeroType: "custom" as const,
+      homeHeroTargetId: null,
+      homeHeroExhibitionIds: [],
+      homeHeroItems,
+    });
+
+    it("섞어 고른 전시·활동·졸업스냅을 설정한 순서대로 그린다", () => {
+      expect(
+        resolve(
+          custom([
+            { type: "activity", id: "a1" },
+            { type: "graduation_snap" },
+            { type: "exhibition", id: "e2" },
+            { type: "exhibition", id: "e1" },
+          ]),
+          // 불러온 순서와 상관없이 설정의 순서를 따른다.
+          {
+            targetExhibitions: [exhibition("e1"), exhibition("e2")],
+            targetActivities: [activity("a1")],
+            graduationSnap: DEFAULT_GRADUATION_SNAP,
+          },
+        ),
+      ).toEqual({
+        type: "custom",
+        items: [
+          { type: "activity", activity: activity("a1") },
+          { type: "graduation_snap", graduationSnap: DEFAULT_GRADUATION_SNAP },
+          { type: "exhibition", exhibition: exhibition("e2") },
+          { type: "exhibition", exhibition: exhibition("e1") },
+        ],
+      });
+    });
+
+    it("불러오지 못한 전시·활동·졸업스냅은 건너뛴다", () => {
+      expect(
+        resolve(
+          custom([
+            { type: "exhibition", id: "gone" },
+            { type: "activity", id: "a1" },
+            { type: "graduation_snap" },
+            { type: "activity", id: "gone" },
+            { type: "exhibition", id: "e1" },
+          ]),
+          {
+            targetExhibitions: [exhibition("e1")],
+            targetActivities: [activity("a1")],
+            graduationSnap: null,
+          },
+        ),
+      ).toEqual({
+        type: "custom",
+        items: [
+          { type: "activity", activity: activity("a1") },
+          { type: "exhibition", exhibition: exhibition("e1") },
+        ],
+      });
+    });
+
+    it("하나만 남아도 직접 고르기로 그린다", () => {
+      expect(
+        resolve(custom([{ type: "graduation_snap" }]), {
+          graduationSnap: DEFAULT_GRADUATION_SNAP,
+        }),
+      ).toEqual({
+        type: "custom",
+        items: [{ type: "graduation_snap", graduationSnap: DEFAULT_GRADUATION_SNAP }],
+      });
+    });
+
+    it("하나도 남지 않거나 목록이 비었으면 가장 최근 전시로 대신한다", () => {
+      expect(
+        resolve(
+          custom([
+            { type: "exhibition", id: "gone" },
+            { type: "activity", id: "gone" },
+            { type: "graduation_snap" },
+          ]),
+        ),
+      ).toEqual({ type: "latest_exhibition", exhibition: LATEST });
+      expect(resolve(custom([]))).toEqual({
+        type: "latest_exhibition",
+        exhibition: LATEST,
+      });
+    });
+
+    it("다른 종류이면 직접 고르기 목록을 보지 않는다", () => {
+      expect(
+        resolve(
+          {
+            homeHeroType: "latest_exhibition",
+            homeHeroTargetId: null,
+            homeHeroExhibitionIds: [],
+            homeHeroItems: [{ type: "exhibition", id: "e1" }],
+          },
+          { targetExhibitions: [exhibition("e1")] },
+        ),
+      ).toEqual({ type: "latest_exhibition", exhibition: LATEST });
+    });
   });
 });

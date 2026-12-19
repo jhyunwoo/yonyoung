@@ -211,6 +211,94 @@ describe("public-read-service", () => {
     ).toEqual(["exh-2", "exh-1"]);
   });
 
+  it("reads the mixed custom hero items in order and skips the ones that are gone", async () => {
+    const { DEFAULT_SITE_SETTINGS } = await import("@yonyoung/contracts");
+    const { DEFAULT_GRADUATION_SNAP } =
+      await import("@yonyoung/contracts/graduation-snap");
+    const exhibition = {
+      id: "exh-1",
+      title: "정기 전시",
+      startDate: 1700000000000,
+      endDate: 1700003600000,
+      generationId: "gen-1",
+      place: "연희관",
+      coverImageUrl: "https://cdn.example.com/exh-1.jpg",
+      description: "설명",
+      createdAt: 1700000000000,
+      updatedAt: 1700003600000,
+      updatedBy: null,
+      detailImages: [],
+    };
+    const activity = {
+      id: "act-1",
+      title: "봄 출사",
+      generationId: "gen-1",
+      startDate: 1700000000000,
+      endDate: 1700003600000,
+      coverImageUrl: "https://cdn.example.com/act-1.jpg",
+      description: "설명",
+      createdAt: 1700000000000,
+      updatedAt: 1700003600000,
+      updatedBy: null,
+      detailImages: [],
+    };
+    const json = (body: unknown, status = 200) =>
+      new Response(JSON.stringify(body), {
+        status,
+        headers: { "content-type": "application/json" },
+      });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url.includes("/api/public/site-settings")) {
+          return json({
+            data: {
+              ...DEFAULT_SITE_SETTINGS,
+              homeHeroType: "custom",
+              homeHeroTargetId: null,
+              homeHeroItems: [
+                { type: "activity", id: "act-1" },
+                { type: "exhibition", id: "deleted" },
+                { type: "graduation_snap" },
+                { type: "exhibition", id: "exh-1" },
+              ],
+            },
+          });
+        }
+        if (url.includes("/api/public/activities/act-1")) {
+          return json({ data: activity });
+        }
+        if (url.includes("/api/public/graduation-snap")) {
+          return json({ data: DEFAULT_GRADUATION_SNAP });
+        }
+        if (url.includes("/api/public/exhibitions/exh-1")) {
+          return json({ data: exhibition });
+        }
+        if (
+          url.includes("/api/public/exhibitions?") ||
+          url.endsWith("/api/public/exhibitions")
+        ) {
+          return json({ data: [exhibition] });
+        }
+        return json(
+          { error: { code: "NOT_FOUND", message: "없음" }, requestId: "req-1" },
+          404,
+        );
+      }),
+    );
+
+    const { getPublicHomeHero } =
+      await import("@/features/public/services/public-read-service");
+    const hero = await getPublicHomeHero();
+
+    expect(hero.type).toBe("custom");
+    expect(hero.type === "custom" && hero.items.map((item) => item.type)).toEqual([
+      "activity",
+      "graduation_snap",
+      "exhibition",
+    ]);
+  });
+
   describe("cacheLife", () => {
     const cacheLife = vi.fn();
 

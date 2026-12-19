@@ -1,6 +1,10 @@
 import { eq } from "drizzle-orm";
 import { DEFAULT_SITE_SETTINGS } from "@yonyoung/contracts";
-import { apiHomeHeroTypeSchema } from "@yonyoung/contracts/site-settings";
+import {
+  apiHomeHeroItemSchema,
+  apiHomeHeroTypeSchema,
+  type ApiHomeHeroItem,
+} from "@yonyoung/contracts/site-settings";
 import type createDB from "../../lib/db";
 import { siteSettings } from "../../platform/db/schema";
 import type { SiteSettingsEntity } from "../../lib/services/types";
@@ -31,7 +35,22 @@ const toHomeHeroExhibitionIds = (value: string): string[] => {
   }
 };
 
-// 전시 목록은 배열이라 참조가 아니라 값으로 비교한다.
+// 직접 고르기 목록도 JSON 배열 문자열이다. 모양이 맞지 않는 항목은 버린다.
+const toHomeHeroItems = (value: string): ApiHomeHeroItem[] => {
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return Array.isArray(parsed)
+      ? parsed.flatMap((item) => {
+          const result = apiHomeHeroItemSchema.safeParse(item);
+          return result.success ? [result.data] : [];
+        })
+      : [];
+  } catch {
+    return [];
+  }
+};
+
+// 전시 목록·직접 고르기 목록은 배열이라 참조가 아니라 값으로 비교한다.
 const isSameValue = (left: unknown, right: unknown): boolean =>
   JSON.stringify(left) === JSON.stringify(right);
 
@@ -54,6 +73,7 @@ const toSiteSettingsEntity = (
     homeHeroType: toHomeHeroType(row.homeHeroType),
     homeHeroTargetId: row.homeHeroTargetId,
     homeHeroExhibitionIds: toHomeHeroExhibitionIds(row.homeHeroExhibitionIds),
+    homeHeroItems: toHomeHeroItems(row.homeHeroItems),
   };
 };
 
@@ -91,7 +111,7 @@ export const createSiteSettingsRepository = (db: Database) => {
       const inputKeys = (
         Object.keys(input) as (keyof SiteSettingsEntity)[]
       ).filter((key) => input[key] !== undefined);
-      const { homeHeroExhibitionIds, ...changedEntityColumns } =
+      const { homeHeroExhibitionIds, homeHeroItems, ...changedEntityColumns } =
         Object.fromEntries(
           inputKeys.map((key) => [key, next[key]]),
         ) as Partial<SiteSettingsEntity>;
@@ -99,6 +119,9 @@ export const createSiteSettingsRepository = (db: Database) => {
         ...changedEntityColumns,
         ...(homeHeroExhibitionIds !== undefined
           ? { homeHeroExhibitionIds: JSON.stringify(homeHeroExhibitionIds) }
+          : {}),
+        ...(homeHeroItems !== undefined
+          ? { homeHeroItems: JSON.stringify(homeHeroItems) }
           : {}),
       };
 
@@ -126,6 +149,7 @@ export const createSiteSettingsRepository = (db: Database) => {
             homeHeroType: next.homeHeroType,
             homeHeroTargetId: next.homeHeroTargetId,
             homeHeroExhibitionIds: JSON.stringify(next.homeHeroExhibitionIds),
+            homeHeroItems: JSON.stringify(next.homeHeroItems),
           })
           .onConflictDoUpdate({
             target: siteSettings.id,

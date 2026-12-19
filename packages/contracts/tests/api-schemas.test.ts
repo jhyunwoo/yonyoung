@@ -51,11 +51,13 @@ describe("shared/contracts/api-schemas", () => {
     delete legacy.homeHeroType;
     delete legacy.homeHeroTargetId;
     delete legacy.homeHeroExhibitionIds;
+    delete legacy.homeHeroItems;
 
     expect(apiSiteSettingsSchema.parse(legacy)).toMatchObject({
       homeHeroType: "latest_exhibition",
       homeHeroTargetId: null,
       homeHeroExhibitionIds: [],
+      homeHeroItems: [],
     });
   });
 
@@ -143,6 +145,131 @@ describe("shared/contracts/api-schemas", () => {
     ],
     [{ homeHeroType: "exhibition" }, false],
     [{ homeHeroTargetId: null }, false],
+    // 직접 고르기: 전시·활동·졸업스냅을 섞어 순서대로 고른다.
+    [
+      {
+        homeHeroType: "custom",
+        homeHeroTargetId: null,
+        homeHeroItems: [
+          { type: "activity", id: ACTIVITY_ID },
+          { type: "graduation_snap" },
+          { type: "exhibition", id: EXHIBITION_ID },
+        ],
+      },
+      true,
+    ],
+    [
+      {
+        homeHeroType: "custom",
+        homeHeroTargetId: null,
+        homeHeroExhibitionIds: [],
+        homeHeroItems: [{ type: "graduation_snap" }],
+      },
+      true,
+    ],
+    [
+      {
+        homeHeroType: "custom",
+        homeHeroTargetId: null,
+        homeHeroItems: Array.from({ length: 10 }, (_, index) => ({
+          type: "exhibition",
+          id: `40000000-0000-4000-8000-${String(index).padStart(12, "0")}`,
+        })),
+      },
+      true,
+    ],
+    [{ homeHeroType: "custom", homeHeroTargetId: null }, false],
+    [
+      { homeHeroType: "custom", homeHeroTargetId: null, homeHeroItems: [] },
+      false,
+    ],
+    [
+      {
+        homeHeroType: "custom",
+        homeHeroTargetId: null,
+        homeHeroItems: Array.from({ length: 11 }, (_, index) => ({
+          type: "exhibition",
+          id: `40000000-0000-4000-8000-${String(index).padStart(12, "0")}`,
+        })),
+      },
+      false,
+    ],
+    [
+      {
+        homeHeroType: "custom",
+        homeHeroTargetId: null,
+        homeHeroItems: [
+          { type: "exhibition", id: EXHIBITION_ID },
+          { type: "exhibition", id: EXHIBITION_ID },
+        ],
+      },
+      false,
+    ],
+    [
+      {
+        homeHeroType: "custom",
+        homeHeroTargetId: null,
+        homeHeroItems: [
+          { type: "graduation_snap" },
+          { type: "graduation_snap" },
+        ],
+      },
+      false,
+    ],
+    // 종류가 다르면 같은 id 라도 다른 항목이다.
+    [
+      {
+        homeHeroType: "custom",
+        homeHeroTargetId: null,
+        homeHeroItems: [
+          { type: "exhibition", id: EXHIBITION_ID },
+          { type: "activity", id: EXHIBITION_ID },
+        ],
+      },
+      true,
+    ],
+    [
+      {
+        homeHeroType: "custom",
+        homeHeroTargetId: null,
+        homeHeroItems: [{ type: "exhibition", id: "exhibition-1" }],
+      },
+      false,
+    ],
+    [
+      {
+        homeHeroType: "custom",
+        homeHeroTargetId: null,
+        homeHeroItems: [{ type: "notice", id: EXHIBITION_ID }],
+      },
+      false,
+    ],
+    [
+      {
+        homeHeroType: "custom",
+        homeHeroTargetId: ACTIVITY_ID,
+        homeHeroItems: [{ type: "activity", id: ACTIVITY_ID }],
+      },
+      false,
+    ],
+    [
+      {
+        homeHeroType: "custom",
+        homeHeroTargetId: null,
+        homeHeroExhibitionIds: [EXHIBITION_ID],
+        homeHeroItems: [{ type: "exhibition", id: EXHIBITION_ID }],
+      },
+      false,
+    ],
+    [
+      {
+        homeHeroType: "latest_exhibition",
+        homeHeroTargetId: null,
+        homeHeroItems: [{ type: "graduation_snap" }],
+      },
+      false,
+    ],
+    [{ homeHeroItems: [{ type: "graduation_snap" }] }, false],
     [{ homeHeroType: "notice", homeHeroTargetId: null }, false],
   ])("홈 히어로 입력 %j 의 검증 결과는 %s 이다", (input, expected) => {
     expect(apiUpdateSiteSettingsInputSchema.safeParse(input).success).toBe(

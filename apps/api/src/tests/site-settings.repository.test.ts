@@ -7,6 +7,7 @@ const row = (overrides: Record<string, unknown> = {}) => ({
   ...DEFAULT_SITE_SETTINGS,
   // DB 칸은 JSON 배열 문자열이다.
   homeHeroExhibitionIds: "[]",
+  homeHeroItems: "[]",
   createdAt: new Date(0),
   updatedAt: new Date(0),
   ...overrides,
@@ -138,5 +139,69 @@ describe("site settings repository", () => {
     const repository = createSiteSettingsRepository(db as never);
 
     expect((await repository.getSiteSettings()).homeHeroExhibitionIds).toEqual([]);
+  });
+
+  it("직접 고르기 목록을 JSON 배열로 저장하고 순서대로 읽는다", async () => {
+    const items = [
+      { type: "activity", id: "20000000-0000-4000-8000-000000000001" },
+      { type: "graduation_snap" },
+      { type: "exhibition", id: "40000000-0000-4000-8000-000000000001" },
+    ] as const;
+    const stored = JSON.stringify(items);
+    const { db } = createDb([
+      [row()],
+      undefined,
+      [row({ homeHeroType: "custom", homeHeroItems: stored })],
+    ]);
+    const insertedValues: unknown[] = [];
+    const conflictSets: unknown[] = [];
+    db.insert.mockImplementationOnce(() => {
+      const query = {
+        values: (value: unknown) => {
+          insertedValues.push(value);
+          return query;
+        },
+        onConflictDoUpdate: (value: { set: unknown }) => {
+          conflictSets.push(value.set);
+          return query;
+        },
+      };
+      return query;
+    });
+    const repository = createSiteSettingsRepository(db as never);
+
+    const result = await repository.updateSiteSettings({
+      homeHeroType: "custom",
+      homeHeroTargetId: null,
+      homeHeroExhibitionIds: [],
+      homeHeroItems: [...items],
+    });
+
+    expect(insertedValues[0]).toMatchObject({ homeHeroItems: stored });
+    expect(conflictSets[0]).toMatchObject({ homeHeroItems: stored });
+    expect(result.settings.homeHeroItems).toEqual(items);
+    expect(result.changedFields).toEqual(["homeHeroType", "homeHeroItems"]);
+  });
+
+  it("깨진 직접 고르기 목록은 빈 목록으로, 모양이 틀린 항목은 빼고 읽는다", async () => {
+    const { db } = createDb([]);
+    db.query.siteSettings.findFirst
+      .mockResolvedValueOnce(row({ homeHeroItems: "not-json" }))
+      .mockResolvedValueOnce(
+        row({
+          homeHeroItems: JSON.stringify([
+            { type: "notice", id: "x" },
+            { type: "exhibition" },
+            "exhibition",
+            { type: "graduation_snap" },
+          ]),
+        }),
+      );
+    const repository = createSiteSettingsRepository(db as never);
+
+    expect((await repository.getSiteSettings()).homeHeroItems).toEqual([]);
+    expect((await repository.getSiteSettings()).homeHeroItems).toEqual([
+      { type: "graduation_snap" },
+    ]);
   });
 });

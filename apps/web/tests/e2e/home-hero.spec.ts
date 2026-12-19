@@ -21,7 +21,10 @@ test.describe.configure({ mode: "serial" });
 
 type HeroChoice = "latest-exhibition" | "exhibition" | "activity" | "graduation-snap";
 
-/** 활동은 대상 하나, 전시는 보여 줄 순서대로 여러 개를 고른다. */
+/**
+ * 활동은 대상 하나, 전시는 보여 줄 순서대로 여러 개를 고른다. 설정 화면에는 이제 최근 전시(자동)와
+ * 직접 고르기만 있으므로, 전시·활동·졸업스냅은 직접 고르기 목록에 그것만 넣어 고른다.
+ */
 const chooseHomeHero = async (
   page: Page,
   context: BrowserContext,
@@ -31,18 +34,22 @@ const chooseHomeHero = async (
   await setMockSession(context, { role: "president", namespace: "default" });
   await page.goto("/dashboard/settings/site", { waitUntil: "domcontentloaded" });
   const hero = page.getByTestId("home-hero-settings");
-  await page.getByTestId(`home-hero-type-${choice}`).check();
-  if (choice === "exhibition") {
+  if (choice === "latest-exhibition") {
+    await page.getByTestId("home-hero-type-latest-exhibition").check();
+  } else {
+    await page.getByTestId("home-hero-type-custom").check();
     // 저장된 목록을 비우고 새로 고른다.
-    const remove = page.getByTestId("home-hero-exhibition-item-0-remove");
+    const remove = page.getByTestId("home-hero-item-0-remove");
     while ((await remove.count()) > 0) {
       await remove.click();
     }
-    for (const id of targetIds) {
-      await page.getByTestId("home-hero-exhibition-add").selectOption(id);
+    const add = page.getByTestId("home-hero-item-add");
+    if (choice === "graduation-snap") {
+      await add.selectOption("graduation_snap");
     }
-  } else if (targetIds[0]) {
-    await page.getByTestId("home-hero-target").selectOption(targetIds[0]);
+    for (const id of targetIds) {
+      await add.selectOption(`${choice}:${id}`);
+    }
   }
   await page.getByTestId("home-hero-save").click();
   await expect(hero.getByText("홈 첫 화면 설정을 저장했습니다.")).toBeVisible();
@@ -92,7 +99,7 @@ test(
     await expect(page.getByTestId("home-hero-exhibition-meta")).toContainText(
       "가을 소전시",
     );
-    // 하나만 골랐으면 넘기지 않는다(회전 영역 · 점 · 진행 막대가 없다).
+    // 하나만 골랐으면 넘기지 않는다(회전 영역 · 점이 없다).
     await expect(page.getByTestId("home-hero-carousel")).toHaveCount(0);
   },
 );
@@ -109,6 +116,7 @@ test(
     await page.goto("/", { waitUntil: "load" });
     const carousel = page.getByTestId("home-hero-carousel");
     await expect(carousel).toHaveAttribute("aria-roledescription", "carousel");
+    await expect(carousel).toHaveAccessibleName("홈 첫 화면");
     await expect(page.getByTestId("home-hero-carousel-slides")).toHaveAttribute(
       "aria-live",
       "off",
@@ -138,10 +146,30 @@ test(
     await expect(second).toHaveAttribute("data-hero-image", "load");
     const heightBefore = (await carousel.boundingBox())?.height;
 
+    // 장 밑에는 장 수만큼의 점만 있다(진행 막대 · 멈춤 버튼은 없다).
+    await expect(
+      carousel.locator('[data-testid^="home-hero-carousel-dot-"]'),
+    ).toHaveCount(2);
+    await expect(page.getByTestId("home-hero-carousel-progress")).toHaveCount(0);
+    await expect(page.getByTestId("home-hero-carousel-toggle")).toHaveCount(0);
+    await expect(carousel.getByRole("button")).toHaveCount(2);
     const firstDot = page.getByTestId("home-hero-carousel-dot-0");
     const secondDot = page.getByTestId("home-hero-carousel-dot-1");
     await expect(firstDot).toHaveAttribute("aria-current", "true");
-    await expect(secondDot).toHaveAccessibleName("2번째 전시 보기: 가을 소전시");
+    await expect(secondDot).toHaveAccessibleName("2번째 장 보기: 가을 소전시");
+    // 키보드로 옮긴 포커스(:focus-visible)가 안에 있으면 멈추고, 장 목록을 읽게 한다.
+    await firstDot.focus();
+    await page.keyboard.press("Tab");
+    await expect(secondDot).toBeFocused();
+    await expect(carousel).toHaveAttribute("data-paused", "");
+    await expect(page.getByTestId("home-hero-carousel-slides")).toHaveAttribute(
+      "aria-live",
+      "polite",
+    );
+    await secondDot.blur();
+    await page.mouse.move(0, 0);
+    await expect(carousel).not.toHaveAttribute("data-paused", /.*/);
+
     await secondDot.click();
 
     await expect(secondDot).toHaveAttribute("aria-current", "true");
@@ -160,23 +188,21 @@ test(
     // 모든 장이 한 칸에 겹쳐 있어 넘겨도 높이가 그대로다.
     expect((await carousel.boundingBox())?.height).toBe(heightBefore);
 
-    // 포인터가 빠지면, 눌러서(터치·클릭) 남은 포커스로는 멈추지 않는다.
+    // 점을 누른 뒤로는 포인터가 빠져도 멈춘 채이고, 7초가 지나도 넘기지 않는다.
+    await secondDot.blur();
     await page.mouse.move(0, 0);
-    await expect(carousel).not.toHaveAttribute("data-paused", /.*/);
-    // 키보드로 옮긴 포커스(:focus-visible)가 안에 있으면 멈추고, 장 목록을 읽게 한다.
-    await firstDot.focus();
-    await page.keyboard.press("Tab");
-    await expect(secondDot).toBeFocused();
     await expect(carousel).toHaveAttribute("data-paused", "");
     await expect(page.getByTestId("home-hero-carousel-slides")).toHaveAttribute(
       "aria-live",
       "polite",
     );
+    await page.waitForTimeout(8_000);
+    await expect(secondDot).toHaveAttribute("aria-current", "true");
   },
 );
 
 test(
-  "멈춤 버튼으로 멈추면 7초가 지나도 넘기지 않고, 다시 누르면 넘긴다",
+  "마우스를 올려 두면 7초가 지나도 넘기지 않고, 빠지면 이어서 넘긴다",
   { tag: PUBLIC_CACHE_WRITE },
   async ({ page, context }) => {
     await chooseHomeHero(page, context, "exhibition", [
@@ -185,28 +211,21 @@ test(
     ]);
 
     await page.goto("/", { waitUntil: "load" });
-    const toggle = page.getByTestId("home-hero-carousel-toggle");
+    const carousel = page.getByTestId("home-hero-carousel");
     const slideList = page.getByTestId("home-hero-carousel-slides");
-    const firstDot = page.getByTestId("home-hero-carousel-dot-0");
-    await expect(toggle).toHaveAccessibleName("자동 넘김 멈추기");
     await expect(slideList).toHaveAttribute("aria-live", "off");
 
-    await toggle.click();
-    await expect(toggle).toHaveAccessibleName("자동 넘김 다시 시작");
+    await page.getByTestId("home-hero-slide-0").hover();
+    await expect(carousel).toHaveAttribute("data-paused", "");
     await expect(slideList).toHaveAttribute("aria-live", "polite");
-    // 포인터·포커스가 빠져도 버튼으로 멈춘 것은 그대로다.
-    await page.mouse.move(0, 0);
-    await toggle.blur();
     await page.waitForTimeout(8_000);
-    await expect(firstDot).toHaveAttribute("aria-current", "true");
-    await expect(page.getByTestId("home-hero-carousel")).toHaveAttribute(
-      "data-paused",
-      "",
+    await expect(page.getByTestId("home-hero-carousel-dot-0")).toHaveAttribute(
+      "aria-current",
+      "true",
     );
 
-    await toggle.click();
     await page.mouse.move(0, 0);
-    await expect(toggle).toHaveAccessibleName("자동 넘김 멈추기");
+    await expect(carousel).not.toHaveAttribute("data-paused", /.*/);
     await expect(slideList).toHaveAttribute("aria-live", "off");
     await expect(page.getByTestId("home-hero-carousel-dot-1")).toHaveAttribute(
       "aria-current",
@@ -253,7 +272,6 @@ test(
     await page.goto("/", { waitUntil: "load" });
     const carousel = page.getByTestId("home-hero-carousel");
     await expect(carousel).not.toHaveAttribute("data-paused", /.*/);
-    await expect(page.getByTestId("home-hero-carousel-progress")).toBeVisible();
     await expect(page.getByTestId("home-hero-carousel-dot-1")).toHaveAttribute(
       "aria-current",
       "true",
@@ -277,13 +295,17 @@ test(
 
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/", { waitUntil: "load" });
-    // 남은 시간 막대가 숨겨져 시간이 흐르지 않는다. 멈출 것이 없으니 멈춤 버튼도 없고,
     // 장은 점으로만 넘어가므로 화면 낭독기가 읽는다.
-    await expect(page.getByTestId("home-hero-carousel-progress")).toBeHidden();
-    await expect(page.getByTestId("home-hero-carousel-toggle")).toBeHidden();
     await expect(page.getByTestId("home-hero-carousel-slides")).toHaveAttribute(
       "aria-live",
       "polite",
+    );
+    // 타이머가 숨겨져 7초가 지나도 넘어가지 않는다.
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(8_000);
+    await expect(page.getByTestId("home-hero-carousel-dot-0")).toHaveAttribute(
+      "aria-current",
+      "true",
     );
 
     await page.getByTestId("home-hero-carousel-dot-1").click();
