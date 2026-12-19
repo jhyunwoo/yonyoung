@@ -5,7 +5,7 @@ import {
   hasCompletedRequiredProfile,
   isUnverifiedRole,
 } from "@/features/auth/model/auth-shared";
-import { readEditableProfileData } from "@/features/auth/profile/read-editable-profile-data";
+import { readEditableProfileData } from "@/features/auth/server/read-editable-profile-data";
 import AuthProfileForm from "@/app/(dashboard)/auth/profile/profile-form";
 
 export default async function AuthProfilePage() {

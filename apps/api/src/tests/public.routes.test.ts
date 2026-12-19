@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { buildSignedPublicObjectUrl } from "../lib/storage/presign";
+import { buildSignedPublicObjectUrl } from "../shared/storage/public-object-signature";
 import {
   IDs,
   createActivity,

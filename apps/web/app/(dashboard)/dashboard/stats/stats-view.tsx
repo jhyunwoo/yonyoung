@@ -7,18 +7,18 @@ import { BarChart3Icon, DownloadIcon } from "lucide-react";
 import { Button } from "@/app/(dashboard)/_components/ui/button";
 import { EmptyState } from "@/app/(dashboard)/_components/ui/empty-state";
 import { PageHeader } from "@/app/(dashboard)/_components/ui/page-header";
-import { adminRequest } from "@/features/dashboard/api/admin-api/http";
+import { adminResourceApi } from "@/features/dashboard/client/admin-api";
 import {
   insightsCsvFileName,
   insightsTrendToCsv,
-} from "@/features/dashboard/stats/insights-format";
+} from "@/features/dashboard/model/insights-format";
 import {
   daysBetweenInclusive,
   toInsightsApiSearch,
   toStatsSearch,
   type StatsMetric,
   type StatsQuery,
-} from "@/features/dashboard/stats/stats-range";
+} from "@/features/dashboard/model/stats-range";
 import {
   formatRefreshTime,
   useLiveRefresh,
@@ -86,11 +86,7 @@ export default function StatsView({
   useLiveRefresh({
     enabled: isLive,
     intervalMs: refreshMs,
-    load: () =>
-      adminRequest<ApiVisitorInsights>(
-        `/admin/page-views/insights?${toInsightsApiSearch(query)}`,
-        "GET",
-      ),
+    load: () => adminResourceApi.getVisitorInsights(toInsightsApiSearch(query)),
     onData: (data) => {
       setInsights(data);
       setError(null);

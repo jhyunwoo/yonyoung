@@ -1,24 +1,27 @@
 import { type OpenAPIHono, createRoute } from "@hono/zod-openapi";
-import type HonoAppType from "../../types/honoAppType";
-import { noContent, ok } from "../../lib/http/response";
-import { type AppDependencies } from "../../lib/services/dependencies";
+import type { HonoAppEnv } from "../../shared/env/bindings";
+import type { Context } from "hono";
+import type { LinktreeRepository } from "./linktree.model";
+import type { AuditRepository } from "../audit/audit.model";
+import { noContent, ok } from "../../shared/http/response";
 import {
   assertPermission,
   requireAuthenticatedActor,
+  type ActorDependencies,
 } from "../../shared/http/route-guards";
 import { readValidated } from "../../shared/http/validated-input";
 import {
   recordAuditLog,
   readChangedFields,
   withUpdatedByActor,
-} from "../../lib/audit";
+} from "../audit/audit.service";
 import {
   createdResponse,
   dataResponse,
   errorResponses,
   jsonBody,
   noContentResponse,
-} from "../../lib/openapi/responses";
+} from "../../shared/openapi/responses";
 import {
   ApiCreateLinktreeItemSchema,
   ApiCreateLinktreeSchema,
@@ -33,16 +36,17 @@ import {
 } from "../../shared/openapi/common.contract";
 import { AppError } from "../../shared/errors/AppError";
 
-type App = OpenAPIHono<HonoAppType>;
+type App = OpenAPIHono<HonoAppEnv>;
 
 /**
  * 이 feature 가 실제로 쓰는 것만 선언한다.
  * 애플리케이션 전체 dependency bag 을 받으면 무엇에 의존하는지 파일을 다 읽어야 알 수 있다.
  */
-export type LinktreeRouteDependencies = Pick<
-  AppDependencies,
-  "resolveActor" | "getDataService"
->;
+export type LinktreeRouteDependencies = ActorDependencies & {
+  getDataService: (
+    c: Context<HonoAppEnv>,
+  ) => LinktreeRepository & AuditRepository;
+};
 
 const listLinktreesRoute = createRoute({
   method: "get",

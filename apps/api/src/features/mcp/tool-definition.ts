@@ -1,7 +1,7 @@
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import type { McpToolName } from "@yonyoung/contracts/mcp";
 import { z } from "zod";
-import type { Actor } from "../../lib/authorization/types";
+import type { Actor } from "../../shared/authorization/types";
 import {
   fillPath,
   type InternalApiClient,

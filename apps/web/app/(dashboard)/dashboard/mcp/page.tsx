@@ -6,7 +6,7 @@ import { serverAuthGuard } from "@/features/auth/server/auth-guard";
 import {
   getMcpConnections,
   getMcpOverview,
-} from "@/features/dashboard/services/admin-read-service";
+} from "@/features/dashboard/server/admin-read-service";
 import McpConnectionsClient from "@/app/(dashboard)/dashboard/mcp/connections-client";
 import {
   ChatGptSection,

@@ -3,19 +3,19 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { adminResourceApi } from "@/features/dashboard/api/admin-api/resources";
-import { PRESIGN_PATHS } from "@/features/dashboard/api/admin-api/upload";
+import { adminResourceApi } from "@/features/dashboard/client/admin-api";
+import { PRESIGN_PATHS } from "@/features/media/client/presign-upload";
 import {
   type UploadedCover,
   uploadCoverOnce,
-} from "@/features/media/upload/upload-cover-once";
+} from "@/features/media/client/upload-cover-once";
 import {
   readNewUploadImageItems,
   uploadDetailImages,
-} from "@/features/media/upload/detail-image-upload";
-import { createWeightedUploadProgressTracker } from "@/features/media/upload/weighted-upload-progress";
-import { useSelectedImageFile } from "@/features/media/upload/use-selected-image-file";
-import { useDetailImageField } from "@/features/media/upload/use-detail-image-field";
+} from "@/features/media/client/detail-image-upload";
+import { createWeightedUploadProgressTracker } from "@/features/media/model/weighted-upload-progress";
+import { useSelectedImageFile } from "@/features/media/client/use-selected-image-file";
+import { useDetailImageField } from "@/features/media/client/use-detail-image-field";
 import FormSubmitButton from "@/app/(dashboard)/_components/form-submit-button";
 import { useGuardedSubmit } from "@/shared/react/use-guarded-submit";
 import DateRangeFields from "@/app/(dashboard)/_components/date-range-fields";
@@ -26,7 +26,7 @@ import { readExhibitionErrorMessage } from "@/app/(dashboard)/dashboard/[generat
 import {
   EMPTY_RICH_TEXT_HTML,
   hasMeaningfulRichTextHtml,
-} from "@/features/media/rich-text/rich-text";
+} from "@/features/media/model/rich-text";
 import { validateDateRange } from "@/shared/utils/date-input";
 
 type ExhibitionCreateFormProps = {

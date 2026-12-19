@@ -1,4 +1,4 @@
-import type { AdminReadError } from "@/features/dashboard/services/admin-read-service";
+import type { AdminReadError } from "@/features/dashboard/server/admin-read-service";
 
 const MESSAGE_BY_REASON: Record<AdminReadError["reason"], string> = {
   unauthorized: "로그인이 만료되었습니다. 다시 로그인해 주세요.",

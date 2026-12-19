@@ -3,14 +3,14 @@ import Script from "next/script";
 import "./globals.css";
 import { type ReactNode, Suspense } from "react";
 
-import { createPageMetadata } from "@/features/seo/metadata/seo";
+import { createPageMetadata } from "@/features/seo/server/seo";
 import DashboardShell, {
   type DashboardViewer,
 } from "@/app/(dashboard)/_components/dashboard-shell";
 import { serverAuthGuard } from "@/features/auth/server/auth-guard";
 import { isSessionUnavailableError } from "@/features/auth/server/auth-server";
-import { getAccessibleDashboardGenerationOptions } from "@/features/dashboard/generation/generation-options";
-import { buildDashboardViewerProfile } from "@/features/dashboard/members/user-profile";
+import { getAccessibleDashboardGenerationOptions } from "@/features/dashboard/server/generation-options";
+import { buildDashboardViewerProfile } from "@/features/auth/model/user-profile";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   CardSkeleton,

@@ -4,11 +4,11 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ApiLinktree, ApiLinktreeItem } from "@yonyoung/contracts";
-import { adminResourceApi } from "@/features/dashboard/api/admin-api/resources";
+import { adminResourceApi } from "@/features/dashboard/client/admin-api";
 import { formatKoreanDate } from "@/shared/utils/date-formatters";
 import AuditHistoryPanel from "@/app/(dashboard)/_components/audit-history-panel";
 import LastUpdatedMeta from "@/app/(dashboard)/_components/last-updated-meta";
-import { readLinktreeErrorMessage } from "@/app/(dashboard)/_components/linktree-shared";
+import { readLinktreeErrorMessage } from "@/features/dashboard/model/linktree";
 import { useConfirm } from "@/app/(dashboard)/_components/ui/confirm-provider";
 
 type LinktreeItemDetailProps = {

@@ -1,12 +1,13 @@
 import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 import { runAtomically } from "../../platform/db/batch";
-import type createDB from "../../lib/db";
+import type { DbClient } from "../../platform/db/client";
 import { exhibitionImages, exhibitions } from "../../platform/db/schema";
 import type {
   ExhibitionEntity,
   ExhibitionImageEntity,
-  ImageDimensionsInput,
-} from "../../lib/services/types";
+  ExhibitionRepository,
+} from "./exhibition.model";
+import type { ImageDimensionsInput } from "../activities/activity.model";
 import { selectInChunks } from "../../platform/db/query-chunking";
 import {
   sortBySortOrder,
@@ -14,7 +15,7 @@ import {
 } from "../../platform/db/row-values";
 import { listLatestAuditActorsByResourceId } from "../audit/audit.repository";
 
-type Database = ReturnType<typeof createDB>;
+type Database = DbClient;
 type ExhibitionRow = typeof exhibitions.$inferSelect;
 
 export type CreateExhibitionInput = {
@@ -89,7 +90,7 @@ const mapExhibitionsWithImages = async (
 export const createExhibitionRepository = (
   db: Database,
   database: D1Database,
-) => {
+): ExhibitionRepository => {
   const findActiveExhibition = (id: string) =>
     db.query.exhibitions.findFirst({
       where: and(eq(exhibitions.id, id), isNull(exhibitions.deletedAt)),
@@ -452,7 +453,3 @@ export const createExhibitionRepository = (
     },
   };
 };
-
-export type ExhibitionRepository = ReturnType<
-  typeof createExhibitionRepository
->;

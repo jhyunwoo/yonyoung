@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { PAGE_SEO } from "@/features/seo/metadata/page-seo";
-import { createPageMetadata } from "@/features/seo/metadata/seo";
+import { PAGE_SEO } from "@/features/seo/server/page-seo";
+import { createPageMetadata } from "@/features/seo/server/seo";
 
 afterEach(() => vi.unstubAllEnvs());
 

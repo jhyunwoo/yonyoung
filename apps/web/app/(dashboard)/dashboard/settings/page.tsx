@@ -5,7 +5,7 @@ import { PageContainer } from "@/app/(dashboard)/_components/ui/layout-parts";
 import { PageHeader } from "@/app/(dashboard)/_components/ui/page-header";
 import { isPresidentOrVicePresidentRole } from "@/features/auth/model/auth-shared";
 import { serverAuthGuard } from "@/features/auth/server/auth-guard";
-import { buildDashboardSettingsMenuItems } from "@/features/dashboard/settings/dashboard-settings-menu";
+import { buildDashboardSettingsMenuItems } from "@/features/dashboard/model/dashboard-settings-menu";
 import { isMemberLikeRoleValue } from "@yonyoung/contracts/auth-roles";
 
 export default async function SettingsPage() {

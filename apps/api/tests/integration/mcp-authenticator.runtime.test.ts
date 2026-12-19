@@ -4,9 +4,9 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   createBetterAuthMcpAuthenticator,
   type McpTokenIdentity,
-} from "../../src/features/mcp/mcp-auth";
-import { createAuthWithEnv } from "../../src/lib/auth";
-import type HonoAppType from "../../src/types/honoAppType";
+} from "../../src/platform/auth/mcp-auth";
+import { createAuthWithEnv } from "../../src/platform/auth/better-auth";
+import type { HonoAppEnv } from "../../src/shared/env/bindings";
 
 const WEB_ORIGIN = "https://web.example.test";
 const RESOURCE_URL = "https://api.example.test/mcp";
@@ -56,7 +56,7 @@ describe("MCP 토큰 검증 (Workers 런타임)", () => {
 
     const authenticate = createBetterAuthMcpAuthenticator(() => auth.api.getJwks());
     const received: McpTokenIdentity[] = [];
-    const app = new Hono<HonoAppType>();
+    const app = new Hono<HonoAppEnv>();
     app.post("/mcp", (c) =>
       authenticate(c, async (identity) => {
         received.push(identity);

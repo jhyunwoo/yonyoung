@@ -1,6 +1,6 @@
 import { boundaryRule } from "./base.js";
 
-export const workerArchitectureRules = boundaryRule([
+export const workerBoundaryPatterns = [
   {
     group: [
       "@yonyoung/web",
@@ -13,4 +13,6 @@ export const workerArchitectureRules = boundaryRule([
     ],
     message: "The Worker must never import Next.js application code.",
   },
-]);
+];
+
+export const workerArchitectureRules = boundaryRule(workerBoundaryPatterns);

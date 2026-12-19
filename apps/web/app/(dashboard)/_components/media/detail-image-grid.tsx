@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { shouldUseUnoptimizedImage } from "@/features/media/images/image-utils";
+import { shouldUseUnoptimizedImage } from "@/features/media/model/image-utils";
 
 type DetailImageGridProps = {
   resourceId: string;

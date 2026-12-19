@@ -65,7 +65,7 @@ Wrangler and Drizzle execute with `apps/api` as their working directory.
 The intended internal direction remains:
 
 ```text
-app -> features -> platform/shared/lib
+app -> features -> platform/shared
 ```
 
 ### `packages/contracts`

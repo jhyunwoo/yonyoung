@@ -1,18 +1,19 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { runAtomically } from "../../platform/db/batch";
-import type createDB from "../../lib/db";
+import type { DbClient } from "../../platform/db/client";
 import { linktree, linktreeItems } from "../../platform/db/schema";
 import type {
   LinktreeEntity,
   LinktreeItemEntity,
-} from "../../lib/services/types";
+  LinktreeRepository,
+} from "./linktree.model";
 import { selectInChunks } from "../../platform/db/query-chunking";
 import {
   createAuditRepository,
   listLatestAuditActorsByResourceId,
 } from "../audit/audit.repository";
 
-type Database = ReturnType<typeof createDB>;
+type Database = DbClient;
 type LinktreeRow = typeof linktree.$inferSelect;
 
 const mapLinktreesWithItems = async (
@@ -62,7 +63,7 @@ const mapLinktreesWithItems = async (
   }));
 };
 
-export const createLinktreeRepository = (db: Database) => {
+export const createLinktreeRepository = (db: Database): LinktreeRepository => {
   const auditRepository = createAuditRepository(db);
 
   const findActiveLinktree = (id: string) =>
@@ -266,5 +267,3 @@ export const createLinktreeRepository = (db: Database) => {
     },
   };
 };
-
-export type LinktreeRepository = ReturnType<typeof createLinktreeRepository>;

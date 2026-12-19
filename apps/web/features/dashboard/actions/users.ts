@@ -6,12 +6,12 @@ import {
   canManageGlobalUsers,
 } from "@/features/auth/model/auth-shared";
 import { serverAuthGuard } from "@/features/auth/server/auth-guard";
+import type { AdminWriteActionResult } from "@/features/dashboard/model/admin-write-result";
 import {
   writeRequest,
-  type AdminWriteActionResult,
   toSessionUnavailableFailure,
-} from "@/features/dashboard/actions/admin-write-core";
-import { parseActionInput } from "@/features/dashboard/actions/action-input";
+} from "@/features/dashboard/server/admin-write-core";
+import { parseActionInput } from "@/features/dashboard/model/action-input";
 import { isSessionUnavailableError } from "@/features/auth/server/auth-server";
 import { CACHE_TAGS } from "@/server/cache/tags";
 import {

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { toMcpTokenIdentity } from "../features/mcp/mcp-auth";
+import { toMcpTokenIdentity } from "../platform/auth/mcp-auth";
 import {
   createMemoryMcpConnectionStore,
   isTokenIssuedUnderConsent,
-} from "../features/mcp/mcp-connection-store";
-import { resolveMcpRuntimeEnv } from "../lib/config/runtime-env";
-import { createApp } from "../app";
+} from "../platform/auth/mcp-connection-store";
+import { resolveMcpRuntimeEnv } from "../shared/env/runtime-env";
+import { createApp } from "../app/createApp";
 
 const AUTH_TEST_ENV = {
   BETTER_AUTH_URL: "https://web.example.test",

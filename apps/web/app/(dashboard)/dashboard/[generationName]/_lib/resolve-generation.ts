@@ -1,10 +1,10 @@
 import { redirect } from "next/navigation";
 import { serverAuthGuard } from "@/features/auth/server/auth-guard";
 import {
-  getAccessibleDashboardGenerationOptions,
   resolveGenerationOptionFromRouteName,
   type DashboardGenerationOption,
-} from "@/features/dashboard/generation/generation-options";
+} from "@/features/dashboard/model/generation-options";
+import { getAccessibleDashboardGenerationOptions } from "@/features/dashboard/server/generation-options";
 
 type GenerationRouteParams = Promise<{ generationName: string }>;
 

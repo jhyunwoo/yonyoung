@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
 import { createMaxBodySizeMiddleware } from "../app/middleware/body-size";
 import { errorHandler } from "../app/middleware/errorHandler";
-import type HonoAppType from "../types/honoAppType";
+import type { HonoAppEnv } from "../shared/env/bindings";
 import { createDataServiceMock, createTestApp } from "./test-helpers";
 
 const MAX_BYTES = 8;
@@ -35,7 +35,7 @@ const createStreamingRequest = (
 };
 
 const createBodyTestApp = () => {
-  const app = new Hono<HonoAppType>();
+  const app = new Hono<HonoAppEnv>();
   app.use("*", createMaxBodySizeMiddleware(MAX_BYTES));
   app.post("/hono", async (c) => c.text(await c.req.text()));
   app.post("/raw", async (c) => c.text(await c.req.raw.text()));

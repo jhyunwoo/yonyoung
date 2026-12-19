@@ -3,17 +3,17 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { Suspense } from "react";
-import { getPublicExhibitionById } from "@/features/public/services/public-read-service";
+import { getPublicExhibitionById } from "@/features/public/server/public-read-service";
 import { formatKoreanDateCompact } from "@/shared/utils/date-formatters";
-import { summarizeRichTextHtml } from "@/features/media/rich-text/rich-text";
-import { RichTextContent } from "@/features/media/rich-text/rich-text-content";
-import { createPageMetadata, resolveSiteUrl } from "@/features/seo/metadata/seo";
-import JsonLd from "@/features/seo/structured-data/json-ld";
+import { summarizeRichTextHtml } from "@/features/media/model/rich-text";
+import { RichTextContent } from "@/app/_components/rich-text-content";
+import { createPageMetadata, resolveSiteUrl } from "@/features/seo/server/seo";
+import JsonLd from "@/app/_components/json-ld";
 import {
   buildBreadcrumbJsonLd,
   buildJsonLdImages,
   buildOrganizationRef,
-} from "@/features/seo/structured-data/schema-builders";
+} from "@/features/seo/model/schema-builders";
 import PageViewTracker from "@/app/_components/page-view-tracker";
 import ArchiveDetailSkeleton from "@/app/(home)/_components/archive-detail-skeleton";
 import {
@@ -28,7 +28,7 @@ import {
 
 // 공개된 전시 전부를 빌드 시점에 굽는다. 목록에 없는 id는 App Shell을 받은 뒤
 // 첫 방문에서 백그라운드로 채워져 캐시에 올라간다.
-export { generateExhibitionStaticParams as generateStaticParams } from "@/features/public/services/public-static-params";
+export { generateExhibitionStaticParams as generateStaticParams } from "@/features/public/server/public-static-params";
 
 type ExhibitionDetailPageProps = {
   params: Promise<{

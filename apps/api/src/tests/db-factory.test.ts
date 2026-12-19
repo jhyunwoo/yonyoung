@@ -1,31 +1,25 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../lib/db", () => ({
-  default: vi.fn((database: D1Database) => ({ database, kind: "client" })),
+// getDbClient·getDbDataService는 각각 createDb·createDbDataService와 같은 모듈에 있어
+// 모듈 mock으로는 내부 호출을 가로챌 수 없다. 둘 다 결국 drizzle()을 한 번 부르므로
+// 생성 횟수는 drizzle 호출 횟수로 센다.
+vi.mock("drizzle-orm/d1", () => ({
+  drizzle: vi.fn((database: D1Database) => ({ database, kind: "client" })),
 }));
 
-vi.mock("../platform/db/data-service-composition", () => ({
-  createDbDataService: vi.fn((database: D1Database) => ({
-    database,
-    kind: "service",
-  })),
-}));
-
-import createDB from "../lib/db";
-import { getDbClient, getDbDataService } from "../lib/db/factory";
-import { createDbDataService } from "../platform/db/data-service-composition";
+import { drizzle } from "drizzle-orm/d1";
+import { getDbClient } from "../platform/db/client";
+import { getDbDataService } from "../app/data-service";
 
 const createDatabase = (): D1Database => {
   return {} as D1Database;
 };
 
 describe("db factory cache", () => {
-  const createDbMock = vi.mocked(createDB);
-  const createDbDataServiceMock = vi.mocked(createDbDataService);
+  const drizzleMock = vi.mocked(drizzle);
 
   beforeEach(() => {
-    createDbMock.mockClear();
-    createDbDataServiceMock.mockClear();
+    drizzleMock.mockClear();
   });
 
   it("같은 D1 인스턴스에 대해 drizzle client를 재사용한다", () => {
@@ -35,8 +29,8 @@ describe("db factory cache", () => {
     const second = getDbClient(database);
 
     expect(first).toBe(second);
-    expect(createDbMock).toHaveBeenCalledTimes(1);
-    expect(createDbMock).toHaveBeenCalledWith(database);
+    expect(drizzleMock).toHaveBeenCalledTimes(1);
+    expect(drizzleMock).toHaveBeenCalledWith(database, expect.anything());
   });
 
   it("다른 D1 인스턴스면 서로 다른 drizzle client를 생성한다", () => {
@@ -47,7 +41,7 @@ describe("db factory cache", () => {
     const second = getDbClient(secondDatabase);
 
     expect(first).not.toBe(second);
-    expect(createDbMock).toHaveBeenCalledTimes(2);
+    expect(drizzleMock).toHaveBeenCalledTimes(2);
   });
 
   it("같은 D1 인스턴스에 대해 data service를 재사용한다", () => {
@@ -57,8 +51,8 @@ describe("db factory cache", () => {
     const second = getDbDataService(database);
 
     expect(first).toBe(second);
-    expect(createDbDataServiceMock).toHaveBeenCalledTimes(1);
-    expect(createDbDataServiceMock).toHaveBeenCalledWith(database);
+    expect(drizzleMock).toHaveBeenCalledTimes(1);
+    expect(drizzleMock).toHaveBeenCalledWith(database, expect.anything());
   });
 
   it("다른 D1 인스턴스면 서로 다른 data service를 생성한다", () => {
@@ -69,6 +63,6 @@ describe("db factory cache", () => {
     const second = getDbDataService(secondDatabase);
 
     expect(first).not.toBe(second);
-    expect(createDbDataServiceMock).toHaveBeenCalledTimes(2);
+    expect(drizzleMock).toHaveBeenCalledTimes(2);
   });
 });

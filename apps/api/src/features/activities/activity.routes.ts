@@ -1,39 +1,26 @@
 import { type OpenAPIHono, createRoute } from "@hono/zod-openapi";
-import {
-  assertDateRangeAfterPatch,
-  isOneSidedDateRangePatch,
-} from "../../lib/validation/date-range";
-import type HonoAppType from "../../types/honoAppType";
-import type { Actor } from "../../lib/authorization/types";
-import { noContent, ok } from "../../lib/http/response";
-import { type AppDependencies } from "../../lib/services/dependencies";
-import type { ActivityEntity } from "../../lib/services/types";
-import {
-  readBeforeUploadCleanup,
-  scheduleRemovedUploadCleanup,
-} from "../../lib/http/removed-upload-cleanup";
+import type { HonoAppEnv } from "../../shared/env/bindings";
+import type { Context } from "hono";
+import type { AuditRepository } from "../audit/audit.model";
+import type { AttachmentRepository } from "../attachments/attachment.model";
+import { noContent, ok } from "../../shared/http/response";
+import type { ActivityRepository } from "./activity.model";
+import { scheduleRemovedUploadCleanup } from "../../shared/http/schedule-upload-cleanup";
 import { AppError } from "../../shared/errors/AppError";
 import {
   assertPermission,
   requireAuthenticatedActor,
+  type ActorDependencies,
 } from "../../shared/http/route-guards";
 import { readValidated } from "../../shared/http/validated-input";
-import {
-  recordAuditLog,
-  readChangedFields,
-  withUpdatedByActor,
-} from "../../lib/audit";
-import {
-  hasMeaningfulRichTextHtml,
-  sanitizeRichTextHtml,
-} from "../../lib/content/rich-text";
+import { withUpdatedByActor } from "../audit/audit.service";
 import {
   createdResponse,
   dataResponse,
   errorResponses,
   jsonBody,
   noContentResponse,
-} from "../../lib/openapi/responses";
+} from "../../shared/openapi/responses";
 import {
   ApiActivityImageSchema,
   ApiActivitySchema,
@@ -49,39 +36,36 @@ import {
   ApiIdParamSchema,
   ApiImageIdParamSchema,
 } from "../../shared/openapi/common.contract";
+import { sanitizeDescriptionField } from "../../shared/content/rich-text";
+import {
+  addActivityImage,
+  addActivityImages,
+  createActivity,
+  deleteActivity,
+  deleteActivityImage,
+  updateActivity,
+  updateActivityImage,
+  updateActivityImages,
+  type ActivityServicePorts,
+} from "./activity.service";
 
-type App = OpenAPIHono<HonoAppType>;
+type App = OpenAPIHono<HonoAppEnv>;
 
 /**
  * 이 feature 가 실제로 쓰는 것만 선언한다.
  * 애플리케이션 전체 dependency bag 을 받으면 무엇에 의존하는지 파일을 다 읽어야 알 수 있다.
  */
-export type ActivityRouteDependencies = Pick<
-  AppDependencies,
-  "resolveActor" | "getDataService" | "deleteUnreferencedUploads"
->;
-
-/** 활동이 담고 있는 업로드 주소(커버·본문·세부 이미지). 지워진 파일을 찾는 데 쓴다. */
-const readActivityUploadValues = (
-  activity: Pick<
-    ActivityEntity,
-    "coverImageUrl" | "description" | "detailImages"
-  > | null,
-): unknown[] =>
-  activity
-    ? [
-        activity.coverImageUrl,
-        activity.description,
-        activity.detailImages.map((image) => image.imageUrl),
-      ]
-    : [];
-
-const sanitizeActivityDescriptionField = <T extends { description: string }>(
-  activity: T,
-): T => ({
-  ...activity,
-  description: sanitizeRichTextHtml(activity.description),
-});
+export type ActivityRouteDependencies = ActorDependencies & {
+  getDataService: (
+    c: Context<HonoAppEnv>,
+  ) => ActivityRepository &
+    AuditRepository &
+    Pick<AttachmentRepository, "listAttachments">;
+  deleteUnreferencedUploads: (
+    c: Context<HonoAppEnv>,
+    keys: readonly string[],
+  ) => Promise<void>;
+};
 
 const listActivitiesRoute = createRoute({
   method: "get",
@@ -272,35 +256,16 @@ const deleteActivityImageRoute = createRoute({
     404: errorResponses[404],
   },
 });
-
-/** 설명은 sanitize 후에도 의미 있는 내용이 남아 있어야 한다. */
-const requireMeaningfulDescription = (description: string): string => {
-  const sanitized = sanitizeRichTextHtml(description);
-  if (!hasMeaningfulRichTextHtml(sanitized)) {
-    throw AppError.badRequest("활동 설명은 비워둘 수 없습니다.");
-  }
-  return sanitized;
-};
-
-// 세부 이미지 변경은 어떤 연산이든 상위 활동의 detailImages 수정으로 기록한다.
-const recordDetailImageAudit = (
-  dataService: ReturnType<AppDependencies["getDataService"]>,
-  actor: Actor,
-  activityId: string,
-) =>
-  recordAuditLog({
-    dataService,
-    actor,
-    resourceType: "activity",
-    resourceId: activityId,
-    action: "update",
-    changedFields: ["detailImages"],
-  });
-
 export const registerActivityRoutes = (
   app: App,
   dependencies: ActivityRouteDependencies,
 ) => {
+  const buildServicePorts = (c: Context<HonoAppEnv>): ActivityServicePorts => ({
+    getData: () => dependencies.getDataService(c),
+    scheduleUploadCleanup: (before, after) =>
+      scheduleRemovedUploadCleanup(c, dependencies, before, after),
+  });
+
   app.openapi(listActivitiesRoute, async (c) => {
     const actor = await requireAuthenticatedActor(c, dependencies);
     assertPermission(actor, "activity", "read");
@@ -314,7 +279,7 @@ export const registerActivityRoutes = (
     const data = await dependencies
       .getDataService(c)
       .listActivities(generationId);
-    return ok(c, data.map(sanitizeActivityDescriptionField));
+    return ok(c, data.map(sanitizeDescriptionField));
   });
 
   app.openapi(createActivityRoute, async (c) => {
@@ -322,30 +287,11 @@ export const registerActivityRoutes = (
     assertPermission(actor, "activity", "create");
 
     const input = readValidated(c, "json", ApiCreateActivitySchema);
-    const description = requireMeaningfulDescription(input.description);
 
-    const dataService = dependencies.getDataService(c);
-    const data = await dataService.createActivity({ ...input, description });
-
-    await recordAuditLog({
-      dataService,
-      actor,
-      resourceType: "activity",
-      resourceId: data.id,
-      action: "create",
-      changedFields: readChangedFields(input, [
-        "title",
-        "description",
-        "startDate",
-        "endDate",
-        "coverImageUrl",
-        "generationId",
-      ]),
-    });
-
+    const data = await createActivity(buildServicePorts(c), actor, input);
     return ok(
       c,
-      withUpdatedByActor(sanitizeActivityDescriptionField(data), actor),
+      withUpdatedByActor(sanitizeDescriptionField(data), actor),
       201,
     );
   });
@@ -360,7 +306,7 @@ export const registerActivityRoutes = (
     if (!data) {
       throw AppError.notFound();
     }
-    return ok(c, sanitizeActivityDescriptionField(data));
+    return ok(c, sanitizeDescriptionField(data));
   });
 
   app.openapi(updateActivityRoute, async (c) => {
@@ -370,56 +316,8 @@ export const registerActivityRoutes = (
     const { id } = readValidated(c, "param", ApiIdParamSchema);
     const input = readValidated(c, "json", ApiUpdateActivitySchema);
 
-    const patch = { ...input };
-    if (patch.description !== undefined) {
-      patch.description = requireMeaningfulDescription(patch.description);
-    }
-
-    if (Object.keys(patch).length === 0) {
-      throw AppError.badRequest("수정할 필드를 하나 이상 전달해야 합니다.");
-    }
-
-    if (isOneSidedDateRangePatch(patch)) {
-      const stored = await dependencies.getDataService(c).getActivityById(id);
-      if (!stored) {
-        throw AppError.notFound();
-      }
-      assertDateRangeAfterPatch(
-        stored,
-        patch,
-        "활동 종료 시각은 시작 시각보다 빠를 수 없습니다.",
-      );
-    }
-
-    const dataService = dependencies.getDataService(c);
-    const before =
-      patch.coverImageUrl !== undefined || patch.description !== undefined
-        ? await readBeforeUploadCleanup(() => dataService.getActivityById(id))
-        : null;
-    const data = await dataService.updateActivity(id, patch);
-    if (!data) {
-      throw AppError.notFound();
-    }
-    await scheduleRemovedUploadCleanup(
-      c,
-      dependencies,
-      readActivityUploadValues(before),
-      readActivityUploadValues(data),
-    );
-
-    await recordAuditLog({
-      dataService,
-      actor,
-      resourceType: "activity",
-      resourceId: data.id,
-      action: "update",
-      changedFields: readChangedFields(patch, ["updatedAt"]),
-    });
-
-    return ok(
-      c,
-      withUpdatedByActor(sanitizeActivityDescriptionField(data), actor),
-    );
+    const data = await updateActivity(buildServicePorts(c), actor, id, input);
+    return ok(c, withUpdatedByActor(sanitizeDescriptionField(data), actor));
   });
 
   app.openapi(deleteActivityRoute, async (c) => {
@@ -428,33 +326,7 @@ export const registerActivityRoutes = (
 
     const { id } = readValidated(c, "param", ApiIdParamSchema);
 
-    const dataService = dependencies.getDataService(c);
-    const before = await readBeforeUploadCleanup(() =>
-      dataService.getActivityById(id),
-    );
-    // 활동을 지우면 그 활동의 첨부파일도 함께 지워진다.
-    const attachments =
-      (await readBeforeUploadCleanup(() =>
-        dataService.listAttachments("activity", id),
-      )) ?? [];
-    const deleted = await dataService.deleteActivity(id);
-    if (!deleted) {
-      throw AppError.notFound();
-    }
-    await scheduleRemovedUploadCleanup(c, dependencies, [
-      ...readActivityUploadValues(before),
-      attachments.map((attachment) => attachment.fileUrl),
-    ]);
-
-    await recordAuditLog({
-      dataService,
-      actor,
-      resourceType: "activity",
-      resourceId: id,
-      action: "delete",
-      changedFields: ["deletedAt"],
-    });
-
+    await deleteActivity(buildServicePorts(c), actor, id);
     return noContent(c);
   });
 
@@ -466,14 +338,7 @@ export const registerActivityRoutes = (
     const { id } = readValidated(c, "param", ApiIdParamSchema);
     const input = readValidated(c, "json", ApiCreateActivityImageSchema);
 
-    const dataService = dependencies.getDataService(c);
-    const data = await dataService.addActivityImage(id, input);
-    if (!data) {
-      throw AppError.notFound("활동을 찾을 수 없습니다.");
-    }
-
-    await recordDetailImageAudit(dataService, actor, id);
-
+    const data = await addActivityImage(buildServicePorts(c), actor, id, input);
     return ok(c, data, 201);
   });
 
@@ -484,14 +349,12 @@ export const registerActivityRoutes = (
     const { id } = readValidated(c, "param", ApiIdParamSchema);
     const input = readValidated(c, "json", ApiCreateActivityImageBatchSchema);
 
-    const dataService = dependencies.getDataService(c);
-    const data = await dataService.addActivityImages(id, input);
-    if (!data) {
-      throw AppError.notFound("활동을 찾을 수 없습니다.");
-    }
-
-    await recordDetailImageAudit(dataService, actor, id);
-
+    const data = await addActivityImages(
+      buildServicePorts(c),
+      actor,
+      id,
+      input,
+    );
     return ok(c, data, 201);
   });
 
@@ -502,22 +365,12 @@ export const registerActivityRoutes = (
     const { id } = readValidated(c, "param", ApiIdParamSchema);
     const input = readValidated(c, "json", ApiUpdateActivityImageBatchSchema);
 
-    const dataService = dependencies.getDataService(c);
-    const before = input.some((item) => item.imageUrl !== undefined)
-      ? await readBeforeUploadCleanup(() => dataService.getActivityById(id))
-      : null;
-    const data = await dataService.updateActivityImages(id, input);
-    if (!data) {
-      throw AppError.notFound("세부 이미지를 찾을 수 없습니다.");
-    }
-    await scheduleRemovedUploadCleanup(
-      c,
-      dependencies,
-      readActivityUploadValues(before),
+    const data = await updateActivityImages(
+      buildServicePorts(c),
+      actor,
+      id,
+      input,
     );
-
-    await recordDetailImageAudit(dataService, actor, id);
-
     return ok(c, data);
   });
 
@@ -527,27 +380,14 @@ export const registerActivityRoutes = (
 
     const { id, imageId } = readValidated(c, "param", ApiImageIdParamSchema);
     const input = readValidated(c, "json", ApiUpdateActivityImageSchema);
-    if (Object.keys(input).length === 0) {
-      throw AppError.badRequest("수정할 필드를 하나 이상 전달해야 합니다.");
-    }
 
-    const dataService = dependencies.getDataService(c);
-    const before =
-      input.imageUrl !== undefined
-        ? await readBeforeUploadCleanup(() => dataService.getActivityById(id))
-        : null;
-    const data = await dataService.updateActivityImage(id, imageId, input);
-    if (!data) {
-      throw AppError.notFound("세부 이미지를 찾을 수 없습니다.");
-    }
-    await scheduleRemovedUploadCleanup(
-      c,
-      dependencies,
-      readActivityUploadValues(before),
+    const data = await updateActivityImage(
+      buildServicePorts(c),
+      actor,
+      id,
+      imageId,
+      input,
     );
-
-    await recordDetailImageAudit(dataService, actor, id);
-
     return ok(c, data);
   });
 
@@ -557,22 +397,7 @@ export const registerActivityRoutes = (
 
     const { id, imageId } = readValidated(c, "param", ApiImageIdParamSchema);
 
-    const dataService = dependencies.getDataService(c);
-    const before = await readBeforeUploadCleanup(() =>
-      dataService.getActivityById(id),
-    );
-    const deleted = await dataService.deleteActivityImage(id, imageId);
-    if (!deleted) {
-      throw AppError.notFound("세부 이미지를 찾을 수 없습니다.");
-    }
-    await scheduleRemovedUploadCleanup(
-      c,
-      dependencies,
-      readActivityUploadValues(before),
-    );
-
-    await recordDetailImageAudit(dataService, actor, id);
-
+    await deleteActivityImage(buildServicePorts(c), actor, id, imageId);
     return noContent(c);
   });
 };

@@ -18,19 +18,19 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: refreshMock }),
 }));
 
-vi.mock("@/features/dashboard/api/admin-api/resources", () => ({
+vi.mock("@/features/dashboard/client/admin-api", () => ({
   adminResourceApi: {
     updateGraduationSnap: updateGraduationSnapMock,
     listAuditLogs: listAuditLogsMock,
   },
 }));
 
-vi.mock("@/features/dashboard/api/admin-api/upload", async (importOriginal) => ({
+vi.mock("@/features/media/client/presign-upload", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   uploadWithPresign: uploadWithPresignMock,
 }));
 
-vi.mock("@/features/media/images/read-image-dimensions", () => ({
+vi.mock("@/features/media/client/read-image-dimensions", () => ({
   readImageDimensions: vi.fn(async () => ({ width: 800, height: 1000 })),
 }));
 

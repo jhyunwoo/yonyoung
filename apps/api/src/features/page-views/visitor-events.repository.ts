@@ -9,7 +9,7 @@ import {
   notInArray,
   sql,
 } from "drizzle-orm";
-import type createDB from "../../lib/db";
+import type { DbClient } from "../../platform/db/client";
 import {
   activities,
   analyticsEvents,
@@ -22,12 +22,11 @@ import type {
   InsightsSegment,
   NewAnalyticsEvent,
   PageViewAnalyticsRange,
-  VisitorInsightsEntity,
-} from "../../lib/services/types";
-import type {
+  VisitorEventRepository,
   PageViewDevice,
   PageViewType,
-} from "../../lib/views/page-view-target";
+  VisitorInsightsEntity,
+} from "./page-view.model";
 import {
   KST_OFFSET_MS,
   addDays,
@@ -36,7 +35,7 @@ import {
 } from "./page-view-analytics";
 import { computeVisitorInsights, isSegmented } from "./visitor-insights";
 
-type Database = ReturnType<typeof createDB>;
+type Database = DbClient;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 // 체류 전송은 페이지를 떠날 때 오므로 하루가 지난 행을 고칠 이유가 없다. 공개 엔드포인트라 갱신 범위를 좁힌다.
@@ -57,7 +56,11 @@ const TITLE_LOOKUP_CHUNK = 90;
 export const createVisitorEventRepository = (
   db: Database,
   { maxInsightEvents = MAX_INSIGHT_EVENTS }: { maxInsightEvents?: number } = {},
-) => ({
+): VisitorEventRepository & {
+  purgePendingEngagement: (nowMs: number) => Promise<void>;
+  purgeAnalyticsEventsBefore: (cutoffMs: number) => Promise<void>;
+  purgePageViewEntriesBefore: (cutoffMs: number) => Promise<void>;
+} => ({
   async recordAnalyticsEvent(event: NewAnalyticsEvent): Promise<void> {
     const pending = analyticsPendingEngagement;
     const pendingOfEvent = and(

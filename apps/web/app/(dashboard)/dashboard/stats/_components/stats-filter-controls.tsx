@@ -8,12 +8,12 @@ import {
   DEVICE_LABEL,
   PAGE_TYPE_LABEL,
   referrerLabel,
-} from "@/features/dashboard/stats/insights-format";
+} from "@/features/dashboard/model/insights-format";
 import {
   DEFAULT_FILTERS,
   activeFilterCount,
   type StatsFilters,
-} from "@/features/dashboard/stats/stats-range";
+} from "@/features/dashboard/model/stats-range";
 
 type StatsFilterControlsProps = {
   filters: StatsFilters;

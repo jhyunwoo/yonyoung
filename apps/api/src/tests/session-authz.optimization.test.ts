@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createApp } from "../app";
+import { createApp } from "../app/createApp";
 
 describe("session + authz optimization", () => {
   it("unauth 보호 라우트에서 resolveActor는 한 번만 호출된다", async () => {

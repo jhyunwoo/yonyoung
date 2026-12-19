@@ -1,9 +1,9 @@
 import type { MetadataRoute } from "next";
-import { resolveSiteUrl } from "@/features/seo/metadata/seo";
+import { resolveSiteUrl } from "@/features/seo/server/seo";
 import {
   listPublicActivities,
   listPublicExhibitions,
-} from "@/features/public/services/public-read-service";
+} from "@/features/public/server/public-read-service";
 
 type StaticSitemapRoute = {
   path: string;

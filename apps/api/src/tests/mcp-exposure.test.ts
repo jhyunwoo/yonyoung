@@ -5,8 +5,8 @@ import { isToolExposed } from "../features/mcp/exposure";
 import { createInternalApiClient } from "../features/mcp/internal-api";
 import { MCP_TOOL_DEFINITIONS } from "../features/mcp/tools";
 import type { McpToolContext } from "../features/mcp/tool-definition";
-import type { Actor, Role } from "../lib/authorization/types";
-import type { DataService } from "../lib/services/types";
+import type { Actor, Role } from "../shared/authorization/types";
+import type { DataService } from "../app/data-service";
 import { connectMcpClient, createMcpTestApp, resultText } from "./mcp-test-harness";
 import {
   IDs,

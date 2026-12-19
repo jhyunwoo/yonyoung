@@ -10,7 +10,7 @@ export default defineConfig({
         test: {
           name: "unit",
           environment: "node",
-          include: ["tests/unit/**/*.test.{ts,tsx}", "features/**/*.test.ts"],
+          include: ["tests/unit/**/*.test.{ts,tsx}"],
         },
       },
       {
@@ -32,11 +32,12 @@ export default defineConfig({
         "server/http/fetch-with-timeout.ts",
         "server/http/hono-client.ts",
         "shared/utils/date-formatters.ts",
-        "features/media/rich-text/rich-text.ts",
-        "features/media/images/read-image-dimensions.ts",
-        "features/media/upload/image-upload-state.ts",
+        "features/media/model/rich-text.ts",
+        "features/media/client/read-image-dimensions.ts",
+        "features/media/client/image-upload-state.ts",
         "features/auth/model/auth-shared.ts",
-        "features/dashboard/actions/admin-write-access.ts",
+        "features/dashboard/model/admin-write-access.ts",
+        "features/dashboard/server/admin-write-access.ts",
       ],
       thresholds: {
         lines: 95,

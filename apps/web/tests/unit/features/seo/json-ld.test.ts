@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { serializeJsonLd } from "@/features/seo/structured-data/json-ld";
+import { serializeJsonLd } from "@/app/_components/json-ld";
 
 describe("serializeJsonLd", () => {
   it("serializes structured data while escaping HTML tag openers", () => {

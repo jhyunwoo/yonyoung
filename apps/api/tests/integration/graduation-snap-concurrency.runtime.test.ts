@@ -1,6 +1,6 @@
 import { applyD1Migrations, env, type D1Migration } from "cloudflare:test";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { createDbDataService } from "../../src/platform/db/data-service-composition";
+import { createDbDataService } from "../../src/app/data-service";
 import {
   IDs,
   createActor,

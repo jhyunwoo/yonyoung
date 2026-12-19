@@ -6,7 +6,7 @@ import {
   toPathSankey,
   toReferrerSankey,
   uncollectedRange,
-} from "@/features/dashboard/stats/insights-chart-data";
+} from "@/features/dashboard/model/insights-chart-data";
 
 const point = {
   bucket: "2026-10-01",

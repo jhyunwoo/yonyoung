@@ -2,11 +2,11 @@
 
 import { useEffect } from "react";
 import type { ApiInsightsPageType } from "@yonyoung/contracts";
-import { createEngagementTimer } from "@/features/public/analytics/engagement-timer";
+import { createEngagementTimer } from "@/features/public/client/engagement-timer";
 import {
   createRandomId,
   createVisitIdentity,
-} from "@/features/public/analytics/visitor-identity";
+} from "@/features/public/client/visitor-identity";
 import { CSRF_HEADER_NAME, CSRF_HEADER_VALUE } from "@/shared/security/csrf";
 
 type PageViewTrackerProps = {

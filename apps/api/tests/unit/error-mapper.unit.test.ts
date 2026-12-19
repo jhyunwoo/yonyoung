@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { DrizzleQueryError } from "drizzle-orm/errors";
-import { mapErrorToAppError } from "../../src/shared/errors/mapError";
+import { mapErrorToAppError } from "../../src/shared/http/map-error";
 import { logger } from "../../src/shared/logging/logger";
 
 describe("mapErrorToAppError", () => {

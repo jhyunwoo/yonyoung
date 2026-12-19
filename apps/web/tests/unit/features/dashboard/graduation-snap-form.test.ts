@@ -11,7 +11,7 @@ import {
   toGraduationSnapImageInput,
   validateGraduationSnapTextInput,
   type GraduationSnapDraft,
-} from "@/features/dashboard/graduation-snap/graduation-snap-form";
+} from "@/features/dashboard/model/graduation-snap-form";
 
 const draftOf = (patch: Partial<GraduationSnapDraft> = {}): GraduationSnapDraft => ({
   ...toGraduationSnapDraft(DEFAULT_GRADUATION_SNAP),

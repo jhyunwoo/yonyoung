@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createAuth } from "../lib/auth";
+import { createAuth } from "../platform/auth/better-auth";
 
 const AUTH_ENV = {
   BETTER_AUTH_URL: "https://web.example.test",

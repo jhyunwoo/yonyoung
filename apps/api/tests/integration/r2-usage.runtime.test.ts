@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   readR2TotalUsageBytes,
   readR2TotalUsageBytesCached,
-} from "../../src/lib/storage/usage";
+} from "../../src/platform/storage/r2-usage";
 
 /**
  * 실제 Workers 런타임(R2 바인딩 + Cache API)에서 사용량 집계를 검증한다.

@@ -7,14 +7,14 @@ import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
 import { errorHandler } from "../../src/app/middleware/errorHandler";
 import { sentryOptions } from "../../src/shared/observability/sentry-options";
-import type { Bindings } from "../../src/bindings/types";
-import type HonoAppType from "../../src/types/honoAppType";
+import type { Bindings } from "../../src/shared/env/bindings";
+import type { HonoAppEnv } from "../../src/shared/env/bindings";
 
 // An in-memory transport exercises the real Worker SDK without network traffic.
 describe("Sentry Worker runtime", () => {
   it("flushes handled errors once and isolates concurrent request IDs", async () => {
     const envelopes: unknown[] = [];
-    const app = new Hono<HonoAppType>();
+    const app = new Hono<HonoAppEnv>();
     app.onError(errorHandler);
     app.get("/failure", async (c) => {
       c.set("requestId", c.req.header("x-request-id")!);

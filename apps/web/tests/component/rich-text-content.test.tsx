@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { render } from "@testing-library/react";
-import { RichTextContent } from "@/features/media/rich-text/rich-text-content";
+import { RichTextContent } from "@/app/_components/rich-text-content";
 
 describe("RichTextContent", () => {
   it("sanitizes unsafe HTML before rendering", () => {

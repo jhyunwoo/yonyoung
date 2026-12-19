@@ -2,38 +2,99 @@
 
 ## 계층과 소유권
 
-| 경로                 | 소유하는 것                                                                                                   |
-| -------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `app/`               | 라우팅, 레이아웃, 메타데이터, Server Component 조립, 그 라우트에서만 쓰는 표현 컴포넌트                       |
-| `features/<domain>/` | 도메인 로직. `services/`(서버 읽기), `actions/`(서버 쓰기), `model/`·`*-model.ts`(순수 계산), `hooks/`, `ui/` |
-| `shared/`            | Web 런타임 안의 도메인 없는 공용 요소. `http/`, `react/`, `utils/`, `security/`                               |
-| `server/`            | 요청 처리 경계. API 프록시 allowlist, 캐시 태그, 보안 헤더, 요청 컨텍스트                                     |
-| `components/`        | 디자인 시스템 프리미티브                                                                                      |
+| 경로                 | 소유하는 것                                                                                                                                     |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app/`               | 라우팅, 레이아웃, 메타데이터, Server Component 조립, React 컴포넌트(`app/_components`, `app/(home)/_components`, `app/(dashboard)/_components`) |
+| `features/<domain>/` | 도메인 로직. `model`·`server`·`actions`·`client` 네 계층으로만 나눈다. 화면용 React 컴포넌트는 두지 않는다                                      |
+| `server/`            | 서버 플랫폼 인프라. API 프록시 allowlist, 캐시 태그, 보안 헤더, 요청 컨텍스트, 서버 관측                                                        |
+| `shared/`            | 도메인 없는 공용 요소. `http/`, `react/`, `observability/`, `security/`, `utils/`                                                               |
+| `components/`        | 디자인 시스템 프리미티브(shadcn `ui/` 등)                                                                                                       |
+| `lib/`               | shadcn `cn` 하나뿐(`utils.ts`)                                                                                                                  |
+
+### feature 계층
+
+각 feature 는 `features/<feature>/{model,server,actions,client}/` 안에만 파일을 둔다.
+
+| 계층       | 들어가는 것                                                                                                      |
+| ---------- | ---------------------------------------------------------------------------------------------------------------- |
+| `model/`   | 순수 TS. 규칙·계산·타입·상수. 프레임워크, 런타임 API(`fetch`/`window` 등), 지시어가 없다                         |
+| `server/`  | 서버 전용 코드(읽기 서비스, 인증 가드, 쓰기 코어). 모든 파일이 `import "server-only";` 줄을 가진다(관례상 첫 줄) |
+| `actions/` | `"use server"` 모듈만. 모든 파일이 `"use server"` 로 시작하고, export 는 모두 서버 액션이다                      |
+| `client/`  | 브라우저 코드(훅, 브라우저 API, 클라이언트 API 게이트웨이, 업로드). 서버에는 `actions/` 로만 닿는다              |
+
+feature 에는 화면용 React 컴포넌트를 두지 않는다. 화면은 `app/` 의 route 컴포넌트가 조립한다. 유일한 JSX 는 OG 이미지를 그리는 `features/seo/server/og-card.tsx` 다.
 
 ## 의존 방향
 
+feature 사이의 의존 그래프는 아래 하나뿐이다. 화살표 오른쪽만 import 할 수 있다.
+
 ```text
-app  →  features  →  shared
-                 ↘
-server  →  shared
+auth → ∅
+media → ∅
+seo → media
+public → media
+dashboard → auth, media
 ```
 
-ESLint `no-restricted-imports`가 CI에서 강제한다(`eslint.config.mjs`).
+계층 사이는 아래 표를 따른다. 행이 열을 import 할 수 있으면 O 다(같은 feature 안, 위 그래프가 허용하는 feature 만).
 
-- `shared` 는 `app`/`features` 를 import 할 수 없다.
-- `features` 는 `app` 을 import 할 수 없다. 화면 조립은 `app` 쪽 책임이다.
-- `server` 는 `app`/`features` 를 import 할 수 없다.
+| import 하는 쪽 \ 대상 | app | model | server | actions | client | server 플랫폼 | shared | components/lib |
+| --------------------- | --- | ----- | ------ | ------- | ------ | ------------- | ------ | -------------- |
+| `app`                 | -   | O     | O      | O       | O      | O             | O      | O              |
+| `model`               | X   | O     | X      | X       | X      | X             | O¹     | X              |
+| `server`              | X   | O     | O      | X       | X      | O             | O²     | X              |
+| `actions`             | X   | O     | O      | O       | X      | O             | O²     | X              |
+| `client`              | X   | O     | X      | O       | O      | X             | O      | O              |
+| `server/` 플랫폼      | X   | X     | X      | X       | X      | O             | O      | X              |
+| `shared/`             | X   | X     | X      | X       | X      | X             | O      | X              |
+| `components/`, `lib/` | X   | X     | X      | X       | X      | X             | O      | O              |
+
+- ¹ `shared/react`, `shared/observability`, `shared/http/admin-request` 는 뺀다. 순수 유틸리티만 쓴다.
+- ² `shared/react` 는 뺀다.
+
+세부 규칙(정적 `import` 기준):
+
+- `model` 은 `react`·`next`·`node:*`·`server-only`·`@sentry/*` 같은 프레임워크·런타임 패키지도 import 하지 않고, `fetch`·`window`·`document`·`localStorage`·`sessionStorage`·`navigator` 전역도 쓰지 않는다.
+- `client` 는 `app` 과 서버 플랫폼(`@/server`)을 끌어오지 않고, `server-only`·`next/headers`·`next/cache`·`node:*` 같은 서버 전용 API 도 쓰지 않는다.
+- `server`·`actions` 는 `components/`·`lib/`·`app` 을 모른다.
+- `client` 가 `server` 에 닿는 길은 `actions/` 의 서버 액션뿐이다.
+- **`import type` 도 똑같이 막는다.** 계층을 넘어 함께 쓰는 타입은 `model` 에 둔다.
+- 상위 경로 상대 import(`../`, `./../` 등 `..` 세그먼트가 들어간 경로)는 `tests/e2e/**` 를 뺀 모든 `.ts`/`.tsx` 에서 금지다. 같은 폴더의 `./x` 는 허용한다. 계층을 넘는 import 는 `@/…` 별칭을 쓴다.
+- 그래프에 없는 feature 는 기본적으로 금지다. 등록된 feature 의 파일이 허용 목록 밖의 feature 를 import 하면 lint 가 실패한다. `app` 처럼 feature 밖에서 하는 import 는 이 규칙이 보지 않는다.
+
+동적 `import()`/`require()` 는 `no-restricted-syntax` 가 아래 두 경우만 막는다. 나머지(예: `model` → `client`, feature 그래프, `server/` → `features/`)와 상대 경로 동적 import 는 lint 가 보지 않으므로 코드 리뷰에서 지킨다.
+
+- `features/`·`shared/`·`server/`·`components/`·`lib/` 에서 `@/app`.
+- `features/*/model`·`features/*/client`·`shared/` 에서 `@/app`, `@/server`, `@/features/*/server`.
+
+### 강제 방식
+
+- `eslint.config.mjs` — `no-restricted-imports` 규칙을 feature × 계층 조합마다 생성한다. 상위 경로(`../`) 금지, 패키지 경계 패턴(`@yonyoung/eslint-config/next`), 계층별 금지 패턴을 합친다. feature 그래프의 단일 원본은 이 파일의 `FEATURE_DEPENDENCIES` 다. `no-restricted-syntax` 는 위 두 경우의 동적 import 를, `no-restricted-globals` 는 `model` 의 런타임 전역을 막는다.
+- `tests/unit/app-shared/architecture-layout.test.ts` — lint 가 못 잡는 구조를 정적으로 검사한다.
+  - `features/` 아래 파일은 모두 `FEATURE_DEPENDENCIES` 에 있는 feature 의 `model`·`server`·`actions`·`client` 안에 있고, 테스트 파일(`.test.`)은 없다. 등록하지 않은 `features/<name>/` 은 lint 가 계층 규칙을 만들어 주지 않으므로 이 테스트가 실패시킨다.
+  - `actions/` 파일은 첫 문장이 `"use server"` 다.
+  - `server/` 파일에는 `import "server-only";` 줄이 있다.
+  - `model/` 파일에는 `"use client"`·`"use server"`·`"use cache"` 지시어가 없다.
+  - 테스트의 `vi.mock`/`vi.doMock`/`vi.importActual`/`import()` 의 `@/…` 경로 문자열이 실제 파일을 가리킨다.
+
+### 새 feature 추가하기
+
+1. `eslint.config.mjs` 의 `FEATURE_DEPENDENCIES` 에 `name: [의존하는 feature]` 를 추가한다. 이 한 줄이 feature × 계층 lint 규칙을 만든다.
+2. `features/<name>/` 아래에는 `model`·`server`·`actions`·`client` 하위 폴더만 만든다.
+3. 이 문서의 위 그래프 코드블록을 같이 고친다. 손으로 옮긴 사본이라 config 와 어긋나도 검사가 없다.
+4. 기존 feature 가 새 feature 를 쓰려면 그 feature 의 의존 목록도 고친다.
+5. `pnpm --filter @yonyoung/web typecheck`, `lint`, `test:unit` 을 돌린다.
 
 ## 데이터 읽기
 
 ### 공개 페이지
 
-`features/public/services/public-read-service.ts` — `"use cache"` + `cacheLife` +
+`features/public/server/public-read-service.ts` — `"use cache"` + `cacheLife` +
 `cacheTag(CACHE_TAGS.public.*)`. 모든 `"use cache"` 스코프에 `cacheLife` 를 명시한다.
 
 ### 관리자 화면
 
-`features/dashboard/services/admin-read-service.ts` — 항상 `cache: "no-store"` 다.
+`features/dashboard/server/admin-read-service.ts` — 항상 `cache: "no-store"` 다.
 권한별로 응답이 갈리는 데이터를 캐시에 남기면 안 되기 때문이다.
 
 읽기 결과는 판별 가능한 union 이다.
@@ -51,8 +112,10 @@ type AdminReadResult<T> = { ok: true; data: T } | { ok: false; error: AdminReadE
 
 ## 데이터 쓰기
 
-`features/dashboard/actions/` 의 Server Action.
-공통 코어는 `admin-write-core.ts`(`writeRequest`), 권한 판정은 `admin-write-access.ts`.
+`features/dashboard/actions/*` 의 Server Action. 이 폴더에는 `"use server"` 모듈만 둔다.
+공통 코어는 `features/dashboard/server/admin-write-core.ts`(`writeRequest`)다.
+권한 판정은 둘로 나뉜다. 순수 정책은 `features/dashboard/model/admin-write-access.ts`,
+`forbidden()` 을 부르는 서버 쪽 단언은 `features/dashboard/server/admin-write-access.ts` 다.
 각 도메인 파일이 자기 mutation 의 실제 구현을 소유한다 — path · method · request/response
 스키마 · accessScope · **무효화할 캐시 태그**가 모두 그 파일에 있다.
 
@@ -91,14 +154,16 @@ Server page
 
 ## 미디어 업로드
 
-공용 primitive 는 `features/media/upload/` 가 소유한다.
+공용 primitive 는 `features/media/client/` 가 소유하고, 순수 계산은 `features/media/model/` 에 있다.
 
-| 파일                          | 역할                                             |
-| ----------------------------- | ------------------------------------------------ |
-| `use-selected-image-file.ts`  | 단일 이미지 선택 + objectURL 수명                |
-| `use-image-upload-state.ts`   | 세부 이미지 목록(추가 · 삭제 · 정렬 · 중복 제거) |
-| `weighted-upload-progress.ts` | 대표 1 : 세부 N 가중 진행률                      |
-| `detail-image-upload.ts`      | 원본 픽셀 크기 측정 + 일괄 업로드                |
+| 파일                                | 역할                                             |
+| ----------------------------------- | ------------------------------------------------ |
+| `client/use-selected-image-file.ts` | 단일 이미지 선택 + objectURL 수명                |
+| `client/use-image-upload-state.ts`  | 세부 이미지 목록(추가 · 삭제 · 정렬 · 중복 제거) |
+| `model/weighted-upload-progress.ts` | 대표 1 : 세부 N 가중 진행률                      |
+| `client/detail-image-upload.ts`     | 원본 픽셀 크기 측정 + 일괄 업로드                |
+| `client/presign-upload.ts`          | 이미지 1장의 presign 요청과 업로드               |
+| `client/presign-upload-batch.ts`    | 여러 이미지의 presign 요청과 일괄 업로드         |
 
 Activity 와 Exhibition 은 이 primitive 를 공유하지만 **저장 흐름 자체는 합치지 않는다.**
 생성과 수정의 의미가 다르고(부분 실패 복구 · sortOrder 재배치), 억지로 하나의
@@ -112,25 +177,30 @@ GenericForm 으로 묶으면 도메인 규칙이 조건문 속으로 사라진�
 | 무엇을                | 어디에                                                       |
 | --------------------- | ------------------------------------------------------------ |
 | API 타입 + Zod 스키마 | `../../packages/contracts/src/api/<domain>.ts`의 공개 export |
-| 서버 읽기             | `features/dashboard/services/admin-read-service.ts`          |
+| 서버 읽기             | `features/dashboard/server/admin-read-service.ts`            |
 | 서버 쓰기             | `features/dashboard/actions/<domain>.ts`                     |
-| 클라이언트 API 호출   | `features/dashboard/api/admin-api/resources.ts`              |
+| 클라이언트 API        | `features/dashboard/client/admin-api.ts`                     |
 | 캐시 태그             | `server/cache/tags.ts`                                       |
-| 순수 계산             | `features/dashboard/<domain>/*.ts` (단위 테스트 대상)        |
+| 순수 계산             | `features/dashboard/model/*.ts` (단위 테스트 대상)           |
 | 화면                  | `app/(dashboard)/...`                                        |
 | 새 API prefix         | `server/security/api-proxy-prefixes.ts` allowlist            |
 
-### `resources.ts` 를 도메인별로 쪼개지 않은 이유
+### `admin-api.ts` 를 도메인별로 쪼개지 않은 이유
 
-208줄이고 각 항목이 `adminRequest` 한 줄 래퍼다. 쓰기는 이미
+182줄이고 각 항목이 `adminRequest` 한 줄 래퍼이거나 `bindAdminWriteAction` 이다.
+예전 `action-results` 의 결과 해석(`unwrapAdminWriteActionResult` ·
+`bindAdminWriteAction`)을 합쳤고, 페이지뷰 읽기 2개(`getVisitorInsights` ·
+`getDashboardPageViewStats`)도 여기서 맡는다. 쓰기 구현은 이미
 `features/dashboard/actions/` 에서 도메인별로 나뉘어 있고, 읽기는 점점 서버
-(`admin-read-service`)로 옮겨 가는 중이다. 지금 9개 파일로 쪼개면 51개 호출부만
+(`admin-read-service`)로 옮겨 가는 중이다. 지금 도메인별 파일로 쪼개면 45개 호출부만
 바뀌고 얻는 문맥 축소는 거의 없다.
 
 ## 회귀 가드
 
 - `tests/unit/app-shared/button-testid-contract.test.ts`
   — 모든 button 류 요소가 kebab-case `data-testid` 를 갖는지 정적 검사.
+- `tests/unit/app-shared/architecture-layout.test.ts`
+  — feature 계층 배치, `actions/` 의 첫 문장 `"use server"`, `server/` 의 `server-only` import 줄, model 지시어 금지, 테스트 경로 문자열 정합성. (import 방향은 ESLint 가 강제한다.)
 - `tests/unit/server/security/api-proxy-prefixes.test.ts`
   — 프록시 allowlist 누락 검사.
 - `tests/unit/features/media/cloudflare-image-loader.test.ts`

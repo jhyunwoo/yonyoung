@@ -1,7 +1,8 @@
 import type { MiddlewareHandler } from "hono";
-import { parseBooleanEnv, parseNumberEnv } from "../../bindings/env";
-import type HonoAppType from "../../types/honoAppType";
+import { parseBooleanEnv, parseNumberEnv } from "../../shared/env/env";
+import type { HonoAppEnv } from "../../shared/env/bindings";
 import { logger } from "../../shared/logging/logger";
+import { enqueueLog } from "../../shared/logging/request-log";
 
 const SENSITIVE_HEADERS = new Set([
   "authorization",
@@ -10,10 +11,6 @@ const SENSITIVE_HEADERS = new Set([
   "x-api-key",
   "proxy-authorization",
 ]);
-
-type WaitUntilContext = {
-  waitUntil(promise: Promise<unknown>): void;
-};
 
 const redactHeaders = (headers: Headers): Record<string, string> => {
   const selected = [
@@ -39,34 +36,6 @@ const redactHeaders = (headers: Headers): Record<string, string> => {
 
   return snapshot;
 };
-
-const resolveExecutionContext = (c: {
-  executionCtx?: WaitUntilContext;
-}): WaitUntilContext | undefined => {
-  try {
-    return c.executionCtx;
-  } catch {
-    return undefined;
-  }
-};
-
-const enqueueLog = (
-  c: { executionCtx?: WaitUntilContext },
-  run: () => void,
-): void => {
-  const task = Promise.resolve().then(run);
-  const executionCtx = resolveExecutionContext(c);
-
-  if (executionCtx && typeof executionCtx.waitUntil === "function") {
-    executionCtx.waitUntil(task);
-    return;
-  }
-
-  void task;
-};
-
-const readRequestId = (c: { get: (key: "requestId") => string }): string =>
-  c.get("requestId");
 
 const DEFAULT_PERF_ANALYTICS_SAMPLE_RATE = 0.2;
 
@@ -117,7 +86,7 @@ const readColo = (request: Request): string => {
   return "unknown";
 };
 
-export const loggerMiddleware: MiddlewareHandler<HonoAppType> = async (
+export const loggerMiddleware: MiddlewareHandler<HonoAppEnv> = async (
   c,
   next,
 ) => {
@@ -193,28 +162,4 @@ export const loggerMiddleware: MiddlewareHandler<HonoAppType> = async (
       // analytics telemetry must never fail a request
     }
   }
-};
-
-export const logError = (
-  c: {
-    req: { method: string; path: string };
-    get: (key: "requestId") => string;
-    executionCtx?: WaitUntilContext;
-  },
-  error: unknown,
-  context?: Record<string, unknown> & { event?: string },
-) => {
-  const message = error instanceof Error ? error.message : String(error);
-  const { event, ...extra } = context ?? {};
-
-  enqueueLog(c, () => {
-    logger.error({
-      event: event ?? "request.failed",
-      requestId: readRequestId(c),
-      method: c.req.method,
-      route: c.req.path,
-      message,
-      ...extra,
-    });
-  });
 };

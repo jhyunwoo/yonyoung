@@ -2,38 +2,40 @@ import { expect, vi } from "vitest";
 import { createHmac } from "node:crypto";
 import { DEFAULT_SITE_SETTINGS } from "@yonyoung/contracts";
 import { DEFAULT_GRADUATION_SNAP } from "@yonyoung/contracts/graduation-snap";
-import { createApp } from "../app";
-import type { Actor, Role } from "../lib/authorization/types";
+import { createApp } from "../app/createApp";
+import type { Actor, Role } from "../shared/authorization/types";
 import type {
   ActivityEntity,
   ActivityImageEntity,
-  AttachmentEntity,
-  DataService,
+} from "../features/activities/activity.model";
+import type { AttachmentEntity } from "../features/attachments/attachment.model";
+import type { DataService } from "../app/data-service";
+import type {
   ExhibitionEntity,
   ExhibitionImageEntity,
-  GenerationEntity,
-  GraduationSnapEntity,
+} from "../features/exhibitions/exhibition.model";
+import type { GenerationEntity } from "../features/generations/generation.model";
+import type { GraduationSnapEntity } from "../features/graduation-snap/graduation-snap.model";
+import type {
   LinktreeEntity,
   LinktreeItemEntity,
+} from "../features/linktree/linktree.model";
+import type {
+  MultipartUploadStateStore,
   PresignService,
-  RecruitingPlanEntity,
-  SiteSettingsEntity,
-  UserEntity,
-} from "../lib/services/types";
-import type { OpenAPIDocument } from "../lib/openapi/merge";
-import type { AppDependencies } from "../lib/services/dependencies";
-import type { R2UsageScanResult } from "../lib/storage/usage";
+  UploadReservationStore,
+} from "../features/uploads/upload.model";
+import type { RecruitingPlanEntity } from "../features/recruiting-plan/recruiting-plan.model";
+import type { SiteSettingsEntity } from "../features/site-settings/site-settings.model";
+import type { UserEntity } from "../features/users/user.model";
+import type { OpenAPIDocument } from "../app/docs/merge";
+import type { AppDependencies } from "../app/dependencies";
+import type { R2UsageScanResult } from "../platform/storage/r2-usage";
 import type {
   ViewCountStore,
-} from "../lib/views/view-counts";
-import {
-  createMemoryMultipartUploadStateStore,
-  type MultipartUploadStateStore,
-} from "../lib/uploads/multipart-state";
-import {
-  createMemoryUploadReservationStore,
-  type UploadReservationStore,
-} from "../lib/uploads/upload-reservation";
+} from "../features/page-views/page-view.model";
+import { createMemoryMultipartUploadStateStore } from "../features/uploads/multipart-state";
+import { createMemoryUploadReservationStore } from "../features/uploads/upload-reservation";
 
 export const IDs = {
   generation: "10000000-0000-4000-8000-000000000001",

@@ -3,8 +3,8 @@ import {
   PUBLIC_CACHE_CONTROL,
   respondWithPublicCache,
   withPublicCacheHeaders,
-} from "../lib/http/public-cache";
-import type HonoAppType from "../types/honoAppType";
+} from "../shared/http/public-cache";
+import type { HonoAppEnv } from "../shared/env/bindings";
 import type { Context } from "hono";
 
 type WaitUntilCollector = {
@@ -62,7 +62,7 @@ const createContext = (
       variables.set(key, value);
     },
     get: (key: string) => variables.get(key),
-  } as unknown as Context<HonoAppType>;
+  } as unknown as Context<HonoAppEnv>;
 };
 
 const createCacheMock = () => ({

@@ -2,7 +2,7 @@ import { captureException } from "@sentry/cloudflare";
 import { describe, expect, it, vi } from "vitest";
 import { MCP_TOOL_CATALOG } from "@yonyoung/contracts/mcp";
 import { MCP_TOOL_DEFINITIONS } from "../features/mcp/tools";
-import { createMemoryMcpConnectionStore } from "../features/mcp/mcp-connection-store";
+import { createMemoryMcpConnectionStore } from "../platform/auth/mcp-connection-store";
 import {
   TEST_MCP_CLIENT_ID,
   connectMcpClient,

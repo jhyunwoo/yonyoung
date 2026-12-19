@@ -5,7 +5,7 @@ import {
   buildMemberDisplayName,
   compactDisplayName,
   formatKoreanName,
-} from "@/features/dashboard/members/display-name";
+} from "@/features/auth/model/display-name";
 import {
   buildMemberDirectoryFilterOptions,
   buildMemberGenerationNamesById,
@@ -13,22 +13,22 @@ import {
   readMemberGenerationIds,
   readMemberGenerationNameText,
   readMemberGenerationNames,
-} from "@/features/dashboard/members/member-directory";
+} from "@/features/dashboard/model/member-directory";
 import {
   buildMemberRoleLabel,
   canEditMemberProfile,
   isExecutiveRole,
-} from "@/features/dashboard/members/member-role-label";
+} from "@/features/auth/model/member-role-label";
 import {
   BULK_MEMBER_ROLE_OPTIONS,
   MEMBER_ROLE_OPTIONS,
   coerceBulkMemberRoleValue,
   coerceMemberRoleValue,
-} from "@/features/dashboard/members/member-role-options";
+} from "@/features/dashboard/model/member-role-options";
 import {
   buildDashboardViewerProfile,
   toEditableUserProfile,
-} from "@/features/dashboard/members/user-profile";
+} from "@/features/auth/model/user-profile";
 import type { ApiUser } from "@yonyoung/contracts";
 
 describe("features/dashboard/members", () => {

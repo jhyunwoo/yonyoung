@@ -7,7 +7,7 @@ import {
   DEVICE_LABEL,
   formatCount,
   formatPercent,
-} from "@/features/dashboard/stats/insights-format";
+} from "@/features/dashboard/model/insights-format";
 import ChartCard from "./chart-card";
 
 type Slice = { label: string; value: number; color: string };

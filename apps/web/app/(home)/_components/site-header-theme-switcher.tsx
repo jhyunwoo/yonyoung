@@ -1,7 +1,7 @@
 "use client";
 
 import { Monitor, Moon, Sun } from "lucide-react";
-import type { ThemeMode } from "@/features/public/theme/theme-mode";
+import type { ThemeMode } from "@/features/public/client/theme-mode";
 import { useThemeMode } from "./hooks/use-theme-mode";
 
 const THEME_MODE_OPTIONS = [

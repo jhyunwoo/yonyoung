@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const fetchGenerationsFromServerMock = vi.hoisted(() => vi.fn());
 const getCurrentUserProfileMock = vi.hoisted(() => vi.fn());
 
-vi.mock("@/features/dashboard/generation/generation-fetcher", () => ({
+vi.mock("@/features/dashboard/server/generation-fetcher", () => ({
   fetchGenerationsFromServer: fetchGenerationsFromServerMock,
 }));
 
@@ -16,12 +16,10 @@ vi.mock("@/features/auth/server/auth-guard", () => ({
 import {
   buildDashboardGenerationPath,
   isSameGenerationRouteName,
-} from "@/features/dashboard/generation/dashboard-generation-route";
-import { getAccessibleGenerations } from "@/features/dashboard/generation/generation-access";
-import {
-  getAccessibleDashboardGenerationOptions,
-  resolveGenerationOptionFromRouteName,
-} from "@/features/dashboard/generation/generation-options";
+} from "@/features/dashboard/model/dashboard-generation-route";
+import { getAccessibleGenerations } from "@/features/dashboard/model/generation-access";
+import { resolveGenerationOptionFromRouteName } from "@/features/dashboard/model/generation-options";
+import { getAccessibleDashboardGenerationOptions } from "@/features/dashboard/server/generation-options";
 
 const generations = [
   {

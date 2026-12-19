@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildCloudflareTransformUrl,
   buildImageUrl,
-} from "@/features/media/images/cloudflare-image-loader";
+} from "@/features/media/model/cloudflare-image-loader";
 
 const CDN_BASE_URL = "https://storage.yonyoung.moveto.kr";
 const OBJECT_KEY = "activities/user-abc/cover/2608c868-6e55-4231-98cc-e57db4bff11f-5.jpg";

@@ -1,16 +1,18 @@
 import { describe, expect, it, vi } from "vitest";
-import { R2_STORAGE_LIMIT_BYTES } from "../lib/storage/usage";
+import { R2_STORAGE_LIMIT_BYTES } from "../platform/storage/r2-usage";
 import {
   UPLOAD_RESERVATION_MAX_BYTES_PER_ACTOR,
   UPLOAD_RESERVATION_CLEANUP_GRACE_MS,
+  UploadReservationObservationStaleError,
+  createMemoryUploadReservationStore,
+} from "../features/uploads/upload-reservation";
+import {
   UPLOAD_RESERVATION_OBSERVATION_MAX_AGE_MS,
   UPLOAD_RESERVATION_SETTLEMENT_GRACE_MS,
   UploadReservationLimitError,
-  UploadReservationObservationStaleError,
   UploadStorageCapacityError,
-  createMemoryUploadReservationStore,
   type UploadReservation,
-} from "../lib/uploads/upload-reservation";
+} from "../features/uploads/upload.model";
 
 const activeReservation = (
   id: string,

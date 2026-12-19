@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   parseImageDimensions,
   resolveImageOrientation,
-} from "@/features/media/images/parse-image-dimensions";
+} from "@/features/media/model/parse-image-dimensions";
 
 const bytesOf = (...parts: (number[] | string)[]): Uint8Array =>
   new Uint8Array(

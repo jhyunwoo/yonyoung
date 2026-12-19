@@ -1,7 +1,7 @@
 import type { MiddlewareHandler } from "hono";
-import type HonoAppType from "../../types/honoAppType";
-import { getAuthCorsOrigins } from "../../lib/auth";
-import { forbidden } from "../../lib/http/response";
+import type { HonoAppEnv } from "../../shared/env/bindings";
+import { getAuthCorsOrigins } from "../../platform/auth/better-auth";
+import { forbidden } from "../../shared/http/response";
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 const CSRF_EXEMPT_PREFIXES = [
@@ -36,7 +36,7 @@ const readRequestOrigin = (request: Request): string | null => {
 };
 
 export const apiCsrfProtectionMiddleware: MiddlewareHandler<
-  HonoAppType
+  HonoAppEnv
 > = async (c, next) => {
   if (
     SAFE_METHODS.has(c.req.method.toUpperCase()) ||

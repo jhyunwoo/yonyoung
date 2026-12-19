@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../lib/db/d1-retry", () => ({
+vi.mock("../platform/db/d1-retry", () => ({
   runWithD1WriteRetry: vi.fn(
     async <T>(operation: () => Promise<T>): Promise<T> => operation(),
   ),
 }));
 
-import { createRetryingD1Database } from "../lib/db/d1-client";
-import { runWithD1WriteRetry } from "../lib/db/d1-retry";
+import { createRetryingD1Database } from "../platform/db/d1-client";
+import { runWithD1WriteRetry } from "../platform/db/d1-retry";
 
 type PreparedStatementMock = {
   bind: ReturnType<typeof vi.fn>;

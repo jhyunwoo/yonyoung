@@ -26,7 +26,7 @@
     },
   },
   "compatibility_flags": ["nodejs_compat"],
-  // 매일 03:17 KST: R2 고아 객체 정리(src/lib/storage/orphan-sweep.ts).
+  // 매일 03:17 KST: R2 고아 객체 정리(src/platform/storage/orphan-sweep.ts).
   // R2_ORPHAN_SWEEP_ENABLED="true"일 때만 삭제하고, 그 밖에는 dry-run으로 로그만 남긴다.
   "triggers": {
     "crons": ["17 18 * * *"],

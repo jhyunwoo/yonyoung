@@ -2,7 +2,7 @@ import { serverAuthGuard } from "@/features/auth/server/auth-guard";
 import {
   listAdminGenerations,
   listAdminUsers,
-} from "@/features/dashboard/services/admin-read-service";
+} from "@/features/dashboard/server/admin-read-service";
 import AdminReadErrorNotice from "@/app/(dashboard)/_components/admin-read-error";
 import MembersGrid from "@/app/(dashboard)/dashboard/settings/members/members-grid";
 

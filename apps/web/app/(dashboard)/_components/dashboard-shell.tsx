@@ -21,8 +21,8 @@ import { SkipLink } from "@/app/(dashboard)/_components/ui/layout-parts";
 import { ToastProvider } from "@/app/(dashboard)/_components/ui/toast-provider";
 import { signOut } from "@/features/auth/client/auth-actions";
 import { isPresidentOrVicePresidentRole } from "@/features/auth/model/auth-shared";
-import type { DashboardGenerationOption } from "@/features/dashboard/generation/generation-options";
-import { buildDashboardSettingsMenuItems } from "@/features/dashboard/settings/dashboard-settings-menu";
+import type { DashboardGenerationOption } from "@/features/dashboard/model/generation-options";
+import { buildDashboardSettingsMenuItems } from "@/features/dashboard/model/dashboard-settings-menu";
 import { isMemberLikeRoleValue } from "@yonyoung/contracts/auth-roles";
 
 export type { DashboardViewer } from "@/app/(dashboard)/_components/shell/dashboard-shell-types";

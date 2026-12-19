@@ -12,7 +12,7 @@ import {
   validateCustomRange,
   type StatsPreset,
   type StatsQuery,
-} from "@/features/dashboard/stats/stats-range";
+} from "@/features/dashboard/model/stats-range";
 
 type PeriodValue = StatsPreset | "custom";
 

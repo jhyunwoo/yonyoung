@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
-import type createDB from "../../lib/db";
+import type { DbClient } from "../../platform/db/client";
 import {
   account,
   activities,
@@ -12,20 +12,21 @@ import {
   user,
   userGenerations,
 } from "../../platform/db/schema";
+import type { AuditAction } from "../audit/audit.model";
 import type {
-  AuditAction,
   UserEntity,
+  UserRepository,
   UserResourceHistoryEntity,
   UserResourceHistoryItemEntity,
   UserResourceHistoryResourceType,
-} from "../../lib/services/types";
+} from "./user.model";
 import { runAtomically } from "../../platform/db/batch";
 import { chunkArray, selectInChunks } from "../../platform/db/query-chunking";
 import { parseJsonStringArray } from "../../platform/db/row-values";
 import { isMissingUserGenerationsTableError } from "../../platform/db/legacy-schema";
 import { listLatestAuditActorsByResourceId } from "../audit/audit.repository";
 
-type Database = ReturnType<typeof createDB>;
+type Database = DbClient;
 
 const USER_RESOURCE_HISTORY_RESOURCE_TYPES = [
   "activity",
@@ -229,7 +230,7 @@ export type UpdateUserInput = Partial<{
   generationId: string | null;
 }>;
 
-export const createUserRepository = (db: Database) => {
+export const createUserRepository = (db: Database): UserRepository => {
   const getUserById = async (id: string): Promise<UserEntity | null> => {
     const row = await db.query.user.findFirst({
       where: and(eq(user.id, id), isNull(user.deletedAt)),
@@ -701,5 +702,3 @@ export const createUserRepository = (db: Database) => {
     },
   };
 };
-
-export type UserRepository = ReturnType<typeof createUserRepository>;

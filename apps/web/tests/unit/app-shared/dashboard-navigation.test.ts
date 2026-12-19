@@ -7,7 +7,7 @@ import {
   resolveActivePageName,
   resolveSelectedGenerationScopedPath,
 } from "@/app/(dashboard)/_components/shell/dashboard-navigation";
-import type { DashboardGenerationOption } from "@/features/dashboard/generation/generation-options";
+import type { DashboardGenerationOption } from "@/features/dashboard/model/generation-options";
 
 const GENERATIONS: DashboardGenerationOption[] = [
   { id: "g25", name: "25기", path: "/dashboard/25기" },

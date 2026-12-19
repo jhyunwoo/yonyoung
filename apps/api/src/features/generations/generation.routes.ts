@@ -1,49 +1,58 @@
 import { type OpenAPIHono, createRoute } from "@hono/zod-openapi";
-import {
-  assertDateRangeAfterPatch,
-  isOneSidedDateRangePatch,
-} from "../../lib/validation/date-range";
-import type HonoAppType from "../../types/honoAppType";
-import { noContent, ok } from "../../lib/http/response";
-import { type AppDependencies } from "../../lib/services/dependencies";
+import { assertDateRangePatch } from "../../shared/validation/date-range";
+import type { HonoAppEnv } from "../../shared/env/bindings";
+import type { Context } from "hono";
+import type { GenerationRepository } from "./generation.model";
+import type { AuditRepository } from "../audit/audit.model";
+import type { UserRepository } from "../users/user.model";
+import { noContent, ok } from "../../shared/http/response";
 import {
   assertPermission,
   requireAuthenticatedActor,
+  type ActorDependencies,
 } from "../../shared/http/route-guards";
 import { readValidated } from "../../shared/http/validated-input";
 import {
   recordAuditLog,
   readChangedFields,
   withUpdatedByActor,
-} from "../../lib/audit";
+} from "../audit/audit.service";
 import {
   createdResponse,
   dataResponse,
   errorResponses,
   jsonBody,
   noContentResponse,
-} from "../../lib/openapi/responses";
+} from "../../shared/openapi/responses";
 import {
   ApiCreateGenerationSchema,
   ApiGenerationSchema,
   ApiReorderGenerationsSchema,
   ApiUpdateGenerationSchema,
 } from "./generation.contract";
+import {
+  canReadGenerationMembers,
+  readGenerationIdSet,
+  toSortedGenerationMembers,
+} from "./generation.policy";
 import { ApiGenerationMemberSummarySchema } from "../users/user.contract";
 import { ApiIdParamSchema } from "../../shared/openapi/common.contract";
 import { AppError, isAppError } from "../../shared/errors/AppError";
 import { unwrapQueryError } from "../../shared/errors/queryError";
 
-type App = OpenAPIHono<HonoAppType>;
+type App = OpenAPIHono<HonoAppEnv>;
 
 /**
  * 이 feature 가 실제로 쓰는 것만 선언한다.
  * 애플리케이션 전체 dependency bag 을 받으면 무엇에 의존하는지 파일을 다 읽어야 알 수 있다.
  */
-export type GenerationRouteDependencies = Pick<
-  AppDependencies,
-  "resolveActor" | "getDataService"
->;
+export type GenerationRouteDependencies = ActorDependencies & {
+  getDataService: (
+    c: Context<HonoAppEnv>,
+  ) => GenerationRepository &
+    AuditRepository &
+    Pick<UserRepository, "listUsersByGenerationIds">;
+};
 
 const listGenerationsRoute = createRoute({
   method: "get",
@@ -207,41 +216,6 @@ const readUniqueConflictMessage = (error: unknown): string => {
   return "중복된 값이 이미 존재합니다.";
 };
 
-const isGlobalGenerationMemberReader = (role: string): boolean =>
-  role === "president" || role === "vice_president";
-
-const readGenerationIdSet = (input: {
-  generationId: string | null;
-  generationIds?: string[];
-}): Set<string> => {
-  const ids = new Set<string>();
-  for (const generationId of input.generationIds ?? []) {
-    if (typeof generationId === "string" && generationId.length > 0) {
-      ids.add(generationId);
-    }
-  }
-
-  if (typeof input.generationId === "string" && input.generationId.length > 0) {
-    ids.add(input.generationId);
-  }
-
-  return ids;
-};
-
-const readMemberSortName = (member: {
-  familyName: string | null;
-  givenName: string | null;
-  name: string;
-}): string => {
-  const familyName = member.familyName?.trim() ?? "";
-  const givenName = member.givenName?.trim() ?? "";
-  if (familyName.length > 0 && givenName.length > 0) {
-    return `${familyName}${givenName}`;
-  }
-
-  return member.name.trim();
-};
-
 export const registerGenerationRoutes = (
   app: App,
   dependencies: GenerationRouteDependencies,
@@ -366,31 +340,17 @@ export const registerGenerationRoutes = (
       throw AppError.notFound();
     }
 
-    if (!isGlobalGenerationMemberReader(actor.role)) {
+    if (!canReadGenerationMembers(actor.role)) {
       const actorGenerationIdSet = readGenerationIdSet(actor);
       if (!actorGenerationIdSet.has(generation.id)) {
         throw AppError.forbidden();
       }
     }
 
-    const members = (
-      await dataService.listUsersByGenerationIds([generation.id])
-    )
-      .map((candidate) => ({
-        id: candidate.id,
-        generationId: generation.id,
-        name: candidate.name,
-        image: candidate.image,
-        familyName: candidate.familyName,
-        givenName: candidate.givenName,
-        department: candidate.department,
-        collaborationAvailable: candidate.collaborationAvailable,
-        personalLink: candidate.personalLink,
-        role: candidate.role,
-      }))
-      .sort((left, right) =>
-        readMemberSortName(left).localeCompare(readMemberSortName(right), "ko"),
-      );
+    const members = toSortedGenerationMembers(
+      generation.id,
+      await dataService.listUsersByGenerationIds([generation.id]),
+    );
 
     return ok(c, members);
   });
@@ -408,19 +368,11 @@ export const registerGenerationRoutes = (
       throw AppError.badRequest("수정할 필드를 하나 이상 전달해야 합니다.");
     }
 
-    if (isOneSidedDateRangePatch(body)) {
-      const stored = await dependencies
-        .getDataService(c)
-        .getGenerationById(params.id);
-      if (!stored) {
-        throw AppError.notFound();
-      }
-      assertDateRangeAfterPatch(
-        stored,
-        body,
-        "기수 종료일은 시작일보다 빠를 수 없습니다.",
-      );
-    }
+    await assertDateRangePatch(
+      body,
+      () => dependencies.getDataService(c).getGenerationById(params.id),
+      "기수 종료일은 시작일보다 빠를 수 없습니다.",
+    );
 
     try {
       const dataService = dependencies.getDataService(c);

@@ -2,11 +2,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const createDBMock = vi.hoisted(() => vi.fn());
 
-vi.mock("../lib/db", () => ({
-  default: createDBMock,
+vi.mock("../platform/db/client", () => ({
+  createDb: createDBMock,
 }));
 
-import { createDbDataService } from "../platform/db/data-service-composition";
+import { createDbDataService } from "../app/data-service";
 
 // D1 파라미터 제한(100개) 회귀 테스트: 유저 50명 시점에
 // audit_logs 조회가 resourceType(1) + resourceId(50) + createdAt(50) = 101개 파라미터로

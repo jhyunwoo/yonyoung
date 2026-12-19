@@ -1,7 +1,7 @@
 import { applyD1Migrations, env, type D1Migration } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
 import { createPageViewRepository } from "../../src/features/page-views/page-view.repository";
-import createDB from "../../src/lib/db";
+import { createDb } from "../../src/platform/db/client";
 
 const db = env.db as D1Database;
 
@@ -50,7 +50,7 @@ beforeAll(async () => {
 
 describe("D1 방문 분석 집계", () => {
   it("기간 경계, 이전 기간, 차원별 진입 수를 KST 기준으로 집계한다", async () => {
-    const repository = createPageViewRepository(createDB(db));
+    const repository = createPageViewRepository(createDb(db));
 
     const result = await repository.getPageViewAnalytics({
       from: "2026-10-01",

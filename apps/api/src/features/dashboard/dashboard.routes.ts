@@ -1,12 +1,15 @@
 import { type OpenAPIHono, createRoute } from "@hono/zod-openapi";
 import type { Context } from "hono";
-import type HonoAppType from "../../types/honoAppType";
-import { ok } from "../../lib/http/response";
-import { type AppDependencies } from "../../lib/services/dependencies";
-import { requireAuthenticatedActor } from "../../shared/http/route-guards";
+import type { HonoAppEnv } from "../../shared/env/bindings";
+import type { DashboardReadRepository } from "./dashboard.model";
+import { ok } from "../../shared/http/response";
+import {
+  requireAuthenticatedActor,
+  type ActorDependencies,
+} from "../../shared/http/route-guards";
 import { readValidated } from "../../shared/http/validated-input";
-import { isManagerLikeRole } from "../../lib/authorization/policy";
-import { dataResponse, errorResponses } from "../../lib/openapi/responses";
+import { isManagerLikeRole } from "../../shared/authorization/policy";
+import { dataResponse, errorResponses } from "../../shared/openapi/responses";
 import {
   ApiAdminDashboardStatsQuerySchema,
   ApiAdminDashboardStatsSchema,
@@ -14,21 +17,22 @@ import {
 import {
   readR2TotalUsageBytesCached,
   R2_STORAGE_LIMIT_BYTES,
-} from "../../lib/storage/usage";
-import { resolveR2Bucket } from "../../infra/r2/client";
-import { logError } from "../../app/middleware/logger";
+  type R2UsageScanResult,
+} from "../../platform/storage/r2-usage";
+import { resolveR2Bucket } from "../../platform/storage/r2-client";
+import { logError } from "../../shared/logging/request-log";
 import { AppError } from "../../shared/errors/AppError";
 
-type App = OpenAPIHono<HonoAppType>;
+type App = OpenAPIHono<HonoAppEnv>;
 
 /**
  * 이 feature 가 실제로 쓰는 것만 선언한다.
  * 애플리케이션 전체 dependency bag 을 받으면 무엇에 의존하는지 파일을 다 읽어야 알 수 있다.
  */
-export type DashboardRouteDependencies = Pick<
-  AppDependencies,
-  "resolveActor" | "getDataService" | "readR2TotalUsageBytes"
->;
+export type DashboardRouteDependencies = ActorDependencies & {
+  getDataService: (c: Context<HonoAppEnv>) => DashboardReadRepository;
+  readR2TotalUsageBytes: (c: Context<HonoAppEnv>) => Promise<R2UsageScanResult>;
+};
 
 const getAdminDashboardStatsRoute = createRoute({
   method: "get",
@@ -64,7 +68,7 @@ type R2StorageUsageSnapshot = {
  * 바인딩 부재는 `resolveR2Bucket`이 동기 throw를 하므로 반드시 try 안에서 호출한다.
  */
 const readR2StorageUsage = async (
-  c: Context<HonoAppType>,
+  c: Context<HonoAppEnv>,
   waitUntil: ((promise: Promise<unknown>) => void) | undefined,
 ): Promise<R2StorageUsageSnapshot> => {
   let bucket: R2Bucket;

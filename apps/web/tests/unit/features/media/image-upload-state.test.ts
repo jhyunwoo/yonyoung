@@ -8,13 +8,13 @@ import {
   reorderUploadImageItems,
   revokeUploadImageItem,
   revokeUploadImageItems,
-} from "@/features/media/upload/image-upload-state";
+} from "@/features/media/client/image-upload-state";
 
 afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("features/media/upload/image-upload-state", () => {
+describe("features/media/client/image-upload-state", () => {
   it("reads upload file fingerprints", () => {
     const file = new File(["abc"], "a.png", {
       type: "image/png",

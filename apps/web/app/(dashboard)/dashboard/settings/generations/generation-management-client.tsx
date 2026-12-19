@@ -13,7 +13,7 @@ import {
   readRoleFilterLabel,
   useGenerationManagement,
 } from "@/app/(dashboard)/dashboard/settings/generations/use-generation-management";
-import type { GenerationFormValues } from "@/app/(dashboard)/dashboard/settings/generations/generation-management-selectors";
+import type { GenerationFormValues } from "@/features/dashboard/model/generation-management-selectors";
 import type { ApiGeneration, ApiUser } from "@yonyoung/contracts";
 import { formatKoreanDateRange } from "@/shared/utils/date-formatters";
 import { ArrowDown, ArrowUp, FolderKanban } from "lucide-react";

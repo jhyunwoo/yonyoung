@@ -23,7 +23,7 @@ vi.mock("@/server/http/hono-client", async () => {
 
 const { HonoApiError } = await import("@/server/http/hono-client");
 const { getPublicActivityById, getPublicExhibitionById } =
-  await import("@/features/public/services/public-read-service");
+  await import("@/features/public/server/public-read-service");
 
 const readers = [
   ["활동", getPublicActivityById],

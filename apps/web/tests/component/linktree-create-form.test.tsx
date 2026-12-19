@@ -14,7 +14,7 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 
-vi.mock("@/features/dashboard/api/admin-api/resources", () => ({
+vi.mock("@/features/dashboard/client/admin-api", () => ({
   adminResourceApi: {
     createLinktree: createLinktreeMock,
     addLinktreeItem: addLinktreeItemMock,

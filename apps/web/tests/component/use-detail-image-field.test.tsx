@@ -5,7 +5,7 @@ import type { ChangeEvent } from "react";
 import {
   toSortedDetailImageItems,
   useDetailImageField,
-} from "@/features/media/upload/use-detail-image-field";
+} from "@/features/media/client/use-detail-image-field";
 
 const existingImages = [
   { id: "img-b", imageUrl: "https://cdn.example.com/b.jpg", sortOrder: 1 },

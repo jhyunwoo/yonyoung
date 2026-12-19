@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { serverAuthGuard } from "@/features/auth/server/auth-guard";
-import { getAdminActivityById } from "@/features/dashboard/services/admin-read-service";
+import { getAdminActivityById } from "@/features/dashboard/server/admin-read-service";
 import AdminReadErrorNotice from "@/app/(dashboard)/_components/admin-read-error";
 import { isAdminRole } from "@/features/auth/model/auth-shared";
 import { requireDashboardGeneration } from "@/app/(dashboard)/dashboard/[generationName]/_lib/resolve-generation";

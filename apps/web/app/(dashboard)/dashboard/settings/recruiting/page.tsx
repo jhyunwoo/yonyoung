@@ -1,7 +1,7 @@
 import { serverAuthGuard } from "@/features/auth/server/auth-guard";
 import RecruitingPlanSettingsForm from "@/app/(dashboard)/dashboard/settings/recruiting/recruiting-plan-settings-form";
 import AdminReadErrorNotice from "@/app/(dashboard)/_components/admin-read-error";
-import { getAdminCurrentRecruitingPlan } from "@/features/dashboard/services/admin-read-service";
+import { getAdminCurrentRecruitingPlan } from "@/features/dashboard/server/admin-read-service";
 
 export default async function SettingsRecruitingPlanPage() {
   await serverAuthGuard.requirePresidentAccess();

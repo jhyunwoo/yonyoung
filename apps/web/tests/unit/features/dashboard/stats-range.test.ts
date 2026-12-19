@@ -8,7 +8,7 @@ import {
   toInsightsApiSearch,
   toStatsSearch,
   validateCustomRange,
-} from "@/features/dashboard/stats/stats-range";
+} from "@/features/dashboard/model/stats-range";
 
 const TODAY = "2026-10-10";
 

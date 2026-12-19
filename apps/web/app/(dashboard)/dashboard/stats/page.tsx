@@ -1,10 +1,10 @@
 import { PageContainer } from "@/app/(dashboard)/_components/ui/layout-parts";
-import { getAdminVisitorInsights } from "@/features/dashboard/services/admin-read-service";
+import { getAdminVisitorInsights } from "@/features/dashboard/server/admin-read-service";
 import {
   kstToday,
   parseStatsSearchParams,
   toInsightsApiSearch,
-} from "@/features/dashboard/stats/stats-range";
+} from "@/features/dashboard/model/stats-range";
 import StatsView from "./stats-view";
 import { serverAuthGuard } from "@/features/auth/server/auth-guard";
 

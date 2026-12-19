@@ -1,7 +1,7 @@
 import { applyD1Migrations, env, type D1Migration } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
 import { createVisitorEventRepository } from "../../src/features/page-views/visitor-events.repository";
-import createDB from "../../src/lib/db";
+import { createDb } from "../../src/platform/db/client";
 
 const db = env.db as D1Database;
 const HOUR_MS = 60 * 60 * 1000;
@@ -44,7 +44,7 @@ beforeAll(async () => {
 
 describe("analytics_events 쓰기", () => {
   it("같은 pageviewId를 두 번 보내도 한 행만 남는다", async () => {
-    const repository = createVisitorEventRepository(createDB(db));
+    const repository = createVisitorEventRepository(createDb(db));
     const now = Date.now();
     await repository.recordAnalyticsEvent(event("dup-1", now));
     await repository.recordAnalyticsEvent(event("dup-1", now));
@@ -56,7 +56,7 @@ describe("analytics_events 쓰기", () => {
   });
 
   it("체류 시간은 큰 값만 반영하고 30분으로 자른다", async () => {
-    const repository = createVisitorEventRepository(createDB(db));
+    const repository = createVisitorEventRepository(createDb(db));
     const now = Date.now();
     await repository.recordAnalyticsEvent(event("eng-1", now));
 
@@ -84,7 +84,7 @@ describe("analytics_events 쓰기", () => {
   });
 
   it("다른 방문자나 24시간이 지난 페이지뷰의 체류는 무시한다", async () => {
-    const repository = createVisitorEventRepository(createDB(db));
+    const repository = createVisitorEventRepository(createDb(db));
     const now = Date.now();
     await repository.recordAnalyticsEvent(event("eng-2", now - 25 * HOUR_MS));
     await repository.recordAnalyticsEvent(event("eng-3", now));
@@ -107,7 +107,7 @@ describe("analytics_events 쓰기", () => {
   });
 
   it("페이지뷰보다 먼저 온 체류 시간은 페이지뷰를 기록할 때 반영한다", async () => {
-    const repository = createVisitorEventRepository(createDB(db));
+    const repository = createVisitorEventRepository(createDb(db));
     const now = Date.now();
     await repository.recordEngagement({
       pageviewId: "early-1",
@@ -122,7 +122,7 @@ describe("analytics_events 쓰기", () => {
   });
 
   it("먼저 온 체류 시간도 다른 방문자 것이면 반영하지 않는다", async () => {
-    const repository = createVisitorEventRepository(createDB(db));
+    const repository = createVisitorEventRepository(createDb(db));
     const now = Date.now();
     await repository.recordEngagement({
       pageviewId: "early-2",
@@ -137,7 +137,7 @@ describe("analytics_events 쓰기", () => {
   });
 
   it("하루 넘게 짝이 없는 대기 체류 시간만 지운다", async () => {
-    const repository = createVisitorEventRepository(createDB(db));
+    const repository = createVisitorEventRepository(createDb(db));
     const now = Date.now();
     await repository.recordEngagement({
       pageviewId: "orphan-old",
@@ -159,7 +159,7 @@ describe("analytics_events 쓰기", () => {
   });
 
   it("보관 기간이 지난 행만 지운다", async () => {
-    const repository = createVisitorEventRepository(createDB(db));
+    const repository = createVisitorEventRepository(createDb(db));
     const now = Date.now();
     await repository.recordAnalyticsEvent(
       event("old-1", now - 800 * 24 * HOUR_MS),
@@ -175,7 +175,7 @@ describe("analytics_events 쓰기", () => {
   });
 
   it("보관 기간이 지난 유입 경로 집계 행만 지운다", async () => {
-    const repository = createVisitorEventRepository(createDB(db));
+    const repository = createVisitorEventRepository(createDb(db));
     const now = Date.now();
     const insertEntry = (id: string, visitedAt: number) =>
       db
@@ -215,7 +215,7 @@ describe("방문자 인사이트 조회", () => {
   };
 
   beforeAll(async () => {
-    const repository = createVisitorEventRepository(createDB(db));
+    const repository = createVisitorEventRepository(createDb(db));
     await db.batch([
       db.prepare(
         "INSERT INTO generations (id, name, sort_order, start_date, end_date) VALUES ('vg1', '61기', 61, 0, 0)",
@@ -274,7 +274,7 @@ describe("방문자 인사이트 조회", () => {
   });
 
   it("필터가 없으면 합계 페이지뷰와 이벤트 지표를 함께 돌려주고 제목을 붙인다", async () => {
-    const repository = createVisitorEventRepository(createDB(db));
+    const repository = createVisitorEventRepository(createDb(db));
     const result = await repository.getVisitorInsights(RANGE, ALL);
 
     expect(result.segmented).toBe(false);
@@ -300,7 +300,7 @@ describe("방문자 인사이트 조회", () => {
   });
 
   it("필터가 있으면 페이지뷰도 이벤트에서 센다", async () => {
-    const repository = createVisitorEventRepository(createDB(db));
+    const repository = createVisitorEventRepository(createDb(db));
     const result = await repository.getVisitorInsights(RANGE, {
       ...ALL,
       referrer: "google.com",
@@ -314,7 +314,7 @@ describe("방문자 인사이트 조회", () => {
 describe("방문자 인사이트 읽기 상한", () => {
   it("상한을 넘는 이벤트는 최신 것만 읽고 잘렸다고 알린다", async () => {
     const kst = (value: string) => Date.parse(`${value}:00+09:00`);
-    const writer = createVisitorEventRepository(createDB(db));
+    const writer = createVisitorEventRepository(createDb(db));
     const base = {
       visitorId: "cap-v",
       device: "desktop" as const,
@@ -327,7 +327,7 @@ describe("방문자 인사이트 읽기 상한", () => {
     await writer.recordAnalyticsEvent({ ...base, id: "cap-2", sessionId: "cap-s2", visitedAt: kst("2025-03-03T10:00") });
     await writer.recordAnalyticsEvent({ ...base, id: "cap-3", sessionId: "cap-s3", visitedAt: kst("2025-03-04T10:00") });
 
-    const capped = createVisitorEventRepository(createDB(db), { maxInsightEvents: 2 });
+    const capped = createVisitorEventRepository(createDb(db), { maxInsightEvents: 2 });
     const result = await capped.getVisitorInsights(
       {
         from: "2025-03-01",
@@ -359,7 +359,7 @@ describe("방문자 인사이트 기간 경계", () => {
   };
 
   it("비교 기간 시작 전에 시작한 세션은 어느 기간에도 세지 않는다", async () => {
-    const repository = createVisitorEventRepository(createDB(db));
+    const repository = createVisitorEventRepository(createDb(db));
     await repository.recordAnalyticsEvent({
       ...base,
       id: "bd-1",
@@ -403,7 +403,7 @@ describe("방문자 인사이트 기간 경계", () => {
   });
 
   it("읽기 상한은 기간 전에 시작한 세션을 뺀 이벤트에 적용한다", async () => {
-    const writer = createVisitorEventRepository(createDB(db));
+    const writer = createVisitorEventRepository(createDb(db));
     const event = (id: string, sessionId: string, at: string) =>
       writer.recordAnalyticsEvent({
         ...base,
@@ -420,7 +420,7 @@ describe("방문자 인사이트 기간 경계", () => {
     await event("cb-2", "cb-early", "2025-12-25T00:05");
     await event("cb-3", "cb-inside", "2025-12-25T00:01");
 
-    const capped = createVisitorEventRepository(createDB(db), {
+    const capped = createVisitorEventRepository(createDb(db), {
       maxInsightEvents: 2,
     });
     const result = await capped.getVisitorInsights(
@@ -447,7 +447,7 @@ describe("방문자 인사이트 기간 경계", () => {
         "INSERT INTO activities (id, title, description, start_date, end_date, cover_image_url, generation_id) VALUES ('ta-live', '남은 활동', '', 0, 0, '', 'tg1')",
       ),
     ]);
-    const repository = createVisitorEventRepository(createDB(db));
+    const repository = createVisitorEventRepository(createDb(db));
     const visitedAt = kst("2025-11-03T10:00");
     const view = (id: string, resourceId: string, sessionId: string) =>
       repository.recordAnalyticsEvent({

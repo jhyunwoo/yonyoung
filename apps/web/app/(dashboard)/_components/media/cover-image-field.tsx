@@ -2,8 +2,8 @@
 
 import { IMAGE_UPLOAD_ACCEPT } from "@yonyoung/contracts";
 import Image from "next/image";
-import { shouldUseUnoptimizedImage } from "@/features/media/images/image-utils";
-import type { useSelectedImageFile } from "@/features/media/upload/use-selected-image-file";
+import { shouldUseUnoptimizedImage } from "@/features/media/model/image-utils";
+import type { useSelectedImageFile } from "@/features/media/client/use-selected-image-file";
 import {
   FILE_SELECT_BUTTON_CLASS_NAME,
   type MediaFieldTestIdPrefix,

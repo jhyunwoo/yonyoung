@@ -8,7 +8,7 @@ import { useState } from "react";
 
 import { cx } from "@/app/(dashboard)/_components/ui/cx";
 import type { NavigationItem } from "@/app/(dashboard)/_components/shell/dashboard-navigation";
-import type { DashboardSettingsMenuItem } from "@/features/dashboard/settings/dashboard-settings-menu";
+import type { DashboardSettingsMenuItem } from "@/features/dashboard/model/dashboard-settings-menu";
 
 /** 활성/비활성 내비게이션 행의 공통 모양. */
 const navRowClass = (isActive: boolean): string =>

@@ -3,7 +3,7 @@ import {
   can,
   isManagerLikeRole,
   normalizeRole,
-} from "../lib/authorization/policy";
+} from "../shared/authorization/policy";
 
 describe("authorization policy",() => {
   it("제거된 user role 문자열은 unverified로 정규화한다",() => {

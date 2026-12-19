@@ -1,17 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AdminApiError } from "@/shared/http/http";
-import type { UploadImageItem } from "@/features/media/upload/image-upload-state";
-import type * as DetailImageUploadModule from "@/features/media/upload/detail-image-upload";
-import type { UploadedDetailImage } from "@/features/media/upload/detail-image-upload";
+import type { UploadImageItem } from "@/features/media/client/image-upload-state";
+import type * as DetailImageUploadModule from "@/features/media/client/detail-image-upload";
+import type { UploadedDetailImage } from "@/features/media/client/detail-image-upload";
 
 const uploadDetailImagesMock = vi.hoisted(() => vi.fn());
 
-vi.mock("@/features/media/upload/detail-image-upload", async (importOriginal) => {
+vi.mock("@/features/media/client/detail-image-upload", async (importOriginal) => {
   const actual = await importOriginal<typeof DetailImageUploadModule>();
   return { ...actual, uploadDetailImages: uploadDetailImagesMock };
 });
 
-import { syncDetailImages } from "@/features/media/upload/detail-image-sync";
+import { syncDetailImages } from "@/features/media/client/detail-image-sync";
 
 const existing = (id: string): UploadImageItem => ({
   id,

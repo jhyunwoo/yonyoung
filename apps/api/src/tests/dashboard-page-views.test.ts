@@ -3,7 +3,7 @@ import {
   type DashboardPageViewStatsEntity,
   type PageViewAnalyticsEntity,
   type PageViewAnalyticsRange,
-} from "../lib/services/types";
+} from "../features/page-views/page-view.model";
 import {
   IDs,
   createActor,

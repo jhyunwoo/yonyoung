@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { DEFAULT_GRADUATION_SNAP } from "@yonyoung/contracts/graduation-snap";
 import { createGraduationSnapRepository } from "../features/graduation-snap/graduation-snap.repository";
-import { sanitizeRichTextHtml } from "../lib/content/rich-text";
+import { sanitizeRichTextHtml } from "../shared/content/rich-text";
 
 const POSTER = {
   imageUrl: "https://cdn.example.com/poster.jpg",

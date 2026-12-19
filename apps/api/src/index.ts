@@ -1,11 +1,10 @@
 import { instrumentSentryHandler } from "./shared/observability/sentry-handler";
 import { WorkerEntrypoint } from "cloudflare:workers";
-import { createApp } from "./app";
-import type { Bindings } from "./bindings/types";
-import { resolveD1Database } from "./infra/db/client";
-import { resolveR2Bucket } from "./infra/r2/client";
-import { runR2OrphanSweep } from "./lib/storage/orphan-sweep";
-import createDB from "./lib/db";
+import { createApp } from "./app/createApp";
+import type { Bindings } from "./shared/env/bindings";
+import { createDb, resolveD1Database } from "./platform/db/client";
+import { resolveR2Bucket } from "./platform/storage/r2-client";
+import { runR2OrphanSweep } from "./platform/storage/orphan-sweep";
 import {
   ANALYTICS_EVENT_RETENTION_MS,
   createVisitorEventRepository,
@@ -119,7 +118,7 @@ const scheduled: ExportedHandlerScheduledHandler<Bindings> = async (
   );
   // R2 정리와 독립적으로 돌린다. 한쪽 실패가 다른 쪽을 막지 않게 한다.
   const visitorEvents = createVisitorEventRepository(
-    createDB(resolveD1Database(env)),
+    createDb(resolveD1Database(env)),
   );
   ctx.waitUntil(
     Promise.all([

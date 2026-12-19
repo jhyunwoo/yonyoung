@@ -12,8 +12,8 @@ import {
   type GraduationSnapDeliveryStepDraft,
   type GraduationSnapNoticeDraft,
   type GraduationSnapPackageDraft,
-} from "@/features/dashboard/graduation-snap/graduation-snap-form";
-import { EMPTY_RICH_TEXT_HTML } from "@/features/media/rich-text/rich-text";
+} from "@/features/dashboard/model/graduation-snap-form";
+import { EMPTY_RICH_TEXT_HTML } from "@/features/media/model/rich-text";
 
 /*
   패키지 · 사진 제공 단계 · 안내 카드 목록 편집기.

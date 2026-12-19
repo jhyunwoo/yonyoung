@@ -1,6 +1,6 @@
 import { applyD1Migrations, env, type D1Migration } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
-import { createD1McpConnectionStore } from "../../src/features/mcp/mcp-connection-store";
+import { createD1McpConnectionStore } from "../../src/platform/auth/mcp-connection-store";
 
 const db = env.db as D1Database;
 

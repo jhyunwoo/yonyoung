@@ -1,11 +1,11 @@
-import { z } from "../../shared/openapi/zod";
+import { z } from "./zod";
 import {
   EXAMPLE_ID,
   EXAMPLE_IMAGE_ID,
   EXAMPLE_ITEM_ID,
   EXAMPLE_PARENT_ID,
   EXAMPLE_USER_ID,
-} from "../../shared/openapi/field-builders";
+} from "./field-builders";
 import { API_ERROR_CODES } from "@yonyoung/contracts";
 
 const ApiErrorCodeSchema = z.enum(API_ERROR_CODES).openapi("ApiErrorCode");

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   readRemoteImageDimensions,
   resolveImageProbeUrl,
-} from "@/features/media/images/remote-image-dimensions";
+} from "@/features/media/server/remote-image-dimensions";
 
 const { cacheLife } = vi.hoisted(() => ({
   cacheLife: vi.fn<(profile: string) => void>(),

@@ -9,7 +9,7 @@ import {
 import {
   GRADUATION_SNAP_AUDIT_RESOURCE_ID,
   SITE_SETTINGS_AUDIT_RESOURCE_ID,
-} from "../../lib/audit";
+} from "./audit.service";
 
 const ApiAuditResourceTypeSchema = z
   .enum([

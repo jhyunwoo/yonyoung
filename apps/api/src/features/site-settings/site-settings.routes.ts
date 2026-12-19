@@ -1,43 +1,49 @@
 import { type OpenAPIHono, createRoute } from "@hono/zod-openapi";
-import type HonoAppType from "../../types/honoAppType";
-import { ok } from "../../lib/http/response";
-import type { AppDependencies } from "../../lib/services/dependencies";
-import { requireAuthenticatedActor } from "../../shared/http/route-guards";
+import type { HonoAppEnv } from "../../shared/env/bindings";
+import type { Context } from "hono";
+import type { SiteSettingsRepository } from "./site-settings.model";
+import type { AuditRepository } from "../audit/audit.model";
+import type { ActivityRepository } from "../activities/activity.model";
+import type { ExhibitionRepository } from "../exhibitions/exhibition.model";
+import { ok } from "../../shared/http/response";
+import {
+  requireAuthenticatedActor,
+  type ActorDependencies,
+} from "../../shared/http/route-guards";
 import { readValidated } from "../../shared/http/validated-input";
-import { can } from "../../lib/authorization/policy";
-import type { Role } from "../../lib/authorization/types";
 import {
   dataResponse,
   errorResponses,
   jsonBody,
-} from "../../lib/openapi/responses";
+} from "../../shared/openapi/responses";
 import {
   ApiSiteSettingsSchema,
   ApiUpdateSiteSettingsSchema,
 } from "./site-settings.contract";
+import {
+  canUpdateSiteSettings,
+  normalizeSiteSettingsPatch,
+} from "./site-settings.policy";
 import { AppError } from "../../shared/errors/AppError";
 import type { ApiHomeHeroItem } from "@yonyoung/contracts/site-settings";
 import {
   SITE_SETTINGS_AUDIT_RESOURCE_ID,
   recordAuditLog,
-} from "../../lib/audit";
+} from "../audit/audit.service";
 
-type App = OpenAPIHono<HonoAppType>;
+type App = OpenAPIHono<HonoAppEnv>;
 
 /**
  * 이 feature 가 실제로 쓰는 것만 선언한다.
  * 애플리케이션 전체 dependency bag 을 받으면 무엇에 의존하는지 파일을 다 읽어야 알 수 있다.
  */
-export type SiteSettingsRouteDependencies = Pick<
-  AppDependencies,
-  "resolveActor" | "getDataService"
->;
-
-const isPrivilegedActor = (role: Role): boolean =>
-  can(role, "site_setting", "update");
-
-const normalizeInstagramId = (value: string): string => {
-  return value.trim().replace(/^@+/, "");
+export type SiteSettingsRouteDependencies = ActorDependencies & {
+  getDataService: (
+    c: Context<HonoAppEnv>,
+  ) => SiteSettingsRepository &
+    AuditRepository &
+    Pick<ActivityRepository, "getActivityById"> &
+    Pick<ExhibitionRepository, "getExhibitionById">;
 };
 
 /** 고른 전시·활동이 지금 있는지 저장 전에 확인한다(지워진 뒤에는 웹이 남은 것이나 최근 전시로 대신한다). */
@@ -121,7 +127,7 @@ export const registerSiteSettingsRoutes = (
   app.openapi(getSiteSettingsRoute, async (c) => {
     const actor = await requireAuthenticatedActor(c, dependencies);
 
-    if (!isPrivilegedActor(actor.role)) {
+    if (!canUpdateSiteSettings(actor.role)) {
       throw AppError.forbidden();
     }
 
@@ -132,7 +138,7 @@ export const registerSiteSettingsRoutes = (
   app.openapi(updateSiteSettingsRoute, async (c) => {
     const actor = await requireAuthenticatedActor(c, dependencies);
 
-    if (!isPrivilegedActor(actor.role)) {
+    if (!canUpdateSiteSettings(actor.role)) {
       throw AppError.forbidden();
     }
 
@@ -142,24 +148,7 @@ export const registerSiteSettingsRoutes = (
       throw AppError.badRequest("수정할 필드를 하나 이상 전달해야 합니다.");
     }
 
-    const normalized = {
-      ...body,
-      ...(body.footerInstagramId !== undefined
-        ? { footerInstagramId: normalizeInstagramId(body.footerInstagramId) }
-        : {}),
-      // 종류를 바꾸면 전시 목록·직접 고르기 목록도 함께 정한다. 그 목록을 쓰지 않는 종류는 목록을
-      // 비운다(보내지 않아도 된다).
-      ...(body.homeHeroType !== undefined
-        ? {
-            homeHeroExhibitionIds:
-              body.homeHeroType === "exhibition"
-                ? (body.homeHeroExhibitionIds ?? [])
-                : [],
-            homeHeroItems:
-              body.homeHeroType === "custom" ? (body.homeHeroItems ?? []) : [],
-          }
-        : {}),
-    };
+    const normalized = normalizeSiteSettingsPatch(body);
 
     const dataService = dependencies.getDataService(c);
     await assertHomeHeroTargetExists(dataService, normalized);

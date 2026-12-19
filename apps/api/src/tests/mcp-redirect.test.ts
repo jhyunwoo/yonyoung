@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isAllowedMcpRedirectUri } from "../lib/auth/mcp-redirect";
+import { isAllowedMcpRedirectUri } from "../platform/auth/mcp-redirect";
 
 describe("isAllowedMcpRedirectUri", () => {
   it("지원하는 클라이언트의 https 콜백을 허용한다", () => {
