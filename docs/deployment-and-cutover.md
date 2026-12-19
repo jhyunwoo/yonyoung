@@ -2,31 +2,56 @@
 
 ## Independent build and deployment
 
-### Web / Dokploy / Nixpacks
+### Web / Dokploy / Dockerfile
 
-Use the monorepo root as the Git/build context so the lockfile and internal
-packages are available.
+Dokploy builds the root `Dockerfile` with the monorepo root as the Docker
+context, so the lockfile and internal packages are available. The `FROM` line
+pins Node by tag and digest (`node:24.24.0-bookworm-slim`); change the Node
+version there, tag and digest together. Node's bundled Corepack installs the
+pnpm version pinned in `package.json#packageManager`. Install, build and runtime
+all run as the non-root `node` user (uid 1000).
 
-The root `nixpacks.toml` installs Corepack 0.34.6 before dependency installation
-and puts it first on `PATH`. Nixpacks 1.41's bundled Corepack 0.34.0 cannot
-launch pnpm 12; newer Corepack 0.35+ requires a newer Node version than the
-image's Node 24.10. Keep the setup phase enabled even when Dokploy overrides
-the install/build/start commands.
+The image runs these steps:
 
 ```bash
-corepack enable
 pnpm install --frozen-lockfile
 pnpm turbo run build --filter=@yonyoung/web...
-pnpm --filter @yonyoung/web start
+node node_modules/next/dist/bin/next start # in apps/web; port is $PORT or 3000
 ```
 
-The build and runtime both require the existing web environment variables,
-including `API_BASE_URL`. Do not configure `apps/web` as an isolated build
-context. `turbo prune` was not made part of the Dokploy path because the current
-Nixpacks deployment consumes the complete workspace directly. It is used for
-the API production-dependency audit, where a pruned graph materially improves
-scope. Evaluate a pruned Docker context only if deployment is converted to an
-owned Dockerfile and measure the resulting layer/build-context improvement.
+The Dockerfile reads its build values only from build arguments and one build
+secret. Set them in the application's Environment tab in Dokploy:
+
+- **Build Time Arguments**: `API_BASE_URL`, `NEXT_PUBLIC_SITE_URL`,
+  `NEXT_PUBLIC_IMAGE_CDN_BASE_URL`, and whichever of `NEXT_PUBLIC_SENTRY_DSN`,
+  `NEXT_PUBLIC_SENTRY_ENVIRONMENT`, `SENTRY_DSN`, `SENTRY_ENVIRONMENT`,
+  `SENTRY_RELEASE`, `SENTRY_ORG` and `SENTRY_PROJECT` the environment uses;
+- **Build-time Secrets**: `SENTRY_AUTH_TOKEN`. Do not pass it as a build
+  argument, which stays in the image history;
+- **Environment Variables** (runtime): unchanged, including `API_BASE_URL` and
+  `PROXY_CLIENT_IP_SECRET`.
+
+Do not configure `apps/web` as an isolated build context. `turbo prune` is not
+part of the image build: like the Nixpacks build it replaces, the image consumes
+the complete workspace directly. `turbo prune` is used for the API
+production-dependency audit, where a pruned graph materially improves scope.
+Add a pruned Docker context only after measuring the resulting
+layer/build-context improvement.
+
+#### Switching a Dokploy application from Nixpacks
+
+Switch the demo application (branch `dev`) first, then production.
+
+1. In the build settings choose build type **Dockerfile**, with Dockerfile path
+   `Dockerfile` and Docker context path `.`; leave the build stage empty.
+2. Fill in Build Time Arguments and Build-time Secrets as listed above.
+3. Keep the container port at 3000.
+4. If a volume is mounted over `/app/apps/web/.next/cache`, recreate it or
+   change its owner to uid 1000: the process no longer runs as root.
+5. Deploy, check that `node -v` in the container prints `v24.24.0`, and run the
+   smoke tests.
+
+`nixpacks.toml` stays only until both applications are switched. Delete it then.
 
 ### API / Cloudflare
 
@@ -76,14 +101,15 @@ These settings cannot be inferred from Git and must be confirmed during cutover.
 - confirm Worker routes and custom domains still target `yonyoung-api`;
 - confirm the `PublicApi` entrypoint remains available and caching is enabled.
 
-### Dokploy / Nixpacks
+### Dokploy / Dockerfile
 
 - connect `jhyunwoo/yonyoung` and the intended branch;
-- set repository root as build context/root directory;
-- use the root install and filtered web build/start commands above;
+- set build type Dockerfile, Dockerfile path `Dockerfile`, Docker context path `.`;
+- set the build arguments and the build secret listed above;
 - carry forward every existing web environment variable and domain;
 - preserve health checks, deployment webhook, volumes and `.next/cache` decision;
-- verify the deployment trigger includes `apps/web` and its internal dependencies.
+- verify the deployment trigger includes the root `Dockerfile`, `apps/web` and
+  its internal dependencies.
 
 ### Pending data migration
 
