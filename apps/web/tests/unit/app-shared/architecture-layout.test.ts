@@ -47,4 +47,50 @@ describe("architecture layout", () => {
 
     expect(missing).toEqual([]);
   });
+
+  const featureFiles = walk(path.join(APP_ROOT, "features"), () => true).map((file) =>
+    path.relative(APP_ROOT, file).split(path.sep).join("/"),
+  );
+  const layerFiles = (layer: string) =>
+    featureFiles.filter((file) => new RegExp(`^features/[^/]+/${layer}/`).test(file));
+  const read = (file: string) => fs.readFileSync(path.join(APP_ROOT, file), "utf8");
+
+  it("feature 파일은 model·server·actions·client 계층 안에 있다", () => {
+    const misplaced = featureFiles.filter(
+      (file) =>
+        !/^features\/[a-z-]+\/(model|server|actions|client)\//.test(file) ||
+        /\.test\./.test(file),
+    );
+
+    expect(misplaced).toEqual([]);
+  });
+
+  it('actions 파일은 "use server" 로 시작한다', () => {
+    const firstStatement = (source: string) =>
+      source.replace(/^(?:\s+|\/\/[^\n]*|\/\*[\s\S]*?\*\/)*/, "").split("\n", 1)[0];
+    const files = layerFiles("actions");
+
+    expect(files.length).toBeGreaterThan(0);
+    expect(
+      files.filter((file) => firstStatement(read(file)) !== '"use server";'),
+    ).toEqual([]);
+  });
+
+  it("server 파일은 server-only 를 import 한다", () => {
+    const files = layerFiles("server");
+
+    expect(files.length).toBeGreaterThan(0);
+    expect(files.filter((file) => !read(file).includes('import "server-only";'))).toEqual(
+      [],
+    );
+  });
+
+  it("model 파일에는 React/Next 지시어가 없다", () => {
+    const files = layerFiles("model");
+
+    expect(files.length).toBeGreaterThan(0);
+    expect(
+      files.filter((file) => /^\s*["']use (client|server|cache)["']/m.test(read(file))),
+    ).toEqual([]);
+  });
 });

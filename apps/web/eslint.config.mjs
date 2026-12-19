@@ -19,6 +19,80 @@ const restrictImports = (patterns = []) => ({
   ],
 });
 
+const ban = (regex, message) => ({ regex, message });
+
+const FEATURE_DEPENDENCIES = {
+  auth: [],
+  media: [],
+  seo: ["media"],
+  public: ["media"],
+  dashboard: ["auth", "media"],
+};
+const FRAMEWORK =
+  "^(react|react-dom|next|server-only|client-only|better-auth|motion)(/|$)|^node:|^@(better-auth|uppy|sentry|tiptap|dnd-kit)/";
+const NOT_UI = ban(
+  "^@/(app|components|lib)(/|$)",
+  "feature 는 화면을 모른다. 조립은 app 이 한다.",
+);
+const NOT_REACT_HELPERS = ban(
+  "^@/shared/react(/|$)",
+  "React 훅은 client 계층과 app 에서만 쓴다.",
+);
+const FEATURE_LAYERS = {
+  model: [
+    NOT_UI,
+    NOT_REACT_HELPERS,
+    ban("^@/server(/|$)", "model 은 순수 규칙이다. 서버 플랫폼은 server 계층에서 쓴다."),
+    ban(
+      "^@/shared/(observability(/|$)|http/admin-request$)",
+      "model 은 부수 효과가 있는 모듈을 쓰지 않는다.",
+    ),
+    ban("^@/features/[^/]+/(server|actions|client)(/|$)", "model 은 다른 계층을 모른다."),
+    ban(FRAMEWORK, "model 은 프레임워크·런타임 API 를 import 하지 않는다."),
+  ],
+  server: [
+    NOT_UI,
+    NOT_REACT_HELPERS,
+    ban(
+      "^@/features/[^/]+/(actions|client)(/|$)",
+      "server 는 actions/client 를 import 하지 않는다.",
+    ),
+  ],
+  actions: [
+    NOT_UI,
+    NOT_REACT_HELPERS,
+    ban("^@/features/[^/]+/client(/|$)", "서버 액션은 client 계층을 import 하지 않는다."),
+  ],
+  client: [
+    ban(
+      "^@/(app|server)(/|$)",
+      "client 는 브라우저 번들이다. 서버 플랫폼과 라우트를 끌어오지 않는다.",
+    ),
+    ban(
+      "^@/features/[^/]+/server(/|$)",
+      "client 가 서버에 닿는 길은 actions/ 의 서버 액션뿐이다.",
+    ),
+    ban(
+      "^(server-only|next/headers|next/cache)$|^node:",
+      "client 는 서버 전용 API 를 쓰지 않는다.",
+    ),
+  ],
+};
+const featureBans = (feature) => {
+  const allowed = [feature, ...FEATURE_DEPENDENCIES[feature]];
+  const banned = Object.keys(FEATURE_DEPENDENCIES).filter(
+    (name) => !allowed.includes(name),
+  );
+  return banned.length === 0
+    ? []
+    : [
+        ban(
+          `^@/features/(${banned.join("|")})(/|$)`,
+          `features/${feature} 는 ${allowed.join(", ")} 만 import 할 수 있다.`,
+        ),
+      ];
+};
+
 const eslintConfig = defineConfig([
   // Next.js ships React rules that still call context APIs removed in ESLint 10.
   ...fixupConfigRules(nextVitals),
@@ -71,42 +145,61 @@ const eslintConfig = defineConfig([
     },
   },
   // 아키텍처 의존 방향을 CI 에서 강제한다.
-  //   app → features → shared,  server → shared
+  //   app → features(actions·client → model, server → model) → shared
+  //   server → shared
   // 코드를 먼저 올바른 위치로 옮긴 뒤 켠 규칙이라 예외 목록이 없다.
   {
     files: ["shared/**/*.ts", "shared/**/*.tsx"],
-    rules: {
-      ...restrictImports([
-        {
-          group: ["@/app/*", "@/features/*"],
-          message:
-            "shared 는 도메인이 없는 최하위 계층이다. app/features 를 import 하면 순환이 생긴다.",
-        },
-      ]),
-    },
-  },
-  {
-    files: ["features/**/*.ts", "features/**/*.tsx"],
-    rules: {
-      ...restrictImports([
-        {
-          group: ["@/app/*"],
-          message:
-            "feature 는 라우트를 몰라야 한다. 화면에 필요한 것은 app 쪽에서 조립한다.",
-        },
-      ]),
-    },
+    rules: restrictImports([
+      ban(
+        "^@/(app|features|server|components|lib)(/|$)",
+        "shared 는 도메인과 런타임 경계를 모르는 최하위 계층이다.",
+      ),
+      ban(
+        "^(server-only|next/headers|next/cache)$",
+        "shared 는 클라이언트에서도 쓰인다.",
+      ),
+    ]),
   },
   {
     files: ["server/**/*.ts", "server/**/*.tsx"],
+    rules: restrictImports([
+      ban(
+        "^@/(app|features|components|lib)(/|$)",
+        "server 는 요청 처리 플랫폼이다. app/features 를 import 하면 의존이 뒤집힌다.",
+      ),
+    ]),
+  },
+  {
+    files: ["components/**/*.{ts,tsx}", "lib/**/*.{ts,tsx}"],
+    rules: restrictImports([
+      ban("^@/(app|features|server)(/|$)", "디자인 시스템은 도메인을 모른다."),
+    ]),
+  },
+  ...Object.keys(FEATURE_DEPENDENCIES).flatMap((feature) =>
+    Object.entries(FEATURE_LAYERS).map(([layer, patterns]) => ({
+      files: [`features/${feature}/${layer}/**/*.{ts,tsx}`],
+      rules: restrictImports([...patterns, ...featureBans(feature)]),
+    })),
+  ),
+  {
+    files: ["features/*/model/**/*.{ts,tsx}"],
     rules: {
-      ...restrictImports([
-        {
-          group: ["@/app/*", "@/features/*"],
+      "no-restricted-globals": [
+        "error",
+        ...[
+          "fetch",
+          "window",
+          "document",
+          "localStorage",
+          "sessionStorage",
+          "navigator",
+        ].map((name) => ({
+          name,
           message:
-            "server 는 요청 처리 경계다. app/features 를 import 하면 의존이 뒤집힌다.",
-        },
-      ]),
+            "model 은 런타임 API 를 직접 쓰지 않는다. client/ 또는 server/ 로 옮긴다.",
+        })),
+      ],
     },
   },
   // Override default ignores of eslint-config-next.
