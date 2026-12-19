@@ -8,7 +8,7 @@ import { nextArchitectureRules } from "@yonyoung/eslint-config/next";
 
 const boundaryPatterns = nextArchitectureRules["no-restricted-imports"][1].patterns;
 const NO_PARENT_RELATIVE = {
-  regex: "^\\.\\.(/|$)",
+  regex: "(^|/)\\.\\.(/|$)",
   message:
     "상위 경로 상대 import 대신 @/ 별칭을 쓴다. 계층 규칙이 경로 철자로 우회되지 않게 한다.",
 };
@@ -29,7 +29,7 @@ const FEATURE_DEPENDENCIES = {
   dashboard: ["auth", "media"],
 };
 const FRAMEWORK =
-  "^(react|react-dom|next|server-only|client-only|better-auth|motion)(/|$)|^node:|^@(better-auth|uppy|sentry|tiptap|dnd-kit)/";
+  "^(react|next|motion|better-auth)|^(server-only|client-only)$|^node:|^@(better-auth|uppy|sentry|tiptap|dnd-kit)/";
 const NOT_UI = ban(
   "^@/(app|components|lib)(/|$)",
   "feature 는 화면을 모른다. 조립은 app 이 한다.",
@@ -78,20 +78,27 @@ const FEATURE_LAYERS = {
     ),
   ],
 };
+// 허용 목록 밖의 feature 는 모두 금지한다. 새 feature 도 FEATURE_DEPENDENCIES 에 올리기 전까지는 import 할 수 없다.
 const featureBans = (feature) => {
   const allowed = [feature, ...FEATURE_DEPENDENCIES[feature]];
-  const banned = Object.keys(FEATURE_DEPENDENCIES).filter(
-    (name) => !allowed.includes(name),
-  );
-  return banned.length === 0
-    ? []
-    : [
-        ban(
-          `^@/features/(${banned.join("|")})(/|$)`,
-          `features/${feature} 는 ${allowed.join(", ")} 만 import 할 수 있다.`,
-        ),
-      ];
+  return [
+    ban(
+      `^@/features/(?!(${allowed.join("|")})(/|$))`,
+      `features/${feature} 는 ${allowed.join(", ")} 만 import 할 수 있다.`,
+    ),
+  ];
 };
+// no-restricted-imports 는 정적 import 만 본다. import() 와 require() 도 같은 경계로 막는다.
+const restrictDynamicImports = (regex, message) => ({
+  "no-restricted-syntax": [
+    "error",
+    { selector: `ImportExpression[source.value=/${regex}/]`, message },
+    {
+      selector: `CallExpression[callee.name="require"][arguments.0.value=/${regex}/]`,
+      message,
+    },
+  ],
+});
 
 const eslintConfig = defineConfig([
   // Next.js ships React rules that still call context APIs removed in ESLint 10.
@@ -148,6 +155,7 @@ const eslintConfig = defineConfig([
   //   app → features(actions·client → model, server → model) → shared
   //   server → shared
   // 코드를 먼저 올바른 위치로 옮긴 뒤 켠 규칙이라 예외 목록이 없다.
+  // import type 도 일부러 똑같이 막는다. 계층을 넘어 함께 쓰는 타입은 model 에 둔다.
   {
     files: ["shared/**/*.ts", "shared/**/*.tsx"],
     rules: restrictImports([
@@ -201,6 +209,30 @@ const eslintConfig = defineConfig([
         })),
       ],
     },
+  },
+  {
+    files: [
+      "features/**/*.{ts,tsx}",
+      "shared/**/*.{ts,tsx}",
+      "server/**/*.{ts,tsx}",
+      "components/**/*.{ts,tsx}",
+      "lib/**/*.{ts,tsx}",
+    ],
+    rules: restrictDynamicImports(
+      "^@\\/app(\\/|$)",
+      "app 밖에서는 app 을 import 하지 않는다.",
+    ),
+  },
+  {
+    files: [
+      "features/*/model/**/*.{ts,tsx}",
+      "features/*/client/**/*.{ts,tsx}",
+      "shared/**/*.{ts,tsx}",
+    ],
+    rules: restrictDynamicImports(
+      "^@\\/(app|server|features\\/[^\\/]+\\/server)(\\/|$)",
+      "model·client·shared 는 app, 서버 플랫폼, feature 의 server 계층을 동적으로도 import 하지 않는다.",
+    ),
   },
   // Override default ignores of eslint-config-next.
   globalIgnores([

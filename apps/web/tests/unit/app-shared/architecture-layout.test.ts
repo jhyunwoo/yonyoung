@@ -56,10 +56,20 @@ describe("architecture layout", () => {
   const read = (file: string) => fs.readFileSync(path.join(APP_ROOT, file), "utf8");
 
   it("feature 파일은 model·server·actions·client 계층 안에 있다", () => {
+    // feature 목록의 원본은 eslint.config.mjs 의 FEATURE_DEPENDENCIES 다. 목록에 없는 feature 는 lint 규칙을 받지 못하므로 실패시킨다.
+    const config = read("eslint.config.mjs");
+    const dependencies =
+      /const FEATURE_DEPENDENCIES = \{([^}]*)\}/.exec(config)?.[1] ?? "";
+    const features = [...dependencies.matchAll(/^\s*([a-z-]+):/gm)].map(
+      (match) => match[1],
+    );
+    const layerPath = new RegExp(
+      `^features/(${features.join("|")})/(model|server|actions|client)/`,
+    );
+
+    expect(features.length).toBeGreaterThan(0);
     const misplaced = featureFiles.filter(
-      (file) =>
-        !/^features\/[a-z-]+\/(model|server|actions|client)\//.test(file) ||
-        /\.test\./.test(file),
+      (file) => !layerPath.test(file) || /\.test\./.test(file),
     );
 
     expect(misplaced).toEqual([]);
@@ -80,7 +90,7 @@ describe("architecture layout", () => {
     const files = layerFiles("server");
 
     expect(files.length).toBeGreaterThan(0);
-    expect(files.filter((file) => !read(file).includes('import "server-only";'))).toEqual(
+    expect(files.filter((file) => !/^import "server-only";$/m.test(read(file)))).toEqual(
       [],
     );
   });
