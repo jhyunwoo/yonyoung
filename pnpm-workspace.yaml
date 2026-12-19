@@ -31,9 +31,7 @@ allowBuilds:
   # IBM Plex 폰트 패키지의 postinstall은 IBM 사용 통계(telemetry) 전송뿐이라 막는다. woff2만 쓴다.
   "@ibm/plex-sans-kr": false
   "@sentry/cli": true
-  "@prisma/engines": true
   esbuild: true
-  prisma: true
   sharp: true
   unrs-resolver: true
   workerd: true
