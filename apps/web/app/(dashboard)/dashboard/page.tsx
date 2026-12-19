@@ -12,6 +12,7 @@ import { PageHeader } from "@/app/(dashboard)/_components/ui/page-header";
 import { CardSkeleton } from "@/app/(dashboard)/_components/ui/skeletons";
 import { buildButtonClass } from "@/app/(dashboard)/_components/ui/button-styles";
 import { serverAuthGuard } from "@/features/auth/server/auth-guard";
+import { readClientIp } from "@/server/http/client-ip-headers";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const YEONYOUNG_NAS_URL = "https://165.132.176.27:8080";
@@ -19,13 +20,7 @@ const YEONYOUNG_NAS_URL = "https://165.132.176.27:8080";
 export default async function DashboardPage() {
   await serverAuthGuard.requireAdminPageAccess();
 
-  const reqHeaders = await headers();
-  // cf-connecting-ip는 읽지 않는다. 웹 앞단(Traefik)은 x-real-ip·x-forwarded-for만 덮어쓰므로
-  // 그 헤더는 방문자가 마음대로 보낼 수 있다.
-  const clientIp =
-    reqHeaders.get("x-real-ip") ||
-    reqHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    "";
+  const clientIp = readClientIp(await headers()) ?? "";
 
   const isInternalNetwork =
     process.env.NODE_ENV === "development" || clientIp.startsWith("165.132.");
