@@ -35,7 +35,7 @@ import {
   ApiImageIdParamSchema,
 } from "../../shared/openapi/common.contract";
 import { AppError } from "../../shared/errors/AppError";
-import { sanitizeExhibitionDescriptionField } from "./exhibition.policy";
+import { sanitizeDescriptionField } from "../../shared/content/rich-text";
 import {
   addExhibitionImage,
   addExhibitionImages,
@@ -279,7 +279,7 @@ export const registerExhibitionRoutes = (
     const data = await dependencies
       .getDataService(c)
       .listExhibitions(query.generationId);
-    return ok(c, data.map(sanitizeExhibitionDescriptionField));
+    return ok(c, data.map(sanitizeDescriptionField));
   });
 
   app.openapi(createExhibitionRoute, async (c) => {
@@ -291,7 +291,7 @@ export const registerExhibitionRoutes = (
     const data = await createExhibition(buildServicePorts(c), actor, body);
     return ok(
       c,
-      withUpdatedByActor(sanitizeExhibitionDescriptionField(data), actor),
+      withUpdatedByActor(sanitizeDescriptionField(data), actor),
       201,
     );
   });
@@ -308,7 +308,7 @@ export const registerExhibitionRoutes = (
     if (!data) {
       throw AppError.notFound();
     }
-    return ok(c, sanitizeExhibitionDescriptionField(data));
+    return ok(c, sanitizeDescriptionField(data));
   });
 
   app.openapi(updateExhibitionRoute, async (c) => {
@@ -325,10 +325,7 @@ export const registerExhibitionRoutes = (
       params.id,
       body,
     );
-    return ok(
-      c,
-      withUpdatedByActor(sanitizeExhibitionDescriptionField(data), actor),
-    );
+    return ok(c, withUpdatedByActor(sanitizeDescriptionField(data), actor));
   });
 
   app.openapi(deleteExhibitionRoute, async (c) => {

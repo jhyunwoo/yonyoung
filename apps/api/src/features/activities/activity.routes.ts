@@ -36,7 +36,7 @@ import {
   ApiIdParamSchema,
   ApiImageIdParamSchema,
 } from "../../shared/openapi/common.contract";
-import { sanitizeActivityDescriptionField } from "./activity.policy";
+import { sanitizeDescriptionField } from "../../shared/content/rich-text";
 import {
   addActivityImage,
   addActivityImages,
@@ -279,7 +279,7 @@ export const registerActivityRoutes = (
     const data = await dependencies
       .getDataService(c)
       .listActivities(generationId);
-    return ok(c, data.map(sanitizeActivityDescriptionField));
+    return ok(c, data.map(sanitizeDescriptionField));
   });
 
   app.openapi(createActivityRoute, async (c) => {
@@ -291,7 +291,7 @@ export const registerActivityRoutes = (
     const data = await createActivity(buildServicePorts(c), actor, input);
     return ok(
       c,
-      withUpdatedByActor(sanitizeActivityDescriptionField(data), actor),
+      withUpdatedByActor(sanitizeDescriptionField(data), actor),
       201,
     );
   });
@@ -306,7 +306,7 @@ export const registerActivityRoutes = (
     if (!data) {
       throw AppError.notFound();
     }
-    return ok(c, sanitizeActivityDescriptionField(data));
+    return ok(c, sanitizeDescriptionField(data));
   });
 
   app.openapi(updateActivityRoute, async (c) => {
@@ -317,10 +317,7 @@ export const registerActivityRoutes = (
     const input = readValidated(c, "json", ApiUpdateActivitySchema);
 
     const data = await updateActivity(buildServicePorts(c), actor, id, input);
-    return ok(
-      c,
-      withUpdatedByActor(sanitizeActivityDescriptionField(data), actor),
-    );
+    return ok(c, withUpdatedByActor(sanitizeDescriptionField(data), actor));
   });
 
   app.openapi(deleteActivityRoute, async (c) => {

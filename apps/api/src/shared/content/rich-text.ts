@@ -120,3 +120,11 @@ export const requireMeaningfulRichText = (
   }
   return sanitized;
 };
+
+/** `description`을 sanitize 한 사본을 돌려준다. 다른 필드는 그대로 둔다. */
+export const sanitizeDescriptionField = <T extends { description: string }>(
+  entity: T,
+): T => ({
+  ...entity,
+  description: sanitizeRichTextHtml(entity.description),
+});

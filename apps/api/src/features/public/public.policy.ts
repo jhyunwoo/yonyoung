@@ -9,7 +9,10 @@ import {
   type ViewResourceType,
 } from "../page-views/page-view.model";
 import type { UserEntity } from "../users/user.model";
-import { sanitizeRichTextHtml } from "../../shared/content/rich-text";
+import {
+  sanitizeDescriptionField,
+  sanitizeRichTextHtml,
+} from "../../shared/content/rich-text";
 import { AppError } from "../../shared/errors/AppError";
 import {
   ALLOWED_ATTACHMENT_CONTENT_TYPES,
@@ -18,20 +21,6 @@ import {
 import { isHttpUrl } from "../../shared/validation/url";
 
 const ViewResourceIdSchema = z.string().uuid();
-const sanitizeExhibitionDescriptionField = <T extends { description: string }>(
-  exhibition: T,
-): T => ({
-  ...exhibition,
-  description: sanitizeRichTextHtml(exhibition.description),
-});
-
-const sanitizeActivityDescriptionField = <T extends { description: string }>(
-  activity: T,
-): T => ({
-  ...activity,
-  description: sanitizeRichTextHtml(activity.description),
-});
-
 type PublicMediaEntity = {
   coverImageUrl: string;
   detailImages: Array<{ imageUrl: string }>;
@@ -67,7 +56,7 @@ export const sanitizePublicActivity = <
 ): T | null => {
   const sanitized = sanitizePublicMediaUrls(activity);
   return sanitized
-    ? withoutEditorInfo(sanitizeActivityDescriptionField(sanitized))
+    ? withoutEditorInfo(sanitizeDescriptionField(sanitized))
     : null;
 };
 
@@ -78,7 +67,7 @@ export const sanitizePublicExhibition = <
 ): T | null => {
   const sanitized = sanitizePublicMediaUrls(exhibition);
   return sanitized
-    ? withoutEditorInfo(sanitizeExhibitionDescriptionField(sanitized))
+    ? withoutEditorInfo(sanitizeDescriptionField(sanitized))
     : null;
 };
 
