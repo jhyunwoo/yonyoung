@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { signInWithGoogle } from "../../../../features/auth/client/auth-actions";
+import { signInWithGoogle } from "@/features/auth/client/auth-actions";
 
 const signInSocialMock = vi.hoisted(() => vi.fn());
 const signOutMock = vi.hoisted(() => vi.fn());

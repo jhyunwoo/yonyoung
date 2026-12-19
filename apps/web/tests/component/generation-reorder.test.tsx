@@ -3,7 +3,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ApiGeneration } from "@yonyoung/contracts";
 
-import { renderWithDashboardProviders } from "../setup/dashboard-providers";
+import { renderWithDashboardProviders } from "@/tests/setup/dashboard-providers";
 
 const refreshMock = vi.hoisted(() => vi.fn());
 const reorderGenerationsMock = vi.hoisted(() => vi.fn());

@@ -6,6 +6,19 @@ import tseslint from "typescript-eslint";
 
 import { nextArchitectureRules } from "@yonyoung/eslint-config/next";
 
+const boundaryPatterns = nextArchitectureRules["no-restricted-imports"][1].patterns;
+const NO_PARENT_RELATIVE = {
+  regex: "^\\.\\.(/|$)",
+  message:
+    "상위 경로 상대 import 대신 @/ 별칭을 쓴다. 계층 규칙이 경로 철자로 우회되지 않게 한다.",
+};
+const restrictImports = (patterns = []) => ({
+  "no-restricted-imports": [
+    "error",
+    { patterns: [...boundaryPatterns, NO_PARENT_RELATIVE, ...patterns] },
+  ],
+});
+
 const eslintConfig = defineConfig([
   // Next.js ships React rules that still call context APIs removed in ESLint 10.
   ...fixupConfigRules(nextVitals),
@@ -19,7 +32,15 @@ const eslintConfig = defineConfig([
   },
   {
     files: ["**/*.ts", "**/*.tsx"],
-    rules: nextArchitectureRules,
+    rules: restrictImports(),
+  },
+  // Playwright e2e 는 자체 mock-api 를 상대 경로로 import 한다(이 작업에서 e2e 는 수정하지 않는다).
+  // 패키지 경계 규칙은 그대로 두고 상위 경로 금지만 뺀다.
+  {
+    files: ["tests/e2e/**/*.ts"],
+    rules: {
+      "no-restricted-imports": ["error", { patterns: boundaryPatterns }],
+    },
   },
   // 타입 정보를 쓰는 검사. 타입 체커가 놓치는 Promise 오용과 누락된 분기를 잡는다.
   {
@@ -55,52 +76,37 @@ const eslintConfig = defineConfig([
   {
     files: ["shared/**/*.ts", "shared/**/*.tsx"],
     rules: {
-      "no-restricted-imports": [
-        "error",
+      ...restrictImports([
         {
-          patterns: [
-            {
-              group: ["@/app/*", "@/features/*"],
-              message:
-                "shared 는 도메인이 없는 최하위 계층이다. app/features 를 import 하면 순환이 생긴다.",
-            },
-          ],
+          group: ["@/app/*", "@/features/*"],
+          message:
+            "shared 는 도메인이 없는 최하위 계층이다. app/features 를 import 하면 순환이 생긴다.",
         },
-      ],
+      ]),
     },
   },
   {
     files: ["features/**/*.ts", "features/**/*.tsx"],
     rules: {
-      "no-restricted-imports": [
-        "error",
+      ...restrictImports([
         {
-          patterns: [
-            {
-              group: ["@/app/*"],
-              message:
-                "feature 는 라우트를 몰라야 한다. 화면에 필요한 것은 app 쪽에서 조립한다.",
-            },
-          ],
+          group: ["@/app/*"],
+          message:
+            "feature 는 라우트를 몰라야 한다. 화면에 필요한 것은 app 쪽에서 조립한다.",
         },
-      ],
+      ]),
     },
   },
   {
     files: ["server/**/*.ts", "server/**/*.tsx"],
     rules: {
-      "no-restricted-imports": [
-        "error",
+      ...restrictImports([
         {
-          patterns: [
-            {
-              group: ["@/app/*", "@/features/*"],
-              message:
-                "server 는 요청 처리 경계다. app/features 를 import 하면 의존이 뒤집힌다.",
-            },
-          ],
+          group: ["@/app/*", "@/features/*"],
+          message:
+            "server 는 요청 처리 경계다. app/features 를 import 하면 의존이 뒤집힌다.",
         },
-      ],
+      ]),
     },
   },
   // Override default ignores of eslint-config-next.
