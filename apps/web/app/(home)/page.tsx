@@ -31,7 +31,7 @@ const getHomeHero = async () => {
   const hero = await getPublicHomeHero();
   // 전시 포스터는 원본 크기를 저장하지 않아 서버에서 앞부분 바이트로 읽는다(`"use cache"`,
   // 전시 목록과 같은 읽기). 히어로 포스터 틀을 실제 비율로 잡는 데 쓰고, 읽지 못하면 null(2:3).
-  // 고른 전시가 여럿이면 장마다 비율이 다르므로 모두 읽는다.
+  // 고른 전시가 여럿이면 장마다 비율이 다르므로 모두 읽는다(섞어 고른 장 중에서는 전시만).
   const exhibitionPosterDimensions = await Promise.all(
     getHeroExhibitions(hero).map((exhibition) =>
       readRemoteImageDimensions(exhibition.coverImageUrl),
@@ -43,7 +43,7 @@ const getHomeHero = async () => {
 const getHomePrimaryData = async () => {
   return Promise.all([
     listPublicActivities(),
-    // 히어로는 사이트 설정(최근 전시 · 고른 전시 · 고른 활동 · 졸업스냅)에 따라 서버에서 정한다.
+    // 히어로는 사이트 설정(최근 전시 · 직접 고른 전시 · 활동 · 졸업스냅)에 따라 서버에서 정한다.
     // 캐시된 읽기만 조합하므로 instant 계약을 깨지 않는다. 예전에는 클라이언트가 하이드레이션 후
     // 전시를 다시 골라 LCP 이미지를 두 번 받았다.
     getHomeHero(),

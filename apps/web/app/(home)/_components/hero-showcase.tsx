@@ -35,9 +35,13 @@ type HeroShowcaseProps = {
   히어로 띠의 높이. 헤더 아래 화면 높이의 86% 라서 첫 화면 아래쪽에 다음 내용(흰 바탕)이
   조금 보인다. 가로 사진 · 포스터 · 빈 면 모두 같은 원칙이다. 너무 낮은 화면에서 제목이
   사진 밖으로 밀려나지 않게 최소 높이를 둔다.
+
+  높이가 아니라 최소 높이로 둔다. 혼자일 때는 안이 모두 절대 위치라 그 높이 그대로고, 포스터와
+  섞여 넘길 때(`HeroCarousel` 의 한 칸 grid)는 더 긴 포스터 장에 맞춰 늘어나 칸을 다 채운다 —
+  고정 높이면 사진 장 아래가 비어 밑에 깔린 장이 비친다.
 */
 const HERO_PHOTO_HEIGHT_CLASS =
-  "h-[calc((100svh-var(--public-header-height-mobile))*0.86)] min-h-[26rem] md:h-[calc((100svh-var(--public-header-height-desktop))*0.86)] md:min-h-[34rem]";
+  "min-h-[max(26rem,calc((100svh-var(--public-header-height-mobile))*0.86))] md:min-h-[max(34rem,calc((100svh-var(--public-header-height-desktop))*0.86))]";
 
 /*
   포스터 띠. 포스터가 띠 높이의 대부분을 차지하도록 위아래 여백만 남기고 채운다. 띠 높이
@@ -95,7 +99,12 @@ function HeroFocusRing() {
   );
 }
 
-/** 가로 사진 — 헤더 아래 화면 폭 전체를 띠 높이만큼 덮는다. 패럴랙스로 사진만 천천히 내려간다. */
+/**
+ * 가로 사진 — 헤더 아래 화면 폭 전체를 띠 높이만큼 덮는다. 패럴랙스로 사진만 천천히 내려간다.
+ *
+ * 사진을 감싼 `data-hero-poster` 는 포스터와 같은 자리 표시다. 여러 장을 넘길 때(`HeroCarousel`)
+ * 받을 차례가 아닌 장의 사진을 받지 않고, 새 장이 들어올 때 살짝 큰 상태에서 가라앉는다.
+ */
 function HeroFeaturePhoto({
   feature,
   imageUrl,
@@ -119,18 +128,21 @@ function HeroFeaturePhoto({
         data-image-skeleton
         suppressHydrationWarning
       >
-        <Image
-          src={imageUrl}
-          alt={feature.imageAlt}
-          fill
-          priority={imagePriority}
-          fetchPriority={imagePriority ? "high" : undefined}
-          unoptimized={shouldUseUnoptimizedImage(imageUrl)}
-          // 화면 폭 전체를 덮는 전면 사진이다.
-          sizes="100vw"
-          className="object-cover"
-          data-testid={feature.testIds.image}
-        />
+        <div className="absolute inset-0" data-hero-poster>
+          <Image
+            src={imageUrl}
+            alt={feature.imageAlt}
+            fill
+            priority={imagePriority}
+            fetchPriority={imagePriority ? "high" : undefined}
+            loading={imagePriority ? undefined : "lazy"}
+            unoptimized={shouldUseUnoptimizedImage(imageUrl)}
+            // 화면 폭 전체를 덮는 전면 사진이다.
+            sizes="100vw"
+            className="object-cover"
+            data-testid={feature.testIds.image}
+          />
+        </div>
       </div>
       {/*
         사진 위 글자는 밝은 사진에서도 읽혀야 해서 아래쪽만 어둡게 깐다. 글자가 놓이는 자리(위
@@ -306,7 +318,8 @@ function HeroFeaturePlaceholder() {
  *
  * 사이트 설정으로 고른 대상(전시 · 활동 · 졸업스냅) 한 장으로 시작하고, 그 아래에
  * 동아리 소개를 가운데 정렬로 둔다(매그넘 갤러리의 전면 사진 → 가운데 제목과 짧은 글).
- * 전시를 여러 개 골랐으면 `HeroCarousel` 이 차례로 넘긴다.
+ * 여러 장(고른 전시 여럿, 또는 직접 고른 전시 · 활동 · 졸업스냅)이면 `HeroCarousel` 이 차례로
+ * 넘긴다. 전면 사진 장과 포스터 장이 섞여도 한 칸에 겹쳐 가장 긴 장의 높이를 함께 쓴다.
  *
  * 클라이언트로 내려가는 것은 스크롤 진행도만 쓰는 `HeroParallax` 껍데기와, 여러 장일 때 어느
  * 장을 보일지만 정하는 `HeroCarousel` 껍데기뿐이다. 장마다의 내용은 서버가 그려 넘기므로

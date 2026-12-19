@@ -125,6 +125,50 @@ describe("toHeroFeatures", () => {
       [],
     );
     expect(getHeroExhibitions({ type: "activity", activity })).toEqual([]);
+    expect(
+      getHeroExhibitions({
+        type: "custom",
+        items: [
+          { type: "activity", activity },
+          { type: "exhibition", exhibition: exhibition2 },
+          { type: "graduation_snap", graduationSnap: DEFAULT_GRADUATION_SNAP },
+          { type: "exhibition", exhibition },
+        ],
+      }),
+    ).toEqual([exhibition2, exhibition]);
+  });
+
+  it("직접 고른 장은 섞인 순서대로 그리고, 포스터 크기는 전시 장의 차례로 짝짓는다", () => {
+    const features = toHeroFeatures(
+      {
+        type: "custom",
+        items: [
+          { type: "exhibition", exhibition: exhibition2 },
+          { type: "activity", activity },
+          {
+            type: "graduation_snap",
+            graduationSnap: { ...DEFAULT_GRADUATION_SNAP, posterImage: POSTER },
+          },
+          { type: "exhibition", exhibition },
+        ],
+      },
+      // getHeroExhibitions 순서(e2, e1)
+      [
+        { width: 1000, height: 1000 },
+        { width: 800, height: 1200 },
+      ],
+    );
+
+    expect(
+      features.map((feature) => [feature.href, feature.layout, feature.aspectRatio]),
+    ).toEqual([
+      ["/archive/exhibitions/e2", "poster", 1],
+      ["/archive/records/a1", "cover", null],
+      ["/about/graduation-snap", "poster", 0.8],
+      ["/archive/exhibitions/e1", "poster", 800 / 1200],
+    ]);
+    // 같은 전시·활동은 두 번 들어올 수 없으므로 장마다 링크 testid 가 다르다.
+    expect(new Set(features.map((feature) => feature.testIds.link)).size).toBe(4);
   });
 
   it("전시가 하나도 없으면 그릴 것이 없다", () => {
