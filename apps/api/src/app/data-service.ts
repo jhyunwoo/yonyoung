@@ -48,8 +48,8 @@ const dataServiceCache = new WeakMap<D1Database, DataService>();
  * 영속화 구현은 각 feature의 repository가 소유한다. 이 파일은 그것들을 하나의
  * `DataService` 파사드로 조립하기만 하는 composition root다.
  *
- * `DataService`는 route 계층이 아직 feature repository를 직접 받지 않기 때문에 남아 있는
- * 호환 계층이다. feature가 필요한 repository만 주입받도록 옮겨질수록 이 파사드는 얇아진다.
+ * `DataService`는 요청 하나가 여러 도메인 repository를 같은 D1 세션 위에서 쓰도록 묶는
+ * per-request 합성 객체다. feature는 자기 model의 포트 타입을 `Pick`해서 받는다.
  */
 export const createDbDataService = (database: D1Database): DataService => {
   const db = createDb(database);

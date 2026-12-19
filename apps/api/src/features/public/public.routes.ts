@@ -1,43 +1,30 @@
 import { type OpenAPIHono, createRoute } from "@hono/zod-openapi";
-import {
-  ApiActivitySchema,
-} from "../activities/activity.contract";
-import {
-  ApiExhibitionSchema,
-} from "../exhibitions/exhibition.contract";
-import {
-  ApiGenerationSchema,
-} from "../generations/generation.contract";
-import {
-  ApiGraduationSnapSchema,
-} from "../graduation-snap/graduation-snap.contract";
-import {
-  ApiLinktreeSchema,
-} from "../linktree/linktree.contract";
+import { ApiActivitySchema } from "../activities/activity.contract";
+import { ApiExhibitionSchema } from "../exhibitions/exhibition.contract";
+import { ApiGenerationSchema } from "../generations/generation.contract";
+import { ApiGraduationSnapSchema } from "../graduation-snap/graduation-snap.contract";
+import { ApiLinktreeSchema } from "../linktree/linktree.contract";
 import {
   ApiRecordViewBodySchema,
   ApiViewCountsQuerySchema,
   ApiViewCountsResponseSchema,
 } from "../page-views/page-view.contract";
-import {
-  ApiRecruitingPlanSchema,
-} from "../recruiting-plan/recruiting-plan.contract";
-import {
-  ApiSiteSettingsSchema,
-} from "../site-settings/site-settings.contract";
-import {
-  ApiPublicGenerationWithMembersSchema,
-} from "../users/user.contract";
-import {
-  ApiIdParamSchema,
-} from "../../shared/openapi/common.contract";
+import { ApiRecruitingPlanSchema } from "../recruiting-plan/recruiting-plan.contract";
+import { ApiSiteSettingsSchema } from "../site-settings/site-settings.contract";
+import { ApiPublicGenerationWithMembersSchema } from "../users/user.contract";
+import { ApiIdParamSchema } from "../../shared/openapi/common.contract";
 import {
   dataResponse,
   errorResponses,
   noContentResponse,
   jsonBody,
 } from "../../shared/openapi/responses";
-import { badRequest, internalError, noContent, ok } from "../../shared/http/response";
+import {
+  badRequest,
+  internalError,
+  noContent,
+  ok,
+} from "../../shared/http/response";
 import { respondWithPublicCache } from "../../shared/http/public-cache";
 import type { HonoAppEnv } from "../../shared/env/bindings";
 import type { Context } from "hono";
@@ -54,7 +41,10 @@ import {
 import type { RecruitingPlanRepository } from "../recruiting-plan/recruiting-plan.model";
 import type { SiteSettingsRepository } from "../site-settings/site-settings.model";
 import type { UserRepository } from "../users/user.model";
-import { createR2Client, resolveR2Bucket } from "../../platform/storage/r2-client";
+import {
+  createR2Client,
+  resolveR2Bucket,
+} from "../../platform/storage/r2-client";
 import { parseManagedObjectKey } from "../../shared/storage/object-keys";
 import {
   resolvePublicObjectSigningSecrets,
@@ -76,7 +66,6 @@ import {
   withoutEditorInfo,
   zeroFillViewCounts,
 } from "./public.policy";
-
 
 type App = OpenAPIHono<HonoAppEnv>;
 
@@ -159,7 +148,10 @@ const listPublicLinktreeRoute = createRoute({
   tags: ["Public"],
   operationId: "listPublicLinktree",
   responses: {
-    200: dataResponse(ApiLinktreeSchema.array(), "공개 링크트리 목록 조회 성공"),
+    200: dataResponse(
+      ApiLinktreeSchema.array(),
+      "공개 링크트리 목록 조회 성공",
+    ),
   },
 });
 
@@ -313,7 +305,9 @@ export const registerPublicRoutes = (
     headers.set("X-Content-Type-Options", "nosniff");
 
     if (resolvedContentType.isAttachment) {
-      const downloadName = buildAttachmentDownloadName(parsedObjectKey.fileToken);
+      const downloadName = buildAttachmentDownloadName(
+        parsedObjectKey.fileToken,
+      );
       headers.set(
         "Content-Disposition",
         `attachment; filename*=UTF-8''${encodeURIComponent(downloadName)}`,
@@ -410,7 +404,9 @@ export const registerPublicRoutes = (
 
   app.openapi(getPublicCurrentRecruitingPlanRoute, async (c) =>
     respondWithPublicCache(c, async () => {
-      const data = await dependencies.getDataService(c).getCurrentRecruitingPlan();
+      const data = await dependencies
+        .getDataService(c)
+        .getCurrentRecruitingPlan();
       return ok(c, data ? sanitizePublicRecruitingPlan(data) : null);
     }),
   );
@@ -481,7 +477,7 @@ export const registerPublicRoutes = (
 
     // 1. aggregated count 업데이트 (public display용)
     await store.recordView(resourceType, resourceId);
-    
+
     // 2. detailed log 기록 (admin stats용)
     try {
       await dataService.recordPageView(resourceType, resourceId);
@@ -504,7 +500,10 @@ export const registerPublicRoutes = (
     );
 
     const store = dependencies.getViewCountStore(c);
-    const counts = await store.getViewCounts(resourceType, normalizedResourceIds);
+    const counts = await store.getViewCounts(
+      resourceType,
+      normalizedResourceIds,
+    );
     const result = zeroFillViewCounts(resourceType, resourceIds, counts);
 
     const response = ok(c, result);

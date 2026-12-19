@@ -3,7 +3,7 @@ import type { MockState } from "./contracts";
 /**
  * 업로드 용량 예약 mock (server.ts 비대화 방지를 위해 분리).
  *
- * 실제 API(`apps/api/src/lib/uploads/upload-reservation.ts`)처럼 관리자 1명당 동시에 잡을 수
+ * 실제 API(`apps/api/src/features/uploads/upload-reservation.ts`)처럼 관리자 1명당 동시에 잡을 수
  * 있는 업로드 예약을 10건으로 제한하고, `/api/uploads/settle`이 오면 예약을 풀어 준다.
  * 웹이 세부 이미지를 한꺼번에 presign 하면 11번째부터 409가 나는 회귀를 e2e가 잡도록 한다.
  */

@@ -170,7 +170,7 @@ export type UploadPorts = {
   isNoSuchMultipartUploadError: (error: unknown) => boolean;
 };
 
-/** `scheduleRemovedUploadCleanup(c, deps, before, after)`를 주입하기 위한 포트. 아직 쓰는 곳은 없다. */
+/** `scheduleRemovedUploadCleanup(c, deps, before, after)`를 주입하기 위한 포트. users·activities·exhibitions 서비스가 쓴다. */
 export type ScheduleUploadCleanup = (
   before: readonly unknown[],
   after?: readonly unknown[],

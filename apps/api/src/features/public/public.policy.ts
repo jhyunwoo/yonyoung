@@ -56,8 +56,9 @@ const sanitizePublicMediaUrls = <T extends PublicMediaEntity>(
  * 공개 응답에는 마지막 수정자(관리자 id·이름·역할)를 싣지 않는다. 관리자 화면에서만 쓰는
  * 정보이고 공개 캐시에 그대로 남는다. 계약상 nullable 이라 null로 비운다.
  */
-export const withoutEditorInfo = <T extends { updatedBy?: unknown }>(entity: T): T =>
-  "updatedBy" in entity ? { ...entity, updatedBy: null } : entity;
+export const withoutEditorInfo = <T extends { updatedBy?: unknown }>(
+  entity: T,
+): T => ("updatedBy" in entity ? { ...entity, updatedBy: null } : entity);
 
 export const sanitizePublicActivity = <
   T extends PublicMediaEntity & { description: string; updatedBy?: unknown },
@@ -97,7 +98,9 @@ export const sanitizePublicLinktree = <
       .map(withoutEditorInfo),
   });
 
-export const sanitizePublicSiteSettings = <T extends { footerOpenChatUrl: string }>(
+export const sanitizePublicSiteSettings = <
+  T extends { footerOpenChatUrl: string },
+>(
   settings: T,
 ): T => ({
   ...settings,
@@ -151,10 +154,7 @@ const CONTENT_TYPE_BY_EXTENSION = {
   jpg: "image/jpeg",
   png: "image/png",
   webp: "image/webp",
-} satisfies Record<
-  string,
-  (typeof ALLOWED_IMAGE_CONTENT_TYPES)[number]
->;
+} satisfies Record<string, (typeof ALLOWED_IMAGE_CONTENT_TYPES)[number]>;
 
 const ATTACHMENT_CONTENT_TYPE_BY_EXTENSION = {
   pdf: "application/pdf",
@@ -164,10 +164,7 @@ const ATTACHMENT_CONTENT_TYPE_BY_EXTENSION = {
   hwp: "application/x-hwp",
   hwpx: "application/vnd.hancom.hwpx",
   zip: "application/zip",
-} satisfies Record<
-  string,
-  (typeof ALLOWED_ATTACHMENT_CONTENT_TYPES)[number]
->;
+} satisfies Record<string, (typeof ALLOWED_ATTACHMENT_CONTENT_TYPES)[number]>;
 
 type ResolvedPublicMediaContentType = {
   contentType: string;
@@ -207,7 +204,9 @@ export const resolvePublicMediaContentType = (
   if (extension in CONTENT_TYPE_BY_EXTENSION) {
     return {
       contentType:
-        CONTENT_TYPE_BY_EXTENSION[extension as keyof typeof CONTENT_TYPE_BY_EXTENSION],
+        CONTENT_TYPE_BY_EXTENSION[
+          extension as keyof typeof CONTENT_TYPE_BY_EXTENSION
+        ],
       isAttachment: false,
     };
   }
@@ -258,7 +257,7 @@ export const buildPhotographerDirectory = (
       const members = users
         .filter((user) =>
           ((user.generationIds?.length ?? 0) > 0
-            ? user.generationIds ?? []
+            ? (user.generationIds ?? [])
             : user.generationId
               ? [user.generationId]
               : []
@@ -315,7 +314,9 @@ export const parseViewCountQuery = (
   }
 
   if (resourceIds.length > 100) {
-    throw AppError.badRequest("한 번에 최대 100개의 리소스만 조회할 수 있습니다.");
+    throw AppError.badRequest(
+      "한 번에 최대 100개의 리소스만 조회할 수 있습니다.",
+    );
   }
 
   if (isEntityPageViewType(resourceType)) {

@@ -48,7 +48,7 @@ import { type NextRequest, NextResponse } from "next/server";
  */
 /*
   Better Auth 세션 쿠키 이름은 `better-auth.session_token` 이고, HTTPS 에서는
-  `__Secure-` 접두사가 붙는다(apps/api/src/lib/auth.ts 의 `useSecureCookies`).
+  `__Secure-` 접두사가 붙는다(apps/api/src/platform/auth/better-auth.ts 의 `useSecureCookies`).
   접두사·prefix 설정이 바뀌어도 따라가도록 접미사로 판별한다.
 */
 const SESSION_COOKIE_SUFFIX = "session_token";

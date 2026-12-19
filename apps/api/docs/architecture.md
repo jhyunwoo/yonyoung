@@ -6,7 +6,7 @@
 Request
   → Hono middleware (requestId → logger → response timing → CORS → CSRF → security headers → session)
   → feature route (HTTP 계약 · 검증된 입력 읽기 · 응답 직렬화)
-  → application 규칙 (권한 · sanitize · 감사 로그 · 도메인 불변식)
+  → feature service / policy (권한 · sanitize · 감사 로그 · 도메인 불변식)
   → feature repository (Drizzle 쿼리 · row 매핑)
   → Cloudflare binding (D1 / R2 / KV / Durable Object)
 ```
@@ -17,56 +17,115 @@ Wrangler가 그 클래스에만 Workers Caching을 켜 두므로, 인증이 필�
 
 ## 디렉터리 소유권
 
-| 경로                     | 소유하는 것                                                                                                                                     |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/app/`               | 애플리케이션 조립. `createApp.ts`(composition root), `middleware/`, `system/`(health·status·readiness), `docs/`(OpenAPI 문서 라우트)            |
-| `src/features/<domain>/` | 한 도메인의 세로 단면: `*.contract.ts`(Zod/OpenAPI), `*.routes.ts`(HTTP), `*.repository.ts`(영속화), 도메인 정책·상태 전이 파일                 |
-| `src/platform/`          | 인프라 어댑터와 그 위의 얇은 도우미. `db/schema/`(Drizzle 스키마), `db/data-service-composition.ts`, `db/query-chunking.ts`, `db/row-values.ts` |
-| `src/shared/`            | 도메인이 없는 공용 요소. `errors/`, `http/`(라우트 가드·검증 입력 읽기), `openapi/`(공통 필드/스키마), `auth/`, `logging/`                      |
-| `src/lib/`               | 아직 feature로 옮기지 않은 가로 계층(스토리지 presign, 업로드 상태 저장소, 헬스체크, 캐시, 권한 정책 등)                                        |
-| `src/routes/index.ts`    | feature 라우터를 앱에 마운트하는 곳                                                                                                             |
-| `src/tests/`             | Node 환경 단위·라우트 테스트, 공유 빌더(`test-helpers.ts`, `support/`)                                                                          |
-| `tests/integration/`     | 실제 Workers 런타임(`@cloudflare/vitest-pool-workers`) 테스트                                                                                   |
+| 경로                     | 소유하는 것                                                                                                                                                                  |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/index.ts`           | Worker 진입점(wrangler `main`). `PublicApi` 엔트리포인트와 `scheduled` 핸들러                                                                                                |
+| `src/app/`               | 조립. `createApp.ts`(미들웨어 순서), `routes.ts`(라우터 마운트 순서), `dependencies.ts`(`AppDependencies`와 기본 구현), `data-service.ts`, `middleware/`, `system/`, `docs/` |
+| `src/features/<domain>/` | 한 도메인의 세로 단면. **core**: `*.model.ts` · `*.policy.ts` · `*.service.ts`. **adapter**: `*.contract.ts`(Zod/OpenAPI) · `*.routes.ts` · `*.repository.ts`와 그 밖의 파일 |
+| `src/platform/`          | 인프라 어댑터. `db/`(D1 클라이언트·세션·재시도, `schema/`), `storage/`(R2 클라이언트·사용량·고아 정리), `auth/`(Better Auth, 세션, MCP 인증)                                 |
+| `src/shared/` (kernel)   | 프레임워크를 모르는 공용 요소. `errors/`, `authorization/`, `content/`, `validation/`, `storage/`(오브젝트 키 규칙), `logging/`, `observability/`, `env/`                    |
+| `src/shared/` (HTTP)     | Hono/OpenAPI를 아는 공용 요소. `http/`(라우트 가드·검증 입력 읽기·응답·공개 캐시), `openapi/`(공통 필드·스키마·응답 빌더)                                                    |
+| `src/tests/`             | Node 환경 단위·라우트 테스트(평평한 구조), 공유 빌더(`test-helpers.ts`, `support/`), 스냅샷(`__snapshots__/`)                                                                |
+| `tests/integration/`     | 실제 Workers 런타임(`@cloudflare/vitest-pool-workers`) 테스트                                                                                                                |
+
+feature 안에서 core와 adapter는 **파일 이름**으로 갈린다. `<domain>.model.ts`, `<domain>.policy.ts`,
+`<domain>.service.ts` 세 가지가 core이고, 나머지는 모두 adapter다.
 
 ## 의존 방향
 
 ```text
-app  →  features  →  platform / shared / lib
-                 ↘
-                   shared
+app  →  features  →  platform
+          │            │
+          └─ shared ◀──┘     (shared/http·openapi → shared kernel)
 ```
 
-- `features/<a>`는 `features/<b>`의 **내부** 파일을 import 하지 않는다.
-  공유가 필요하면 `shared/` 또는 `platform/`으로 올린다.
-  예외는 명시적으로 공개된 두 지점뿐이다.
-  - `features/audit/audit.repository.ts`의 `listLatestAuditActorsByResourceId`
-    — 모든 도메인 목록 응답의 `updatedBy`가 이 결과를 쓴다.
-  - `features/<x>/<x>.contract.ts`가 export 하는 스키마 — 공개된 API 계약이다.
-- `platform/`과 `shared/`는 `features/`를 import 하지 않는다.
-  (`platform/db/data-service-composition.ts`는 예외 — 이름 그대로 조립만 하는 composition root다.)
+파일을 다섯 계층으로 나눈다. `tooling/check-boundaries.mjs`가 파일 경로로 분류한다.
+
+| 계층       | 파일                                         | import 할 수 있는 것                                                                                                                                     |
+| ---------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app`      | `src/index.ts`, `src/app/**`                 | 전부                                                                                                                                                     |
+| `adapter`  | feature의 core가 아닌 파일                   | kernel, `shared/http`·`shared/openapi`, `platform`, 같은 feature 전부, 다른 feature의 `*.contract.ts` · `*.model.ts` · `audit/audit.service.ts`          |
+| `core`     | `features/<d>/<d>.{model,policy,service}.ts` | kernel(`shared/env/` 제외), 같은 feature의 core, 같은 feature의 `*.contract.ts`(`import type`만), 다른 feature의 `*.model.ts` · `audit/audit.service.ts` |
+| `platform` | `src/platform/**`                            | kernel, `shared/http`·`shared/openapi`, `platform`                                                                                                       |
+| `kernel`   | `src/shared/**`(`http/`·`openapi/` 제외)     | kernel                                                                                                                                                   |
+
+`shared/http`·`shared/openapi`는 kernel과 서로만 import 한다.
+
+core는 위에 더해 외부 패키지도 제한된다. Hono, Drizzle, Better Auth, AWS SDK,
+`cloudflare:workers`, MCP SDK, Scalar를 import 하지 않는다.
+
+**문서화된 예외**
+
+- `features/audit/audit.repository.ts`는 다른 feature의 repository가 import 할 수 있는 유일한 repository다.
+  모든 도메인 목록 응답의 `updatedBy`가 `listLatestAuditActorsByResourceId` 결과를 쓴다.
+  adapter 중에서도 `*.repository.ts`만 허용된다.
+- `shared/errors/queryError.ts`는 kernel이지만 `drizzle-orm/errors`의 `DrizzleQueryError`를 import 한다.
+  `instanceof DrizzleQueryError`로 감싼 오류를 풀어 실제 D1 오류를 꺼내는 에러 헬퍼라서 kernel에 둔다.
+- cross-feature import는 위 표의 세 종류(`*.contract.ts`, `*.model.ts`, `audit/audit.service.ts`)가 전부다.
+  다른 feature의 routes·repository·policy·service나 내부 파일은 import 하지 않는다.
+  공유가 필요하면 `shared/`나 `platform/`으로 올린다.
+
+### 강제 방법
+
+- `pnpm boundaries`(`tooling/check-boundaries.mjs`) — 패키지 경계 검사에 이어 **API layer pass**가
+  `apps/api/src`의 상대 import를 파일로 풀어 위 매트릭스를 검사한다(`src/tests/`는 제외).
+  `pnpm lint`가 이것을 먼저 실행한다.
+- ESLint core 블록(`apps/api/eslint.config.mjs`) — `*.model.ts` · `*.policy.ts` · `*.service.ts`에
+  프레임워크·인프라 패키지와 adapter 경로 import 금지를 건다. 편집기에서 먼저 알려 주는 용도이고,
+  권위 있는 검사는 `pnpm boundaries`다.
+- `src/app`, `src/features`, `src/shared`에는 `no-explicit-any`와 `no-unsafe-*`가 error로 걸려 있다
+  (OpenAPI 문서 병합 코드 `app/docs/enrich.ts`, `merge.ts`만 `any` 예외).
 
 ## 계층별 책임
 
-### route (`features/<domain>/<domain>.routes.ts`)
+### route (`<domain>.routes.ts`)
 
 - `createRoute`로 HTTP 계약을 선언한다.
 - 입력은 `readValidated(c, "json" | "param" | "query", <스키마>)`로 읽는다.
   라우트 계약이 이미 검증했으므로 핸들러에서 다시 `safeParse` 하지 않는다.
 - 인증/권한은 `requireAuthenticatedActor` / `assertPermission`으로 처리한다.
+- 핸들러가 여러 단계를 엮어야 하면 service 함수를 부르고, 응답 직렬화만 route에 남긴다.
 - 실패는 `throw AppError.*`로 알린다. 전역 `errorHandler`가 표준 에러 봉투로 직렬화한다.
 
-### application 규칙
+### service (`<domain>.service.ts`)
 
-sanitize, 도메인 불변식(예: "sanitize 후에도 내용이 남아 있어야 한다"), 감사 로그 기록처럼
-HTTP와 무관한 판단은 route 파일 안의 이름 붙은 헬퍼나 별도 정책 파일이 가진다.
-`features/uploads/upload.policy.ts`, `features/uploads/multipart-upload.ts`가 그 예다.
+- 핸들러가 여러 저장소 호출·권한·감사 로그를 엮어야 하는 도메인에만 둔다(activities, attachments,
+  exhibitions, users, audit, uploads). 엮을 것이 없으면 만들지 않는다.
+- Hono `Context`를 모른다. 필요한 것은 `<Domain>ServicePorts` 타입으로 받는다.
+- 데이터·스토어·환경 포트는 **인자 없는 getter**(`getData: () => ...`)다. route가 원래
+  `getDataService(c)` / `dependencies.getX(c)`를 부르던 바로 그 자리에서 service가 getter를 부른다.
+  `getDataService(c)`는 `c`에 캐시되지만 다른 `dependencies.getX(c)`는 부를 때마다 D1 세션을 만들기 때문에,
+  호출 시점·횟수·순서를 바꾸면 요청당 D1 세션 수와 순서가 달라진다.
 
-### repository (`features/<domain>/<domain>.repository.ts`)
+### policy (`<domain>.policy.ts`)
 
-- Drizzle 쿼리와 row → entity 매핑만 담당한다.
+- 권한 판정, sanitize, 상태 전이, 입력 정규화처럼 **입출력 없는 순수 함수**.
+  `AppError`를 던질 수 있다. 저장소나 바인딩은 인자로 받는 값 이상을 알지 못한다.
+
+### model (`<domain>.model.ts`)
+
+- 엔티티·입력 타입, repository **포트 타입**(`<Domain>Repository`), 도메인 에러, 상수.
+- 이 feature의 순수 도메인 함수도 여기에 둘 수 있다(model도 core다).
+  다른 feature가 import 할 수 있는 core 파일은 `*.model.ts`(와 `audit/audit.service.ts`)뿐이다.
+
+### repository (`<domain>.repository.ts`)
+
+- Drizzle 쿼리와 row → entity 매핑만 담당한다. model의 포트 타입을 구현한다.
 - D1 제약을 흡수한다: `selectInChunks`(바인딩 파라미터 100개 한도), 일괄 삽입의 `database.batch`,
   레거시 컬럼 폴백.
-- HTTP를 모른다. "없음"은 `null`/`false`로 돌려주고 상태 코드 판단은 route가 한다.
+- 원시 SQL은 `database.prepare(\`…\`).bind(…)` 형태를 지킨다(`d1-query-safety` 테스트가 검사한다).
+- HTTP를 모른다. "없음"은 `null`/`false`로 돌려주고 상태 코드 판단은 호출한 쪽이 한다.
+
+## DataService
+
+`app/data-service.ts`의 `DataService`는 모든 도메인 repository 포트 타입의 교차 타입이고,
+`createDbDataService`가 각 feature repository를 한 객체로 조립한다. `getDbDataService`는 D1 인스턴스별로
+`WeakMap`에 캐시하고, `app/dependencies.ts`의 `getDataService(c)`가 요청당 한 번 `c.set("dataService")`로 붙인다.
+
+feature가 필요한 부분만 `Pick<…>`으로 받으므로 service와 route는 `DataService` 전체를 알 필요가 없다.
+그런데도 per-request 합성 객체로 남겨 두는 이유는, 요청 하나가 여러 도메인의 repository를 같은 D1 세션 위에서
+쓰기 때문이다. 이것을 feature별 주입으로 쪼개면 요청당 D1 세션 수와 순서가 달라진다. 그래서 조립 지점은 `app/`에
+한 곳으로 두고, feature는 이 파일을 import 하지 않고 자기 model의 포트 타입만 쓴다.
 
 ## 새 feature 추가하기
 
@@ -74,37 +133,30 @@ HTTP와 무관한 판단은 route 파일 안의 이름 붙은 헬퍼나 별도 �
 
 | 무엇을                    | 어디에                                                                                        |
 | ------------------------- | --------------------------------------------------------------------------------------------- |
+| 엔티티·repository 포트    | `<domain>.model.ts` (항상 만든다)                                                             |
 | Zod/OpenAPI 스키마        | `<domain>.contract.ts` (공통 파라미터는 `shared/openapi/common.contract.ts` 재사용)           |
 | 라우트 + 핸들러           | `<domain>.routes.ts`                                                                          |
-| 도메인 규칙/상태 전이     | `<domain>.policy.ts` 등 의도가 드러나는 이름의 파일                                           |
+| 도메인 규칙/상태 전이     | `<domain>.policy.ts`                                                                          |
+| 여러 단계 오케스트레이션  | `<domain>.service.ts` (핸들러가 실제로 엮을 때만)                                             |
 | DB 접근                   | `<domain>.repository.ts`                                                                      |
 | 테이블 정의               | `src/platform/db/schema/<domain>.ts` + `schema/index.ts`에 re-export                          |
-| 라우터 등록               | `src/routes/index.ts`                                                                         |
-| DataService 노출(필요 시) | `src/platform/db/data-service-composition.ts`                                                 |
+| 라우터 등록               | `src/app/routes.ts` (등록 순서가 실행 순서이므로 기존 순서를 바꾸지 않는다)                   |
+| DataService 노출(필요 시) | `src/app/data-service.ts`의 교차 타입과 `createDbDataService`                                 |
 | 테스트                    | 라우트: `src/tests/<domain>.routes.test.ts` · 영속화: `src/tests/<domain>.repository.test.ts` |
 
 ## 회귀 가드
 
 - `src/tests/openapi-contract.snapshot.test.ts`
-  — 89개 오퍼레이션의 path/method/operationId/tags/security/params/body/response와 component
+  — 모든 오퍼레이션의 path/method/operationId/tags/security/params/body/response와 component
   스키마 이름을 스냅샷으로 고정한다. 구조 리팩터링만으로 이 스냅샷이 바뀌면 안 된다.
+- `src/tests/route-table.snapshot.test.ts`
+  — 라우트·미들웨어 등록 **순서**를 고정한다. OpenAPI 스냅샷은 정렬해서 저장하므로 순서 변화를
+  잡지 못한다. 공개 핸들러가 `features/public/`에 남아 있어야 하는 것도 이 순서(마운트 순서)에 기대고 있다.
 - `src/tests/d1-query-safety.test.ts`
   — `src/` 전체에서 원시 D1 SQL에 런타임 값을 보간하지 않는지 전수 검사한다.
   가변 개수 바인딩 자리표시자(`${placeholders}`)만 예외로 허용한다.
 - `pnpm db:generate`가 "No schema changes"를 내는지 확인하면 스키마 파일 재배치가
   마이그레이션에 영향을 주지 않았음을 보장할 수 있다.
-
-## feature 별 dependency
-
-각 `register*Routes` 는 애플리케이션 전체 `AppDependencies` 대신 자기가 실제로 쓰는
-것만 `Pick` 한 타입을 받는다(예: `ActivityRouteDependencies = Pick<AppDependencies,
-"resolveActor" | "getDataService">`). composition root 는 같은 객체를 그대로 넘기지만,
-파일을 열면 그 feature 가 무엇에 의존하는지 선언부만 보고 알 수 있고 새 의존이
-소리 없이 늘어나면 컴파일이 막는다.
-
-## 남아 있는 호환 계층
-
-`DataService`(`src/lib/services/types.ts`)는 아직 모든 도메인의 영속화 메서드를 한 타입으로
-노출한다. 구현은 이미 feature repository로 전부 옮겨졌고, `data-service-composition.ts`는
-그것들을 이 파사드로 조립하기만 한다. route가 필요한 repository만 직접 주입받도록 바뀌는
-만큼 이 파사드는 얇아지고, 최종적으로는 사라진다.
+- `vi.mock` 경로 주의: 모듈을 옮기면 `vi.mock("<경로>")`도 같은 커밋에서 새 경로로 바꾼다.
+  경로가 낡으면 오류 없이 mock만 풀려서 테스트가 실제 구현을 부른 채 통과할 수 있다.
+  `vitest.config.ts`의 coverage `exclude`도 옮긴 파일을 따라간다.
