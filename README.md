@@ -48,7 +48,7 @@ Application-specific architecture remains documented in
 
 ## Prerequisites and install
 
-- Node `22.23.2` (see `.nvmrc`)
+- Node `22.24.0` (see `.nvmrc`)
 - Corepack
 - pnpm `12.8.1`, pinned by the root `packageManager` field
 
