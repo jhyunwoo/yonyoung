@@ -1,7 +1,6 @@
 import { type Context } from "hono";
 import { AppError } from "../../shared/errors/AppError";
 import { toErrorResponse } from "../../shared/errors/httpProblem";
-import { type HttpError } from "./errors";
 
 const normalizeValue = (value: unknown): unknown => {
   if (value instanceof Date) {
@@ -51,9 +50,6 @@ export const noContent = (c: Context) => {
 const respondWithAppError = (c: Context, error: AppError): Response => {
   return toErrorResponse(c, error);
 };
-
-export const fromHttpError = (c: Context, error: HttpError) =>
-  respondWithAppError(c, error);
 
 export const badRequest = (c: Context, message: string) =>
   respondWithAppError(c, AppError.badRequest(message));

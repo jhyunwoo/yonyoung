@@ -44,9 +44,9 @@ import {
   ApiImageIdParamSchema,
 } from "../../shared/openapi/common.contract";
 import {
-  hasMeaningfulExhibitionRichText,
-  sanitizeExhibitionRichText,
-} from "../../lib/content/exhibition-rich-text";
+  hasMeaningfulRichTextHtml,
+  sanitizeRichTextHtml,
+} from "../../lib/content/rich-text";
 import { AppError } from "../../shared/errors/AppError";
 
 type App = OpenAPIHono<HonoAppType>;
@@ -79,7 +79,7 @@ const sanitizeExhibitionDescriptionField = <T extends { description: string }>(
   exhibition: T,
 ): T => ({
   ...exhibition,
-  description: sanitizeExhibitionRichText(exhibition.description),
+  description: sanitizeRichTextHtml(exhibition.description),
 });
 
 const listExhibitionsRoute = createRoute({
@@ -298,8 +298,8 @@ export const registerExhibitionRoutes = (
 
     const body = readValidated(c, "json", ApiCreateExhibitionSchema);
 
-    const sanitizedDescription = sanitizeExhibitionRichText(body.description);
-    if (!hasMeaningfulExhibitionRichText(sanitizedDescription)) {
+    const sanitizedDescription = sanitizeRichTextHtml(body.description);
+    if (!hasMeaningfulRichTextHtml(sanitizedDescription)) {
       throw AppError.badRequest("전시 설명은 비워둘 수 없습니다.");
     }
 
@@ -358,10 +358,8 @@ export const registerExhibitionRoutes = (
     const body = readValidated(c, "json", ApiUpdateExhibitionSchema);
     const nextBody = { ...body };
     if (nextBody.description !== undefined) {
-      const sanitizedDescription = sanitizeExhibitionRichText(
-        nextBody.description,
-      );
-      if (!hasMeaningfulExhibitionRichText(sanitizedDescription)) {
+      const sanitizedDescription = sanitizeRichTextHtml(nextBody.description);
+      if (!hasMeaningfulRichTextHtml(sanitizedDescription)) {
         throw AppError.badRequest("전시 설명은 비워둘 수 없습니다.");
       }
       nextBody.description = sanitizedDescription;

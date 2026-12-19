@@ -44,7 +44,6 @@ import { type AppDependencies } from "../../lib/services/dependencies";
 import type { GraduationSnapEntity } from "../../lib/services/types";
 import type HonoAppType from "../../types/honoAppType";
 import { sanitizeRichTextHtml } from "../../lib/content/rich-text";
-import { sanitizeExhibitionRichText } from "../../lib/content/exhibition-rich-text";
 import { createR2Client, resolveR2Bucket } from "../../infra/r2/client";
 import {
   ALLOWED_ATTACHMENT_CONTENT_TYPES,
@@ -85,7 +84,7 @@ const sanitizeExhibitionDescriptionField = <T extends { description: string }>(
   exhibition: T,
 ): T => ({
   ...exhibition,
-  description: sanitizeExhibitionRichText(exhibition.description),
+  description: sanitizeRichTextHtml(exhibition.description),
 });
 
 const sanitizeActivityDescriptionField = <T extends { description: string }>(
