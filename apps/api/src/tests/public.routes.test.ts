@@ -1115,7 +1115,8 @@ describe("public route path canonicalization", () => {
   });
 
   // 공개 라우트는 서로 다른 라우터(attachments · public · page-views)에 나뉘어 마운트된다.
-  // 먼저 마운트된 라우터의 라우트도 정규형 검사를 건너뛰지 않아야 한다.
+  // 정규형 검사는 앱 수준에서 모든 라우터보다 먼저 돈다. attachments 는 예전에 검사를 건너뛰던 라우터이고,
+  // public · page-views 는 회귀 방지로 함께 확인한다.
   it.each([
     {
       router: "attachments",

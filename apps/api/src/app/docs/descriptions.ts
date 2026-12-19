@@ -326,13 +326,13 @@ const internalOperationSpecs: Record<string, OperationDocSpec> = {
     ],
     requestBody: ["요청 본문은 사용하지 않습니다."],
     internalFlow: [
-      "세션 + `activity:delete` 권한 확인",
+      "세션 + `activity:update` 권한 확인",
       "복합 파라미터 검증 후 삭제 실행",
       "미존재 시 `404`, 성공 시 `204` 반환",
     ],
     responseGuide: ["`204`: 본문 없이 삭제 완료"],
     errorGuide: [...readOnlyErrorGuide],
-    permission: ["`activity:delete` 권한 필요(회장/부회장/부장만 삭제 가능)"],
+    permission: ["`activity:update` 권한 필요"],
   }),
   listExhibitions: mkSpec({
     summary: "전시 목록 조회",
