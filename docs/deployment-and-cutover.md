@@ -110,8 +110,8 @@ moves no data: existing `latest_exhibition` / `exhibition` / `activity` /
   the four old types, so if a stored value became `custom` it would fail to
   parse the whole site settings response and fall back to
   `DEFAULT_SITE_SETTINGS` (placeholder donate account and footer contacts).
-- Until the new web is live, do not set `homeHeroType: "custom"` through the
-  API or the dashboard MCP `update_site_settings` tool, for the same reason.
+- Until the new web is live, do not set `homeHeroType: "custom"` by calling
+  the API directly, for the same reason.
 - Before rolling the web back to a version without `custom`, save the home
   hero as "최근 전시 (자동)" first.
 - If the web goes out before the API by mistake, saving "직접 고르기" fails with
