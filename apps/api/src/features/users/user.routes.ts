@@ -185,7 +185,7 @@ export const registerUserRoutes = (
   dependencies: UserRouteDependencies,
 ) => {
   const buildServicePorts = (c: Context<HonoAppEnv>): UserServicePorts => ({
-    data: dependencies.getDataService(c),
+    getData: () => dependencies.getDataService(c),
     scheduleUploadCleanup: (before, after) =>
       scheduleRemovedUploadCleanup(c, dependencies, before, after),
   });
@@ -256,7 +256,11 @@ export const registerUserRoutes = (
 
     const isSelf = actor.id === params.id;
     const isAdminLike = can(actor.role, "user", "update");
-    const ports = buildServicePorts(c);
+    const dataService = dependencies.getDataService(c);
+    const ports: UserServicePorts = {
+      ...buildServicePorts(c),
+      getData: () => dataService,
+    };
 
     if (isAdminLike) {
       // 라우트 계약은 admin/member 스키마의 union이라 여기서 역할에 맞는 쪽으로 한 번 더 좁힌다.

@@ -31,8 +31,12 @@ import {
   sanitizeUserUrlFields,
 } from "./user.policy";
 
+/**
+ * `getData`는 요청 하나에서 D1 세션을 얻는 시점을 그대로 지키려고 함수로 받는다.
+ * 접근 검사를 통과한 뒤 원래 `getDataService(c)`를 부르던 자리에서만 부른다.
+ */
 export type UserServicePorts = {
-  data: Pick<
+  getData: () => Pick<
     UserRepository,
     | "listUsers"
     | "listUsersByIds"
@@ -52,7 +56,7 @@ export const listVisibleUsers = async (
   actor: Actor,
 ) => {
   if (canReadAllUsers(actor.role)) {
-    const data = await ports.data.listUsers();
+    const data = await ports.getData().listUsers();
     return data.map(sanitizeUserUrlFields);
   }
 
@@ -63,14 +67,14 @@ export const listVisibleUsers = async (
       return [];
     }
 
-    const data = await ports.data.listUsersByGenerationIds(
-      Array.from(actorGenerationIdSet),
-    );
+    const data = await ports
+      .getData()
+      .listUsersByGenerationIds(Array.from(actorGenerationIdSet));
     return data.map(sanitizeUserUrlFields);
   }
 
   if (isMemberLikeRole(actor.role)) {
-    const me = await ports.data.getUserById(actor.id);
+    const me = await ports.getData().getUserById(actor.id);
     if (!me) {
       throw AppError.notFound();
     }
@@ -90,7 +94,7 @@ export const getVisibleUser = async (
     throw AppError.forbidden();
   }
 
-  const data = await ports.data.getUserById(id);
+  const data = await ports.getData().getUserById(id);
   if (!data) {
     throw AppError.notFound();
   }
@@ -125,7 +129,7 @@ export const bulkUpdateRole = async (
     );
   }
 
-  const dataService = ports.data;
+  const dataService = ports.getData();
   const targetUserIds = Array.from(new Set(input.userIds));
   const users = await dataService.listUsersByIds(targetUserIds);
   const userById = new Map(users.map((candidate) => [candidate.id, candidate]));
@@ -194,7 +198,7 @@ export const updateUserAsAdmin = async (
     throw AppError.badRequest("수정할 필드를 하나 이상 전달해야 합니다.");
   }
 
-  const dataService = ports.data;
+  const dataService = ports.getData();
   const currentUser = await dataService.getUserById(id);
   if (!currentUser) {
     throw AppError.notFound();
@@ -264,7 +268,7 @@ export const updateOwnProfile = async (
     throw AppError.badRequest("수정할 필드를 하나 이상 전달해야 합니다.");
   }
 
-  const dataService = ports.data;
+  const dataService = ports.getData();
   const before =
     input.image !== undefined || input.showcaseImageUrls !== undefined
       ? await readBeforeUploadCleanup(() => dataService.getUserById(id))
@@ -300,7 +304,7 @@ export const deleteUser = async (
     }
   }
 
-  const dataService = ports.data;
+  const dataService = ports.getData();
   const targetUser = await dataService.getUserById(id);
   if (!targetUser) {
     throw AppError.notFound();
