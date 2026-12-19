@@ -5,11 +5,11 @@ import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import * as schema from "../platform/db/schema";
 import createDB from "./db";
-import type { AppBindings } from "../types/honoAppType";
+import type { AppBindings } from "../shared/env/bindings";
 import {
   resolveAuthRuntimeEnv,
   type AuthRuntimeEnv,
-} from "./config/runtime-env";
+} from "../shared/env/runtime-env";
 import { isHttpUrl } from "./validation/url";
 import { isAllowedMcpRedirectUri } from "./auth/mcp-redirect";
 import { logBetterAuthMessage } from "./auth/auth-logger";

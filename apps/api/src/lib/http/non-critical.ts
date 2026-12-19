@@ -1,5 +1,5 @@
 import type { Context } from "hono";
-import type HonoAppType from "../../types/honoAppType";
+import type { HonoAppEnv } from "../../shared/env/bindings";
 import { logError } from "../../app/middleware/logger";
 import { runInBackground, type BackgroundTaskOptions } from "./background-task";
 
@@ -12,7 +12,7 @@ const toLabeledError = (label: string, error: unknown): Error => {
 };
 
 export const runNonCriticalTask = async (
-  c: Context<HonoAppType>,
+  c: Context<HonoAppEnv>,
   label: string,
   task: Promise<unknown> | (() => Promise<unknown> | unknown),
   options?: BackgroundTaskOptions,

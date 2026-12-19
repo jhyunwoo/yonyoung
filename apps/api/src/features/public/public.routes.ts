@@ -42,7 +42,7 @@ import { badRequest, internalError, noContent, ok } from "../../lib/http/respons
 import { respondWithPublicCache } from "../../lib/http/public-cache";
 import { type AppDependencies } from "../../lib/services/dependencies";
 import type { GraduationSnapEntity } from "../../lib/services/types";
-import type HonoAppType from "../../types/honoAppType";
+import type { HonoAppEnv } from "../../shared/env/bindings";
 import { sanitizeRichTextHtml } from "../../lib/content/rich-text";
 import { createR2Client, resolveR2Bucket } from "../../infra/r2/client";
 import {
@@ -63,7 +63,7 @@ import { AppError } from "../../shared/errors/AppError";
 import { readValidated } from "../../shared/http/validated-input";
 
 
-type App = OpenAPIHono<HonoAppType>;
+type App = OpenAPIHono<HonoAppEnv>;
 
 /**
  * 이 feature 가 실제로 쓰는 것만 선언한다.

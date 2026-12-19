@@ -1,7 +1,7 @@
 import type { Context } from "hono";
 import { describe, expect, it } from "vitest";
 import { resolveTrustedClientIp } from "../lib/http/client-ip";
-import type HonoAppType from "../types/honoAppType";
+import type { HonoAppEnv } from "../shared/env/bindings";
 
 const createContext = (input: {
   secret?: string;
@@ -12,7 +12,7 @@ const createContext = (input: {
     req: {
       header: (name: string) => input.headers[name.toLowerCase()],
     },
-  }) as unknown as Context<HonoAppType>;
+  }) as unknown as Context<HonoAppEnv>;
 
 const SECRET = "shared-secret-for-client-ip";
 

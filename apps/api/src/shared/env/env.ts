@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Bindings } from "./types";
+import type { Bindings } from "./bindings";
 
 const stringBooleanSchema = z
   .enum(["true", "false", "1", "0", "yes", "no", "on", "off"])

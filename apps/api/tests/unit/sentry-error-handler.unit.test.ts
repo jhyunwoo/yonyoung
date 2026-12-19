@@ -3,7 +3,7 @@ import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { captureException } from "@sentry/cloudflare";
 import { errorHandler } from "../../src/app/middleware/errorHandler";
-import type HonoAppType from "../../src/types/honoAppType";
+import type { HonoAppEnv } from "../../src/shared/env/bindings";
 
 vi.mock("@sentry/cloudflare", () => ({ captureException: vi.fn() }));
 vi.mock("../../src/app/middleware/logger", () => ({ logError: vi.fn() }));
@@ -14,7 +14,7 @@ describe("Sentry handled API errors", () => {
   it.each([true, false])(
     "preserves 500 response with Sentry enabled=%s",
     async (enabled) => {
-      const app = new Hono<HonoAppType>();
+      const app = new Hono<HonoAppEnv>();
       const failure = new Error("unexpected failure");
       app.onError(errorHandler);
       app.get("/", (c) => {
@@ -36,7 +36,7 @@ describe("Sentry handled API errors", () => {
   );
 
   it("does not report expected 4xx errors", async () => {
-    const app = new Hono<HonoAppType>();
+    const app = new Hono<HonoAppEnv>();
     app.onError(errorHandler);
     app.get("/", () => {
       throw new HTTPException(403);

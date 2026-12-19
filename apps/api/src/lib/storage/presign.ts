@@ -9,7 +9,7 @@ import {
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { timingSafeEqual } from "node:crypto";
-import type { AppBindings } from "../../types/honoAppType";
+import type { AppBindings } from "../../shared/env/bindings";
 import type { PresignService } from "../services/types";
 import { ALLOWED_ATTACHMENT_CONTENT_TYPES } from "@yonyoung/contracts/attachments";
 import { ALLOWED_IMAGE_CONTENT_TYPES } from "@yonyoung/contracts/uploads";

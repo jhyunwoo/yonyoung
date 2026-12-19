@@ -3,7 +3,7 @@ import {
   assertDateRangeAfterPatch,
   isOneSidedDateRangePatch,
 } from "../../lib/validation/date-range";
-import type HonoAppType from "../../types/honoAppType";
+import type { HonoAppEnv } from "../../shared/env/bindings";
 import { noContent, ok } from "../../lib/http/response";
 import { type AppDependencies } from "../../lib/services/dependencies";
 import type { ExhibitionEntity } from "../../lib/services/types";
@@ -49,7 +49,7 @@ import {
 } from "../../lib/content/rich-text";
 import { AppError } from "../../shared/errors/AppError";
 
-type App = OpenAPIHono<HonoAppType>;
+type App = OpenAPIHono<HonoAppEnv>;
 
 /**
  * 이 feature 가 실제로 쓰는 것만 선언한다.

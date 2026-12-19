@@ -4,7 +4,7 @@ import { normalizeRole } from "../authorization/policy";
 import { type Actor } from "../authorization/types";
 import { generations, user, userGenerations } from "../../platform/db/schema";
 import { createAuth } from "../auth";
-import type HonoAppType from "../../types/honoAppType";
+import type { HonoAppEnv } from "../../shared/env/bindings";
 import { getDbClient } from "../db/factory";
 import { resolveD1Database } from "../../infra/db/client";
 
@@ -29,7 +29,7 @@ const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
  * 권한 강등·계정 삭제는 즉시 반영된다.
  */
 export const getActorFromSession = async (
-  c: Context<HonoAppType>,
+  c: Context<HonoAppEnv>,
 ): Promise<Actor | null> => {
   const database = resolveD1Database(c.env);
   const auth = createAuth(database, c.env);

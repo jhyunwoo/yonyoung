@@ -1,4 +1,4 @@
-import type { Bindings } from "../../bindings/types";
+import type { Bindings } from "../../shared/env/bindings";
 import { AppError } from "../../shared/errors/AppError";
 
 export type R2PutInput = {

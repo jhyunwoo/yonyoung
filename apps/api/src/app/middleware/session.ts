@@ -1,6 +1,6 @@
 import { captureException } from "@sentry/cloudflare";
 import type { MiddlewareHandler } from "hono";
-import type HonoAppType from "../../types/honoAppType";
+import type { HonoAppEnv } from "../../shared/env/bindings";
 import type { AppDependencies } from "../../lib/services/dependencies";
 import { logger } from "../../shared/logging/logger";
 
@@ -20,7 +20,7 @@ const shouldSkipSessionResolution = (path: string): boolean =>
 
 export const sessionMiddleware = (
   dependencies: AppDependencies,
-): MiddlewareHandler<HonoAppType> => {
+): MiddlewareHandler<HonoAppEnv> => {
   return async (c, next) => {
     c.set("actor", null);
 

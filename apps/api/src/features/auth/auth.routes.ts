@@ -1,13 +1,13 @@
 import { type OpenAPIHono } from "@hono/zod-openapi";
 import type { MiddlewareHandler } from "hono";
 import { createAuth } from "../../lib/auth";
-import { resolveDocsEnabled } from "../../lib/config/runtime-env";
+import { resolveDocsEnabled } from "../../shared/env/runtime-env";
 import { resolveTrustedClientIp } from "../../lib/http/client-ip";
 import { notFound } from "../../lib/http/response";
 import { resolveD1Database } from "../../infra/db/client";
-import type HonoAppType from "../../types/honoAppType";
+import type { HonoAppEnv } from "../../shared/env/bindings";
 
-type App = OpenAPIHono<HonoAppType>;
+type App = OpenAPIHono<HonoAppEnv>;
 
 const FORWARDED_SEC_FETCH_MODE_HEADER = "x-forwarded-sec-fetch-mode";
 
@@ -33,10 +33,10 @@ const restoreSecFetchMode = (request: Request): Request => {
  */
 const limitByClientIp =
   (
-    readLimiter: (env: HonoAppType["Bindings"]) => RateLimit | undefined,
+    readLimiter: (env: HonoAppEnv["Bindings"]) => RateLimit | undefined,
     keyPrefix: string,
     description: string,
-  ): MiddlewareHandler<HonoAppType> =>
+  ): MiddlewareHandler<HonoAppEnv> =>
   async (c, next) => {
     const limiter = readLimiter(c.env);
     if (limiter) {

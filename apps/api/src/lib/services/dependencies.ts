@@ -12,8 +12,8 @@ import {
 } from "../../features/mcp/mcp-connection-store";
 import { createAuth } from "../auth";
 import { type Actor } from "../authorization/types";
-import type HonoAppType from "../../types/honoAppType";
-import { parseBooleanEnv, parseNumberEnv } from "../../bindings/env";
+import type { HonoAppEnv } from "../../shared/env/bindings";
+import { parseBooleanEnv, parseNumberEnv } from "../../shared/env/env";
 import { resolveD1Database } from "../../infra/db/client";
 import { resolveR2Bucket } from "../../infra/r2/client";
 import { deleteUnreferencedObjects } from "../storage/removed-upload-cleanup";
@@ -21,7 +21,7 @@ import { type DataService, type PresignService } from "./types";
 import { createR2PresignService } from "../storage/presign";
 import type { OpenAPIDocument } from "../openapi/merge";
 import { getDbDataService } from "../db/factory";
-import { resolveDocsEnabled } from "../config/runtime-env";
+import { resolveDocsEnabled } from "../../shared/env/runtime-env";
 import { createD1SequentialSession, resolveD1SessionMode } from "../db/d1-session";
 import { createRetryingD1Database } from "../db/d1-client";
 import {
@@ -43,25 +43,25 @@ import {
 } from "../uploads/upload-reservation";
 
 export type ResolveActor = (
-  c: Context<HonoAppType>,
+  c: Context<HonoAppEnv>,
 ) => Promise<Actor | null> | Actor | null;
 
-export type GetDataService = (c: Context<HonoAppType>) => DataService;
+export type GetDataService = (c: Context<HonoAppEnv>) => DataService;
 
-export type GetPresignService = (c: Context<HonoAppType>) => PresignService;
+export type GetPresignService = (c: Context<HonoAppEnv>) => PresignService;
 
 export type ReadR2TotalUsageBytes = (
-  c: Context<HonoAppType>,
+  c: Context<HonoAppEnv>,
 ) => Promise<R2UsageScanResult>;
 
 export type GetAuthOpenApiSchema = (
-  c: Context<HonoAppType>,
+  c: Context<HonoAppEnv>,
 ) => Promise<OpenAPIDocument>;
 
-export type IsDocsEnabled = (c: Context<HonoAppType>) => boolean;
+export type IsDocsEnabled = (c: Context<HonoAppEnv>) => boolean;
 
 export type AllowPageViewWrite = (
-  c: Context<HonoAppType>,
+  c: Context<HonoAppEnv>,
 ) => Promise<boolean>;
 
 export type AppDependencies = {
@@ -71,38 +71,38 @@ export type AppDependencies = {
   readR2TotalUsageBytes: ReadR2TotalUsageBytes;
   getAuthOpenApiSchema: GetAuthOpenApiSchema;
   isDocsEnabled: IsDocsEnabled;
-  getViewCountStore: (c: Context<HonoAppType>) => ViewCountStore;
+  getViewCountStore: (c: Context<HonoAppEnv>) => ViewCountStore;
   allowPageViewWrite: AllowPageViewWrite;
   getMultipartUploadStateStore: (
-    c: Context<HonoAppType>,
+    c: Context<HonoAppEnv>,
   ) => MultipartUploadStateStore;
   getUploadReservationStore: (
-    c: Context<HonoAppType>,
+    c: Context<HonoAppEnv>,
   ) => UploadReservationStore;
   /** 키가 keyPrefix로 시작하는 업로드 객체의 크기. 없으면 null. */
   findUploadedObjectSize: (
-    c: Context<HonoAppType>,
+    c: Context<HonoAppEnv>,
     keyPrefix: string,
   ) => Promise<number | null>;
   /** 주어진 객체 키 가운데 살아 있는 행이 더는 가리키지 않는 것을 R2에서 지운다. */
   deleteUnreferencedUploads: (
-    c: Context<HonoAppType>,
+    c: Context<HonoAppEnv>,
     keys: readonly string[],
   ) => Promise<void>;
   authenticateMcpRequest: McpRequestAuthenticator;
   loadActorByUserId: (
-    c: Context<HonoAppType>,
+    c: Context<HonoAppEnv>,
     userId: string,
   ) => Promise<Actor | null>;
-  getMcpConnectionStore: (c: Context<HonoAppType>) => McpConnectionStore;
-  verifyOAuthConsentQuery: (c: Context<HonoAppType>, query: string) => Promise<boolean>;
+  getMcpConnectionStore: (c: Context<HonoAppEnv>) => McpConnectionStore;
+  verifyOAuthConsentQuery: (c: Context<HonoAppEnv>, query: string) => Promise<boolean>;
 };
 
 // 업로드 예약이 사용하는 관측 신선도 창(30초)보다 짧게 유지한다.
 // 캐시 항목은 대시보드와 공유하므로 저장 TTL이 아니라 읽는 쪽의 허용 나이로 강제한다.
 const UPLOAD_USAGE_MAX_AGE_MS = 15_000;
 
-const createRequestDatabase = (c: Context<HonoAppType>) => {
+const createRequestDatabase = (c: Context<HonoAppEnv>) => {
   const database = resolveD1Database(c.env);
   const sessionMode = resolveD1SessionMode(c.env.D1_SESSION_CONSISTENCY);
   const session = createD1SequentialSession(database, {
@@ -124,7 +124,7 @@ export const createDefaultDependencies = (): AppDependencies => ({
   resolveActor: getActorFromSession,
   isDocsEnabled: (c) => resolveDocsEnabled(c.env),
   getDataService: (c) => {
-    const cached = c.get("dataService");
+    const cached = c.get("dataService") as DataService | null;
     if (cached) {
       return cached;
     }

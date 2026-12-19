@@ -1,5 +1,5 @@
 import { OpenAPIHono, type OpenAPIHonoOptions } from "@hono/zod-openapi";
-import type HonoAppType from "../types/honoAppType";
+import type { HonoAppEnv } from "../shared/env/bindings";
 import { AppError } from "../shared/errors/AppError";
 import { notFound } from "../lib/http/response";
 import {
@@ -40,7 +40,7 @@ const createValidationMessage = (result: {
 };
 
 // zod-openapi validation 실패를 애플리케이션 전역의 단일 에러 봉투로 흘려보낸다.
-const defaultValidationHook: OpenAPIHonoOptions<HonoAppType>["defaultHook"] = (
+const defaultValidationHook: OpenAPIHonoOptions<HonoAppEnv>["defaultHook"] = (
   result,
 ) => {
   if (result.success) {
@@ -52,7 +52,7 @@ const defaultValidationHook: OpenAPIHonoOptions<HonoAppType>["defaultHook"] = (
   });
 };
 
-const registerSecuritySchemes = (app: OpenAPIHono<HonoAppType>) => {
+const registerSecuritySchemes = (app: OpenAPIHono<HonoAppEnv>) => {
   app.openAPIRegistry.registerComponent("securitySchemes", "cookieAuth", {
     type: "apiKey",
     in: "cookie",
@@ -63,7 +63,7 @@ const registerSecuritySchemes = (app: OpenAPIHono<HonoAppType>) => {
 // 등록 순서가 곧 실행 순서다. Better Auth는 라우트 등록 전에 CORS가 잡혀 있어야 하고,
 // 세션 해석은 body-size/CSRF 검사를 통과한 요청에만 수행한다.
 const registerMiddleware = (
-  app: OpenAPIHono<HonoAppType>,
+  app: OpenAPIHono<HonoAppEnv>,
   dependencies: AppDependencies,
 ) => {
   app.use("*", requestIdMiddleware);
@@ -93,13 +93,13 @@ const registerMiddleware = (
   app.use("/api/*", sessionMiddleware(dependencies));
 };
 
-const registerErrorHandling = (app: OpenAPIHono<HonoAppType>) => {
+const registerErrorHandling = (app: OpenAPIHono<HonoAppEnv>) => {
   app.notFound((c) => notFound(c));
   app.onError(errorHandler);
 };
 
 export const createApp = (partialDependencies?: Partial<AppDependencies>) => {
-  const app = new OpenAPIHono<HonoAppType>({
+  const app = new OpenAPIHono<HonoAppEnv>({
     defaultHook: defaultValidationHook,
   });
 

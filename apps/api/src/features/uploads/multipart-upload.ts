@@ -14,7 +14,7 @@ import {
   type MultipartUploadStateStore,
 } from "../../lib/uploads/multipart-state";
 import { AppError } from "../../shared/errors/AppError";
-import type HonoAppType from "../../types/honoAppType";
+import type { HonoAppEnv } from "../../shared/env/bindings";
 import {
   releaseUploadReservation,
   settleUploadReservation,
@@ -22,7 +22,7 @@ import {
 } from "./upload-capacity";
 import type { UploadResourcePath, UploadSlot } from "./upload.policy";
 
-type RequestContext = Context<HonoAppType>;
+type RequestContext = Context<HonoAppEnv>;
 
 const MULTIPART_SESSION_INVALID_MESSAGE =
   "멀티파트 업로드 세션이 유효하지 않거나 만료되었습니다.";

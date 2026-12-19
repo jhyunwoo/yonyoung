@@ -1,6 +1,6 @@
 import { type OpenAPIHono, createRoute } from "@hono/zod-openapi";
 import type { Context } from "hono";
-import type HonoAppType from "../../types/honoAppType";
+import type { HonoAppEnv } from "../../shared/env/bindings";
 import { ok } from "../../lib/http/response";
 import { type AppDependencies } from "../../lib/services/dependencies";
 import { requireAuthenticatedActor } from "../../shared/http/route-guards";
@@ -19,7 +19,7 @@ import { resolveR2Bucket } from "../../infra/r2/client";
 import { logError } from "../../app/middleware/logger";
 import { AppError } from "../../shared/errors/AppError";
 
-type App = OpenAPIHono<HonoAppType>;
+type App = OpenAPIHono<HonoAppEnv>;
 
 /**
  * 이 feature 가 실제로 쓰는 것만 선언한다.
@@ -64,7 +64,7 @@ type R2StorageUsageSnapshot = {
  * 바인딩 부재는 `resolveR2Bucket`이 동기 throw를 하므로 반드시 try 안에서 호출한다.
  */
 const readR2StorageUsage = async (
-  c: Context<HonoAppType>,
+  c: Context<HonoAppEnv>,
   waitUntil: ((promise: Promise<unknown>) => void) | undefined,
 ): Promise<R2StorageUsageSnapshot> => {
   let bucket: R2Bucket;

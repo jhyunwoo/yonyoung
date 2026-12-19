@@ -4,7 +4,7 @@ import {
   createMemoryMcpConnectionStore,
   isTokenIssuedUnderConsent,
 } from "../features/mcp/mcp-connection-store";
-import { resolveMcpRuntimeEnv } from "../lib/config/runtime-env";
+import { resolveMcpRuntimeEnv } from "../shared/env/runtime-env";
 import { createApp } from "../app";
 
 const AUTH_TEST_ENV = {

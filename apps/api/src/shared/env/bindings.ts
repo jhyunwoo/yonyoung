@@ -1,5 +1,4 @@
-import type { Actor } from "../lib/authorization/types";
-import type { DataService } from "../lib/services/types";
+import type { Actor } from "../../lib/authorization/types";
 
 type RuntimeBindingOverrides = {
   SENTRY_DSN?: string;
@@ -57,6 +56,8 @@ type RuntimeBindingOverrides = {
 export type Bindings = Omit<CloudflareBindings, keyof RuntimeBindingOverrides> &
   RuntimeBindingOverrides;
 
+export type AppBindings = Bindings;
+
 export type AppVariables = {
   actor: Actor | null;
   requestId: string;
@@ -64,7 +65,7 @@ export type AppVariables = {
   startedAt: number;
   cacheStatus: "hit" | "miss" | "stale" | "bypass" | "skip-store" | null;
   actorResolved: boolean;
-  dataService: DataService | null;
+  dataService: unknown;
 };
 
 export type HonoAppEnv = {

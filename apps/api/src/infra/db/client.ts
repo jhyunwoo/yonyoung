@@ -1,5 +1,5 @@
 import { drizzle } from "drizzle-orm/d1";
-import type { Bindings } from "../../bindings/types";
+import type { Bindings } from "../../shared/env/bindings";
 import { AppError } from "../../shared/errors/AppError";
 import * as schema from "../../platform/db/schema";
 

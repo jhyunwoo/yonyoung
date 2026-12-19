@@ -10,9 +10,9 @@ import {
   type UploadReservationStore,
 } from "../../lib/uploads/upload-reservation";
 import { AppError } from "../../shared/errors/AppError";
-import type HonoAppType from "../../types/honoAppType";
+import type { HonoAppEnv } from "../../shared/env/bindings";
 
-type RequestContext = Context<HonoAppType>;
+type RequestContext = Context<HonoAppEnv>;
 
 // Direct PUT has no application completion callback, so retain its capacity
 // substantially longer than the one-hour signature. Incomplete R2 multipart

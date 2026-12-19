@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseBooleanEnv, parseEnv, parseNumberEnv } from "../bindings/env";
+import { parseBooleanEnv, parseEnv, parseNumberEnv } from "../shared/env/env";
 
 describe("runtime binding env", () => {
   it("이전 공개 URL 서명 시크릿 binding을 보존한다", () => {

@@ -19,7 +19,7 @@ import { z } from "../../shared/openapi/zod";
 import { ok } from "../../lib/http/response";
 import { type AppDependencies } from "../../lib/services/dependencies";
 import { requireAuthenticatedActor } from "../../shared/http/route-guards";
-import type HonoAppType from "../../types/honoAppType";
+import type { HonoAppEnv } from "../../shared/env/bindings";
 import {
   classifyDevice,
   isBotUserAgent,
@@ -30,7 +30,7 @@ import {
 import { readValidated } from "../../shared/http/validated-input";
 import { AppError } from "../../shared/errors/AppError";
 
-type App = OpenAPIHono<HonoAppType>;
+type App = OpenAPIHono<HonoAppEnv>;
 
 /**
  * 이 feature 가 실제로 쓰는 것만 선언한다.

@@ -1,11 +1,11 @@
 import { captureException } from "@sentry/cloudflare";
 import type { ErrorHandler } from "hono";
-import type HonoAppType from "../../types/honoAppType";
+import type { HonoAppEnv } from "../../shared/env/bindings";
 import { mapErrorToAppError } from "../../shared/errors/mapError";
 import { toErrorResponse } from "../../shared/errors/httpProblem";
 import { logError } from "./logger";
 
-export const errorHandler: ErrorHandler<HonoAppType> = (error, c) => {
+export const errorHandler: ErrorHandler<HonoAppEnv> = (error, c) => {
   const mapped = mapErrorToAppError(error);
 
   if (mapped.httpStatus >= 500 && c.env?.SENTRY_DSN) {

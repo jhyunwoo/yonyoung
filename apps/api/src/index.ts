@@ -1,7 +1,7 @@
 import { instrumentSentryHandler } from "./shared/observability/sentry-handler";
 import { WorkerEntrypoint } from "cloudflare:workers";
 import { createApp } from "./app";
-import type { Bindings } from "./bindings/types";
+import type { Bindings } from "./shared/env/bindings";
 import { resolveD1Database } from "./infra/db/client";
 import { resolveR2Bucket } from "./infra/r2/client";
 import { runR2OrphanSweep } from "./lib/storage/orphan-sweep";

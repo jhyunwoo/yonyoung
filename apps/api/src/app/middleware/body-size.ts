@@ -1,5 +1,5 @@
 import type { MiddlewareHandler } from "hono";
-import type HonoAppType from "../../types/honoAppType";
+import type { HonoAppEnv } from "../../shared/env/bindings";
 import { AppError } from "../../shared/errors/AppError";
 
 const DEFAULT_MAX_BODY_BYTES = 5 * 1024 * 1024;
@@ -22,7 +22,7 @@ const readContentLength = (request: Request): number | null => {
 
 export const createMaxBodySizeMiddleware = (
   maxBytes = DEFAULT_MAX_BODY_BYTES,
-): MiddlewareHandler<HonoAppType> => {
+): MiddlewareHandler<HonoAppEnv> => {
   return async (c, next) => {
     if (!BODY_METHODS.has(c.req.method.toUpperCase())) {
       await next();

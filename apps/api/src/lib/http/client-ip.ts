@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import type { Context } from "hono";
-import type HonoAppType from "../../types/honoAppType";
+import type { HonoAppEnv } from "../../shared/env/bindings";
 
 /**
  * 웹 BFF(`apps/web/app/api/[...path]/route.ts`)가 방문자 IP를 실어 보내는 헤더.
@@ -32,7 +32,7 @@ const timingSafeEqualString = (left: string, right: string): boolean => {
  * 구분할 방법이 없으므로 `null`을 돌려준다.
  */
 export const isTrustedProxyRequest = (
-  c: Context<HonoAppType>,
+  c: Context<HonoAppEnv>,
 ): boolean | null => {
   const secret = c.env?.PROXY_CLIENT_IP_SECRET?.trim();
   if (!secret) {
@@ -77,7 +77,7 @@ const toRateLimitKey = (ip: string): string => {
 };
 
 /** rate limit 키로 쓸 방문자 식별값. IPv6는 /64 대역으로 묶어서 돌려준다. */
-export const resolveTrustedClientIp = (c: Context<HonoAppType>): string => {
+export const resolveTrustedClientIp = (c: Context<HonoAppEnv>): string => {
   const secret = c.env?.PROXY_CLIENT_IP_SECRET?.trim();
   const presented = c.req.header(PROXY_AUTH_HEADER)?.trim();
   const forwardedIp = c.req.header(FORWARDED_CLIENT_IP_HEADER)?.trim();

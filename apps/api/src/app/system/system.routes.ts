@@ -9,7 +9,7 @@ import { isManagerLikeRole } from "../../lib/authorization/policy";
 import type { AppDependencies } from "../../lib/services/dependencies";
 import { AppError } from "../../shared/errors/AppError";
 import { requireAuthenticatedActor } from "../../shared/http/route-guards";
-import type HonoAppType from "../../types/honoAppType";
+import type { HonoAppEnv } from "../../shared/env/bindings";
 import { healthRoute, readinessRoute, statusRoute } from "./system.contract";
 
 /**
@@ -27,7 +27,7 @@ const API_VERSION =
     : "0.0.0";
 
 export const registerSystemRoutes = (
-  app: OpenAPIHono<HonoAppType>,
+  app: OpenAPIHono<HonoAppEnv>,
   dependencies: SystemRouteDependencies,
 ) => {
   app.openapi(statusRoute, (c) =>

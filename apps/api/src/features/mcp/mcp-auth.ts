@@ -13,8 +13,8 @@ import { errors, type JSONWebKeySet, type JWTPayload } from "jose";
 import {
   resolveMcpRuntimeEnv,
   type McpRuntimeEnv,
-} from "../../lib/config/runtime-env";
-import type HonoAppType from "../../types/honoAppType";
+} from "../../shared/env/runtime-env";
+import type { HonoAppEnv } from "../../shared/env/bindings";
 
 export type McpTokenIdentity = {
   userId: string;
@@ -25,7 +25,7 @@ export type McpTokenIdentity = {
 };
 
 export type McpRequestAuthenticator = (
-  c: Context<HonoAppType>,
+  c: Context<HonoAppEnv>,
   onAuthenticated: (identity: McpTokenIdentity) => Promise<Response>,
 ) => Promise<Response>;
 
@@ -73,7 +73,7 @@ export const mcpUnauthorizedResponse = (
   );
 
 /** 서명 키는 이 Worker의 D1에 있으므로 HTTP 없이 Better Auth에서 바로 읽는다. */
-export type McpJwksLoader = (c: Context<HonoAppType>) => Promise<JSONWebKeySet>;
+export type McpJwksLoader = (c: Context<HonoAppEnv>) => Promise<JSONWebKeySet>;
 
 // 아래 검증은 @better-auth/mcp의 createMcpProtectedRequestHandler와 같은 순서·응답을 따른다.
 // 그 핸들러는 JWKS를 URL로만 받는데, issuer(웹 도메인) URL은 Next를 거쳐 이 Worker로

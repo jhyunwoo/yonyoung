@@ -25,7 +25,7 @@ import { AppError, isAppError } from "../../shared/errors/AppError";
 import { logger } from "../../shared/logging/logger";
 import { requireAuthenticatedActor } from "../../shared/http/route-guards";
 import { readValidated } from "../../shared/http/validated-input";
-import type HonoAppType from "../../types/honoAppType";
+import type { HonoAppEnv } from "../../shared/env/bindings";
 import {
   ApiMultipartUploadAbortRequestSchema,
   ApiMultipartUploadCompleteRequestSchema,
@@ -63,7 +63,7 @@ import {
   type UploadSlot,
 } from "./upload.policy";
 
-type App = OpenAPIHono<HonoAppType>;
+type App = OpenAPIHono<HonoAppEnv>;
 
 const STORAGE_CONFIG_MISSING_MESSAGE =
   "업로드 스토리지 설정이 누락되었습니다. R2_* 환경변수와 공개 URL 서명 시크릿을 확인해 주세요.";
@@ -308,7 +308,7 @@ const userProfilePresignRoute = createRoute({
  * 바인딩이 없는 환경(로컬·테스트)과 한도 조회 실패는 통과시킨다 — 프로필 사진 변경 자체를 막지 않기 위해서다.
  */
 const enforceProfileUploadRateLimit = async (
-  c: Context<HonoAppType>,
+  c: Context<HonoAppEnv>,
   actorId: string,
 ): Promise<void> => {
   const limiter = c.env?.PROFILE_UPLOAD_RATE_LIMITER;

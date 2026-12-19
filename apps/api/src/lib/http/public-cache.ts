@@ -1,5 +1,5 @@
 import { type Context } from "hono";
-import type HonoAppType from "../../types/honoAppType";
+import type { HonoAppEnv } from "../../shared/env/bindings";
 import { runInBackground } from "./background-task";
 import { isTrustedProxyRequest } from "./client-ip";
 
@@ -53,7 +53,7 @@ const getDefaultCache = (): Cache | null => {
   return cacheStorage?.default ?? null;
 };
 
-const getKvCache = (c: Context<HonoAppType>): KVNamespace | null =>
+const getKvCache = (c: Context<HonoAppEnv>): KVNamespace | null =>
   c.env?.PUBLIC_API_CACHE ?? null;
 
 const hasHeaderValue = (
@@ -150,7 +150,7 @@ const isStaleButRevalidatable = (cachedAt: number, now: number): boolean =>
   (PUBLIC_CACHE_TTL_SECONDS + PUBLIC_CACHE_STALE_REVALIDATE_SECONDS) * 1000;
 
 const setCacheStatusVariable = (
-  c: Context<HonoAppType>,
+  c: Context<HonoAppEnv>,
   status: PublicCacheStatus,
 ) => {
   c.set("cacheStatus", status);
@@ -328,7 +328,7 @@ const storeInAvailableCaches = async (
 };
 
 const backfillEdgeCache = async (
-  c: Context<HonoAppType>,
+  c: Context<HonoAppEnv>,
   cache: Cache,
   cacheKey: Request,
   response: Response,
@@ -343,7 +343,7 @@ export const withPublicCacheHeaders = (response: Response): Response => {
 };
 
 const respondFromPublicCache = async (
-  c: Context<HonoAppType>,
+  c: Context<HonoAppEnv>,
   buildResponse: () => Promise<Response>,
 ): Promise<Response> => {
   const request = c.req.raw;
@@ -491,7 +491,7 @@ const respondFromPublicCache = async (
  * 이 경계 한 곳에서만 타입으로 표현한다.
  */
 export const respondWithPublicCache = async <TResponse extends Response>(
-  c: Context<HonoAppType>,
+  c: Context<HonoAppEnv>,
   buildResponse: () => Promise<TResponse>,
 ): Promise<TResponse> => {
   const response = await respondFromPublicCache(c, buildResponse);

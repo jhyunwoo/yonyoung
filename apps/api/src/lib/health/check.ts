@@ -1,7 +1,7 @@
 import { createR2PresignService } from "../storage/presign";
 import { createD1ViewCountStore } from "../views/view-counts";
-import { resolveAuthRuntimeEnv } from "../config/runtime-env";
-import type { AppBindings } from "../../types/honoAppType";
+import { resolveAuthRuntimeEnv } from "../../shared/env/runtime-env";
+import type { AppBindings } from "../../shared/env/bindings";
 
 const DEFAULT_HEALTH_TIMEOUT_MS = 3_000;
 

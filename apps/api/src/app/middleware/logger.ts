@@ -1,6 +1,6 @@
 import type { MiddlewareHandler } from "hono";
-import { parseBooleanEnv, parseNumberEnv } from "../../bindings/env";
-import type HonoAppType from "../../types/honoAppType";
+import { parseBooleanEnv, parseNumberEnv } from "../../shared/env/env";
+import type { HonoAppEnv } from "../../shared/env/bindings";
 import { logger } from "../../shared/logging/logger";
 
 const SENSITIVE_HEADERS = new Set([
@@ -117,7 +117,7 @@ const readColo = (request: Request): string => {
   return "unknown";
 };
 
-export const loggerMiddleware: MiddlewareHandler<HonoAppType> = async (
+export const loggerMiddleware: MiddlewareHandler<HonoAppEnv> = async (
   c,
   next,
 ) => {

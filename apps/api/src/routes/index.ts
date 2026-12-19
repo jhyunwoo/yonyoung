@@ -17,29 +17,29 @@ import { registerSiteSettingsRoutes } from "../features/site-settings/site-setti
 import { registerUploadRoutes } from "../features/uploads/upload.routes";
 import { registerUserRoutes } from "../features/users/user.routes";
 import type { AppDependencies } from "../lib/services/dependencies";
-import type HonoAppType from "../types/honoAppType";
+import type { HonoAppEnv } from "../shared/env/bindings";
 
 const createDomainRouter = (
-  register: (router: OpenAPIHono<HonoAppType>) => void,
-  defaultHook: OpenAPIHonoOptions<HonoAppType>["defaultHook"],
-): OpenAPIHono<HonoAppType> => {
-  const router = new OpenAPIHono<HonoAppType>({ defaultHook });
+  register: (router: OpenAPIHono<HonoAppEnv>) => void,
+  defaultHook: OpenAPIHonoOptions<HonoAppEnv>["defaultHook"],
+): OpenAPIHono<HonoAppEnv> => {
+  const router = new OpenAPIHono<HonoAppEnv>({ defaultHook });
   register(router);
   return router;
 };
 
 const mountDomainRouter = (
-  app: OpenAPIHono<HonoAppType>,
-  router: OpenAPIHono<HonoAppType>,
+  app: OpenAPIHono<HonoAppEnv>,
+  router: OpenAPIHono<HonoAppEnv>,
 ) => {
   app.route("/", router);
   app.openAPIRegistry.definitions.push(...router.openAPIRegistry.definitions);
 };
 
 export const mountDomainRouters = (
-  app: OpenAPIHono<HonoAppType>,
+  app: OpenAPIHono<HonoAppEnv>,
   dependencies: AppDependencies,
-  defaultHook: OpenAPIHonoOptions<HonoAppType>["defaultHook"],
+  defaultHook: OpenAPIHonoOptions<HonoAppEnv>["defaultHook"],
 ) => {
   mountDomainRouter(
     app,

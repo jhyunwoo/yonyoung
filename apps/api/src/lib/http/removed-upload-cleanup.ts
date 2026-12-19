@@ -1,5 +1,5 @@
 import type { Context } from "hono";
-import type HonoAppType from "../../types/honoAppType";
+import type { HonoAppEnv } from "../../shared/env/bindings";
 import type { AppDependencies } from "../services/dependencies";
 import { collectRemovedObjectKeys } from "../storage/removed-upload-cleanup";
 import { runNonCriticalTask } from "./non-critical";
@@ -11,7 +11,7 @@ import { runNonCriticalTask } from "./non-critical";
  * 놓친 파일은 매일 도는 고아 정리(`orphan-sweep.ts`)가 지운다.
  */
 export const scheduleRemovedUploadCleanup = async (
-  c: Context<HonoAppType>,
+  c: Context<HonoAppEnv>,
   dependencies: Pick<AppDependencies, "deleteUnreferencedUploads">,
   before: readonly unknown[],
   after: readonly unknown[] = [],

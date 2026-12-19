@@ -1,4 +1,4 @@
-import type { AppBindings } from "../../types/honoAppType";
+import type { AppBindings } from "./bindings";
 
 export type AuthRuntimeEnv = {
   baseURL: string;

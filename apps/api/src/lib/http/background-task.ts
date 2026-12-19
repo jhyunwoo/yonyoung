@@ -1,5 +1,5 @@
 import type { Context } from "hono";
-import type HonoAppType from "../../types/honoAppType";
+import type { HonoAppEnv } from "../../shared/env/bindings";
 
 type FallbackMode = "await" | "fire-and-forget";
 
@@ -18,7 +18,7 @@ const swallowError = (error: unknown, onError?: (error: unknown) => void) => {
 };
 
 const resolveExecutionContext = (
-  c: Context<HonoAppType>,
+  c: Context<HonoAppEnv>,
 ): ExecutionContext | undefined => {
   try {
     return (c as unknown as { executionCtx?: ExecutionContext }).executionCtx;
@@ -28,7 +28,7 @@ const resolveExecutionContext = (
 };
 
 export const runInBackground = async (
-  c: Context<HonoAppType>,
+  c: Context<HonoAppEnv>,
   task: BackgroundTaskInput,
   options?: BackgroundTaskOptions,
 ): Promise<void> => {
