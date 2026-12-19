@@ -18,7 +18,7 @@ vi.mock("better-auth/plugins", () => ({
 }));
 vi.mock("../platform/db/client", () => ({ createDb: vi.fn(() => ({ db: "mock" })) }));
 
-import { createAuth } from "../lib/auth";
+import { createAuth } from "../platform/auth/better-auth";
 
 type UserBeforeHook = (user: unknown) => Promise<unknown>;
 

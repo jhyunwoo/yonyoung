@@ -1,6 +1,6 @@
 import { type OpenAPIHono } from "@hono/zod-openapi";
 import type { MiddlewareHandler } from "hono";
-import { createAuth } from "../../lib/auth";
+import { createAuth } from "../../platform/auth/better-auth";
 import { resolveDocsEnabled } from "../../shared/env/runtime-env";
 import { resolveTrustedClientIp } from "../../lib/http/client-ip";
 import { notFound } from "../../lib/http/response";

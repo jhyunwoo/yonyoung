@@ -13,9 +13,9 @@ export default defineConfig({
       // feature repository는 이 목록에 넣지 않는다 — 영속화 로직은 회귀 게이트 대상이다.
       exclude: [
         "src/app.ts",
-        "src/lib/auth.ts",
-        "src/lib/auth-cli.ts",
-        "src/lib/auth/session.ts",
+        "src/platform/auth/better-auth.ts",
+        "src/platform/auth/auth-cli.ts",
+        "src/platform/auth/session.ts",
         "src/lib/openapi/descriptions.ts",
         "src/lib/openapi/enrich.ts",
         "src/lib/openapi/merge.ts",

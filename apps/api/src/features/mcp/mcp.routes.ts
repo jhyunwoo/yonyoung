@@ -12,7 +12,7 @@ import { requireAuthenticatedActor } from "../../shared/http/route-guards";
 import type { HonoAppEnv } from "../../shared/env/bindings";
 import { buildMcpOverview } from "./exposure";
 import { createInternalApiClient, type InternalDispatch } from "./internal-api";
-import { mcpUnauthorizedResponse } from "./mcp-auth";
+import { mcpUnauthorizedResponse } from "../../platform/auth/mcp-auth";
 import { buildMcpServer } from "./mcp-server";
 import type { McpToolContext } from "./tool-definition";
 import { MCP_TOOL_DEFINITIONS } from "./tools";

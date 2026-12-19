@@ -1,6 +1,6 @@
 import type { MiddlewareHandler } from "hono";
 import type { HonoAppEnv } from "../../shared/env/bindings";
-import { getAuthCorsOrigins } from "../../lib/auth";
+import { getAuthCorsOrigins } from "../../platform/auth/better-auth";
 import { forbidden } from "../../lib/http/response";
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);

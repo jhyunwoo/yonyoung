@@ -3,20 +3,26 @@ import { jwt, openAPI } from "better-auth/plugins";
 import { mcp } from "@better-auth/mcp";
 import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
-import * as schema from "../platform/db/schema";
-import { createDb } from "../platform/db/client";
-import type { AppBindings } from "../shared/env/bindings";
+import * as schema from "../db/schema";
+import { createDb } from "../db/client";
+import type { AppBindings } from "../../shared/env/bindings";
 import {
   resolveAuthRuntimeEnv,
   type AuthRuntimeEnv,
-} from "../shared/env/runtime-env";
-import { isHttpUrl } from "./validation/url";
-import { isAllowedMcpRedirectUri } from "./auth/mcp-redirect";
-import { logBetterAuthMessage } from "./auth/auth-logger";
+} from "../../shared/env/runtime-env";
+import { isHttpUrl } from "../../lib/validation/url";
+import { isAllowedMcpRedirectUri } from "./mcp-redirect";
+import { logBetterAuthMessage } from "./auth-logger";
 
 const LOCAL_HOSTNAME = "localhost";
 
-export const MCP_OAUTH_SCOPES = ["openid", "profile", "email", "offline_access", "mcp"];
+export const MCP_OAUTH_SCOPES = [
+  "openid",
+  "profile",
+  "email",
+  "offline_access",
+  "mcp",
+];
 const MCP_ACCESS_TOKEN_TTL_SECONDS = 60 * 60;
 const MCP_REFRESH_TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60;
 
@@ -155,7 +161,10 @@ export const shouldEnableCrossSubDomainCookies = (
   });
 };
 
-export const createAuthWithEnv = (database: D1Database, env: AuthRuntimeEnv) => {
+export const createAuthWithEnv = (
+  database: D1Database,
+  env: AuthRuntimeEnv,
+) => {
   const db = createDb(database);
   const crossSubDomainCookieDomain = resolveCrossSubDomainCookieDomain(
     env.baseURL,
@@ -164,7 +173,10 @@ export const createAuthWithEnv = (database: D1Database, env: AuthRuntimeEnv) => 
     crossSubDomainCookieDomain,
     env.trustedOrigins,
   );
-  const authAllowedHosts = resolveAuthAllowedHosts(env.baseURL, env.trustedOrigins);
+  const authAllowedHosts = resolveAuthAllowedHosts(
+    env.baseURL,
+    env.trustedOrigins,
+  );
   const useSecureCookies = env.baseURL.startsWith("https://");
   const baseURLProtocol = useSecureCookies ? "https" : "http";
 

@@ -7,7 +7,7 @@ const getSessionMock = vi.hoisted(() => vi.fn());
 const getDbClientMock = vi.hoisted(() => vi.fn());
 const resolveD1DatabaseMock = vi.hoisted(() => vi.fn());
 
-vi.mock("../lib/auth", () => ({
+vi.mock("../platform/auth/better-auth", () => ({
   createAuth: createAuthMock,
 }));
 
@@ -19,7 +19,7 @@ vi.mock("../platform/db/client", () => ({
   resolveD1Database: resolveD1DatabaseMock,
 }));
 
-import { getActorFromSession } from "../lib/auth/session";
+import { getActorFromSession } from "../platform/auth/session";
 
 const database = {} as D1Database;
 const userQuery = { kind: "user-query" };

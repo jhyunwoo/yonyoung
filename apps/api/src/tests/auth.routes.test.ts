@@ -3,11 +3,11 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import { registerAuthRoutes } from "../features/auth/auth.routes";
 import type { HonoAppEnv } from "../shared/env/bindings";
 
-vi.mock("../lib/auth", () => ({
+vi.mock("../platform/auth/better-auth", () => ({
   createAuth: vi.fn(),
 }));
 
-import { createAuth } from "../lib/auth";
+import { createAuth } from "../platform/auth/better-auth";
 
 describe("auth routes", () => {
   const mockCreateAuth = vi.mocked(createAuth);

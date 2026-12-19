@@ -1,12 +1,12 @@
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { type Context } from "hono";
-import { normalizeRole } from "../authorization/policy";
-import { type Actor } from "../authorization/types";
-import { generations, user, userGenerations } from "../../platform/db/schema";
-import { createAuth } from "../auth";
+import { normalizeRole } from "../../lib/authorization/policy";
+import { type Actor } from "../../lib/authorization/types";
+import { generations, user, userGenerations } from "../db/schema";
+import { createAuth } from "./better-auth";
 import type { HonoAppEnv } from "../../shared/env/bindings";
-import { getDbClient } from "../db/factory";
-import { resolveD1Database } from "../../platform/db/client";
+import { getDbClient } from "../../lib/db/factory";
+import { resolveD1Database } from "../db/client";
 
 const isMissingUserGenerationsTableError = (error: unknown): boolean => {
   if (!(error instanceof Error)) {
@@ -78,10 +78,7 @@ export const loadActorByUserId = async (
       .from(userGenerations)
       .innerJoin(generations, eq(userGenerations.generationId, generations.id))
       .where(
-        and(
-          eq(userGenerations.userId, userId),
-          isNull(generations.deletedAt),
-        ),
+        and(eq(userGenerations.userId, userId), isNull(generations.deletedAt)),
       )
       .orderBy(desc(generations.sortOrder));
 

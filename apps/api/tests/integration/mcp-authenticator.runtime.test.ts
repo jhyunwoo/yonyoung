@@ -4,8 +4,8 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   createBetterAuthMcpAuthenticator,
   type McpTokenIdentity,
-} from "../../src/features/mcp/mcp-auth";
-import { createAuthWithEnv } from "../../src/lib/auth";
+} from "../../src/platform/auth/mcp-auth";
+import { createAuthWithEnv } from "../../src/platform/auth/better-auth";
 import type { HonoAppEnv } from "../../src/shared/env/bindings";
 
 const WEB_ORIGIN = "https://web.example.test";

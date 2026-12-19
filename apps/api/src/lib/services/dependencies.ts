@@ -1,16 +1,16 @@
 import { verifyOAuthQueryParams } from "@better-auth/oauth-provider";
 import type { Context } from "hono";
 import { resolveTrustedClientIp } from "../http/client-ip";
-import { getActorFromSession, loadActorByUserId } from "../auth/session";
+import { getActorFromSession, loadActorByUserId } from "../../platform/auth/session";
 import {
   createBetterAuthMcpAuthenticator,
   type McpRequestAuthenticator,
-} from "../../features/mcp/mcp-auth";
+} from "../../platform/auth/mcp-auth";
 import {
   createD1McpConnectionStore,
   type McpConnectionStore,
-} from "../../features/mcp/mcp-connection-store";
-import { createAuth } from "../auth";
+} from "../../platform/auth/mcp-connection-store";
+import { createAuth } from "../../platform/auth/better-auth";
 import { type Actor } from "../authorization/types";
 import type { HonoAppEnv } from "../../shared/env/bindings";
 import { parseBooleanEnv, parseNumberEnv } from "../../shared/env/env";

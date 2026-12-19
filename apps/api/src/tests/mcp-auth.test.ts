@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { toMcpTokenIdentity } from "../features/mcp/mcp-auth";
+import { toMcpTokenIdentity } from "../platform/auth/mcp-auth";
 import {
   createMemoryMcpConnectionStore,
   isTokenIssuedUnderConsent,
-} from "../features/mcp/mcp-connection-store";
+} from "../platform/auth/mcp-connection-store";
 import { resolveMcpRuntimeEnv } from "../shared/env/runtime-env";
 import { createApp } from "../app";
 

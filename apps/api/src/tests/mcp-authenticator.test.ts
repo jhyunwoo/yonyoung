@@ -10,7 +10,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   createBetterAuthMcpAuthenticator,
   type McpTokenIdentity,
-} from "../features/mcp/mcp-auth";
+} from "../platform/auth/mcp-auth";
 import type { HonoAppEnv } from "../shared/env/bindings";
 
 const KEY_ID = "test-key";
