@@ -77,7 +77,8 @@ export const deleteGenerationAction = async (
     path: `/generations/${encodeURIComponent(id)}`,
     method: "DELETE",
     responseSchema: readNoContentSchema,
-    accessScope: "leadership",
+    // 기수 삭제는 회장만 한다(API 역할 매트릭스의 generation:delete).
+    accessScope: "president",
     tags: GENERATION_CACHE_TAGS,
   });
 };

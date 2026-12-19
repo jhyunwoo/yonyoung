@@ -321,7 +321,7 @@ const actionContracts: ActionContract[] = [
     invoke: () => deleteGenerationAction("generation-1"),
     path: "/generations/generation-1",
     method: "DELETE",
-    accessScope: "leadership",
+    accessScope: "president",
     tags: [
       "admin:generations",
       "admin:users",
