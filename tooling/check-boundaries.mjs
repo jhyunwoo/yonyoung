@@ -56,11 +56,14 @@ const walk = async (directory, files = []) => {
   return files;
 };
 
+// import/export 문은 줄 시작에서만 인식하고 절에 `;`가 들어갈 수 없게 해서, 주석이나
+// 앞선 문장에 걸치지 않고 match[0]이 항상 자기 문장에서 시작하게 한다.
+const importExpression =
+  /(?:^[ \t]*(?:import|export)\s+(?:type\s+)?(?:[^"';]*?\s+from\s+)?|\bimport\s*\(|\brequire\s*\()\s*["']([^"']+)["']/gm;
+
 const importSpecifiers = (source) => {
   const matches = [];
-  const expression =
-    /(?:\b(?:import|export)\s+(?:type\s+)?(?:[^"']*?\s+from\s+)?|\bimport\s*\(|\brequire\s*\()\s*["']([^"']+)["']/g;
-  for (const match of source.matchAll(expression)) matches.push(match[1]);
+  for (const match of source.matchAll(importExpression)) matches.push(match[1]);
   return matches;
 };
 
@@ -176,12 +179,12 @@ const resolveRelative = async (file, specifier) => {
   return null;
 };
 
-const coreFile = /^features\/([^/]+)\/[^/]+\.(?:model|policy|service)\.ts$/;
+const coreFile = /^features\/[^/]+\/[^/]+\.(?:model|policy|service)\.ts$/;
 
 const apiLayer = (relative) => {
   const feature = relative.match(/^features\/([^/]+)\//)?.[1] ?? null;
   const basename = path.posix.basename(relative);
-  let layer = null;
+  let layer = "unclassified";
   if (relative === "index.ts" || relative.startsWith("app/")) layer = "app";
   else if (relative.startsWith("platform/")) layer = "platform";
   else if (
@@ -235,8 +238,6 @@ const apiLayerAllows = (from, to, typeOnly) => {
 if (apiRoot) {
   const apiSource = path.join(apiRoot, "src");
   const apiTests = path.join(apiSource, "tests");
-  const importStatement =
-    /(?:\b(?:import|export)\s+(?:type\s+)?(?:[^"']*?\s+from\s+)?|\bimport\s*\(|\brequire\s*\()\s*["']([^"']+)["']/g;
   const toRelative = (file) =>
     path.relative(apiSource, file).split(path.sep).join("/");
 
@@ -244,7 +245,7 @@ if (apiRoot) {
     if (isInside(file, apiTests)) continue;
     const from = apiLayer(toRelative(file));
     const source = await readFile(file, "utf8");
-    for (const match of source.matchAll(importStatement)) {
+    for (const match of source.matchAll(importExpression)) {
       const specifier = match[1];
       if (!specifier.startsWith(".")) continue;
       const target = await resolveRelative(file, specifier);

@@ -50,9 +50,11 @@ import type {
   GraduationSnapRepository,
 } from "../graduation-snap/graduation-snap.model";
 import type { LinktreeRepository } from "../linktree/linktree.model";
-import type {
-  PageViewRepository,
-  ViewCountStore,
+import {
+  isEntityPageViewType,
+  normalizePageViewResourceId,
+  type PageViewRepository,
+  type ViewCountStore,
 } from "../page-views/page-view.model";
 import type { RecruitingPlanRepository } from "../recruiting-plan/recruiting-plan.model";
 import type { SiteSettingsRepository } from "../site-settings/site-settings.model";
@@ -68,10 +70,6 @@ import {
   resolvePublicObjectSigningSecrets,
   verifySignedPublicObjectSignature,
 } from "../../shared/storage/public-object-signature";
-import {
-  isEntityPageViewType,
-  normalizePageViewResourceId,
-} from "../page-views/page-view.model";
 import { isHttpUrl } from "../../shared/validation/url";
 import { DEFAULT_SITE_SETTINGS } from "@yonyoung/contracts";
 import { DEFAULT_GRADUATION_SNAP } from "@yonyoung/contracts/graduation-snap";
