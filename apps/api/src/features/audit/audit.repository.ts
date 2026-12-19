@@ -241,5 +241,3 @@ export const createAuditRepository = (db: Database) => ({
     return listLatestAuditActorsByResourceId(db, resourceType, resourceIds);
   },
 });
-
-export type AuditRepository = ReturnType<typeof createAuditRepository>;
