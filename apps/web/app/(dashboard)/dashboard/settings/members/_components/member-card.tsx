@@ -8,7 +8,7 @@ import {
   buildMemberDisplayName,
 } from "@/features/auth/model/display-name";
 import { buildMemberRoleLabel } from "@/features/auth/model/member-role-label";
-import { readMemberGenerationNames } from "@/features/dashboard/members/member-directory";
+import { readMemberGenerationNames } from "@/features/dashboard/model/member-directory";
 
 type MemberCardProps = {
   user: ApiUser;

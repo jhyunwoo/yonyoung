@@ -15,7 +15,7 @@ import {
   MEMBER_ROLE_OPTIONS,
   coerceMemberRoleValue,
   type MemberRoleValue,
-} from "@/features/dashboard/members/member-role-options";
+} from "@/features/dashboard/model/member-role-options";
 import FormSubmitButton from "@/app/(dashboard)/_components/form-submit-button";
 import { useGuardedSubmit } from "@/shared/react/use-guarded-submit";
 import UploadProgressBar from "@/app/(dashboard)/_components/upload-progress-bar";

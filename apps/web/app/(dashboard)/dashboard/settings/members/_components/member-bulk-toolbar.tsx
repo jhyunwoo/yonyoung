@@ -4,8 +4,8 @@ import {
   BULK_MEMBER_ROLE_OPTIONS,
   coerceBulkMemberRoleValue,
   type BulkMemberRoleValue,
-} from "@/features/dashboard/members/member-role-options";
-import type { MemberSelectionSummary } from "@/features/dashboard/members/member-selection";
+} from "@/features/dashboard/model/member-role-options";
+import type { MemberSelectionSummary } from "@/features/dashboard/model/member-selection";
 
 type MemberBulkToolbarProps = {
   selection: MemberSelectionSummary;

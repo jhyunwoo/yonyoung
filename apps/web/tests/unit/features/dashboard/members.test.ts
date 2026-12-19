@@ -13,7 +13,7 @@ import {
   readMemberGenerationIds,
   readMemberGenerationNameText,
   readMemberGenerationNames,
-} from "@/features/dashboard/members/member-directory";
+} from "@/features/dashboard/model/member-directory";
 import {
   buildMemberRoleLabel,
   canEditMemberProfile,
@@ -24,7 +24,7 @@ import {
   MEMBER_ROLE_OPTIONS,
   coerceBulkMemberRoleValue,
   coerceMemberRoleValue,
-} from "@/features/dashboard/members/member-role-options";
+} from "@/features/dashboard/model/member-role-options";
 import {
   buildDashboardViewerProfile,
   toEditableUserProfile,

@@ -8,8 +8,8 @@ import {
   listAdminGenerationMembers,
   listAdminGenerations,
 } from "@/features/dashboard/services/admin-read-service";
-import { decodeMemberId } from "@/features/dashboard/members/decode-member-id";
-import { buildMemberGenerationNamesById } from "@/features/dashboard/members/member-directory";
+import { decodeMemberId } from "@/features/dashboard/model/decode-member-id";
+import { buildMemberGenerationNamesById } from "@/features/dashboard/model/member-directory";
 import {
   canEditMemberProfile,
   isExecutiveRole,

@@ -11,14 +11,14 @@ import { adminRequest } from "@/shared/http/admin-request";
 import {
   insightsCsvFileName,
   insightsTrendToCsv,
-} from "@/features/dashboard/stats/insights-format";
+} from "@/features/dashboard/model/insights-format";
 import {
   daysBetweenInclusive,
   toInsightsApiSearch,
   toStatsSearch,
   type StatsMetric,
   type StatsQuery,
-} from "@/features/dashboard/stats/stats-range";
+} from "@/features/dashboard/model/stats-range";
 import {
   formatRefreshTime,
   useLiveRefresh,

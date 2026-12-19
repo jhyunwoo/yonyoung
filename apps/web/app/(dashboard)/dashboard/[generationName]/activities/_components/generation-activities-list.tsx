@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { listAdminActivities } from "@/features/dashboard/services/admin-read-service";
 import AdminReadErrorNotice from "@/app/(dashboard)/_components/admin-read-error";
-import { formatAuditActor } from "@/features/dashboard/ui/audit-display";
+import { formatAuditActor } from "@/features/dashboard/model/audit-display";
 import { formatKoreanDate, formatKoreanDateRange } from "@/shared/utils/date-formatters";
 import { shouldUseUnoptimizedImage } from "@/features/media/model/image-utils";
 import { summarizeRichTextHtml } from "@/features/media/model/rich-text";

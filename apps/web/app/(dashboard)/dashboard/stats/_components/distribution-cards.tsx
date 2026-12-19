@@ -2,7 +2,7 @@
 
 import type { ApiVisitorInsights } from "@yonyoung/contracts";
 import { Bar, BarChart, BarXAxis, ChartTooltip, Grid } from "@/components/charts";
-import { formatCount } from "@/features/dashboard/stats/insights-format";
+import { formatCount } from "@/features/dashboard/model/insights-format";
 import ChartCard from "./chart-card";
 
 const DEPTH_LABEL = {

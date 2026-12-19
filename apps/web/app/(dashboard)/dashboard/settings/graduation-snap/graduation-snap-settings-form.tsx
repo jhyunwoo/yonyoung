@@ -34,7 +34,7 @@ import {
   toGraduationSnapImageInput,
   validateGraduationSnapTextInput,
   type GraduationSnapDraft,
-} from "@/features/dashboard/graduation-snap/graduation-snap-form";
+} from "@/features/dashboard/model/graduation-snap-form";
 import { readImageDimensions } from "@/features/media/client/read-image-dimensions";
 import {
   readNewUploadImageItems,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupToolsByCategory } from "@/features/mcp/mcp-tool-groups";
+import { groupToolsByCategory } from "@/features/dashboard/model/mcp-tool-groups";
 
 const tool = (name: string, category: "account" | "activities" | "stats") => ({
   name,

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { HomeHeroTargetOption } from "@/features/dashboard/settings/home-hero-options";
+import type { HomeHeroTargetOption } from "@/features/dashboard/model/home-hero-options";
 
 const refreshMock = vi.hoisted(() => vi.fn());
 const updateSiteSettingsMock = vi.hoisted(() => vi.fn());

@@ -4,7 +4,7 @@ import SiteSettingsForm from "@/app/(dashboard)/dashboard/settings/site/site-set
 import AttachmentManager from "@/app/(dashboard)/_components/attachment-manager";
 import AdminReadErrorNotice from "@/app/(dashboard)/_components/admin-read-error";
 import { getAdminSiteSettings } from "@/features/dashboard/services/admin-read-service";
-import { toHomeHeroTargetOptions } from "@/features/dashboard/settings/home-hero-options";
+import { toHomeHeroTargetOptions } from "@/features/dashboard/model/home-hero-options";
 import {
   listPublicActivities,
   listPublicExhibitions,

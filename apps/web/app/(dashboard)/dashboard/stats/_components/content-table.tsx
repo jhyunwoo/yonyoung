@@ -9,7 +9,7 @@ import {
   formatDuration,
   formatPercent,
   PAGE_TYPE_LABEL,
-} from "@/features/dashboard/stats/insights-format";
+} from "@/features/dashboard/model/insights-format";
 
 type Row = ApiVisitorInsights["content"][number];
 type SortKey = "views" | "visitors" | "avgEngagedMs" | "entries" | "bounceRate";

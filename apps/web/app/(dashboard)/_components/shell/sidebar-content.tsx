@@ -8,8 +8,8 @@ import { SidebarNav } from "@/app/(dashboard)/_components/shell/sidebar-nav";
 import type { DashboardViewer } from "@/app/(dashboard)/_components/shell/dashboard-shell-types";
 import type { NavigationItem } from "@/app/(dashboard)/_components/shell/dashboard-navigation";
 import { Badge } from "@/app/(dashboard)/_components/ui/badge";
-import type { DashboardGenerationOption } from "@/features/dashboard/generation/generation-options";
-import type { DashboardSettingsMenuItem } from "@/features/dashboard/settings/dashboard-settings-menu";
+import type { DashboardGenerationOption } from "@/features/dashboard/model/generation-options";
+import type { DashboardSettingsMenuItem } from "@/features/dashboard/model/dashboard-settings-menu";
 
 type SidebarContentProps = {
   pathname: string;

@@ -4,7 +4,7 @@ import {
   kstToday,
   parseStatsSearchParams,
   toInsightsApiSearch,
-} from "@/features/dashboard/stats/stats-range";
+} from "@/features/dashboard/model/stats-range";
 import StatsView from "./stats-view";
 import { serverAuthGuard } from "@/features/auth/server/auth-guard";
 

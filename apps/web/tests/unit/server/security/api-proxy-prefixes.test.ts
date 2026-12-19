@@ -21,7 +21,7 @@ const API_CLIENT_SOURCE_FILES = [
   ...collectTypeScriptFiles("features/dashboard/api/admin-api"),
   ...collectTypeScriptFiles("features/media/client"),
   "shared/http/admin-request.ts",
-  "features/dashboard/generation/generation-fetcher.ts",
+  "features/dashboard/server/generation-fetcher.ts",
   "features/public/services/public-read-service.ts",
 ];
 

@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { formatAuditActor } from "@/features/dashboard/ui/audit-display";
+import { formatAuditActor } from "@/features/dashboard/model/audit-display";
 import { formatKoreanDate, formatKoreanDateRange } from "@/shared/utils/date-formatters";
 import { sortByStartDateDesc } from "@/shared/utils/date-input";
 import {

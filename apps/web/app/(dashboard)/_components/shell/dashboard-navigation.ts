@@ -10,8 +10,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import { isSameGenerationRouteName } from "@/features/dashboard/generation/dashboard-generation-route";
-import type { DashboardGenerationOption } from "@/features/dashboard/generation/generation-options";
+import { isSameGenerationRouteName } from "@/features/dashboard/model/dashboard-generation-route";
+import type { DashboardGenerationOption } from "@/features/dashboard/model/generation-options";
 
 /**
  * 대시보드 사이드바 내비게이션의 순수 로직.

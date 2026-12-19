@@ -5,7 +5,7 @@ import {
   mergeUpdatedUsers,
   summarizeMemberSelection,
   toggleSelectedUserId,
-} from "@/features/dashboard/members/member-selection";
+} from "@/features/dashboard/model/member-selection";
 
 describe("member selection", () => {
   it("선택되지 않은 멤버를 토글하면 추가한다", () => {

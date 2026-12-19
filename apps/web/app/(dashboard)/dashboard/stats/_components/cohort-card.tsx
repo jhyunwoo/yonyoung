@@ -1,5 +1,5 @@
 import type { ApiVisitorInsights } from "@yonyoung/contracts";
-import { formatCount, formatPercent } from "@/features/dashboard/stats/insights-format";
+import { formatCount, formatPercent } from "@/features/dashboard/model/insights-format";
 import ChartCard from "./chart-card";
 
 const WEEKS = [1, 2, 3, 4, 5, 6, 7, 8] as const;

@@ -28,7 +28,7 @@ import {
   addVisibleUserIds,
   mergeUpdatedUsers,
   toggleSelectedUserId,
-} from "@/features/dashboard/members/member-selection";
+} from "@/features/dashboard/model/member-selection";
 
 export { readRoleFilterLabel } from "@/app/(dashboard)/dashboard/settings/generations/generation-management-selectors";
 

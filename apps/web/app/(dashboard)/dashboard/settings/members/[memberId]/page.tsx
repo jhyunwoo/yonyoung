@@ -6,8 +6,8 @@ import {
   listAdminGenerations,
   type AdminReadError,
 } from "@/features/dashboard/services/admin-read-service";
-import { decodeMemberId } from "@/features/dashboard/members/decode-member-id";
-import { buildMemberGenerationNamesById } from "@/features/dashboard/members/member-directory";
+import { decodeMemberId } from "@/features/dashboard/model/decode-member-id";
+import { buildMemberGenerationNamesById } from "@/features/dashboard/model/member-directory";
 import { canEditMemberProfile } from "@/features/auth/model/member-role-label";
 import AdminReadErrorNotice from "@/app/(dashboard)/_components/admin-read-error";
 import MemberDetailClient from "@/app/(dashboard)/dashboard/settings/members/[memberId]/member-detail-client";

@@ -1,13 +1,8 @@
 import type { ApiGeneration } from "@yonyoung/contracts";
-import { getAccessibleGenerations } from "@/features/dashboard/generation/generation-access";
-import { fetchGenerationsFromServer } from "@/features/dashboard/generation/generation-fetcher";
-import { serverAuthGuard } from "@/features/auth/server/auth-guard";
-import type { AuthSession } from "@/features/auth/model/auth-shared";
 import {
   buildDashboardGenerationPath,
   isSameGenerationRouteName,
-} from "@/features/dashboard/generation/dashboard-generation-route";
-import { asRecord } from "@/shared/http/http";
+} from "@/features/dashboard/model/dashboard-generation-route";
 import { trimToNull } from "@/shared/utils/trim-to-null";
 
 export type DashboardGenerationOption = Pick<
@@ -17,7 +12,7 @@ export type DashboardGenerationOption = Pick<
   path: string;
 };
 
-const withCurrentUserUpdatedByFallback = (
+export const withCurrentUserUpdatedByFallback = (
   generation: Pick<
     ApiGeneration,
     "id" | "name" | "sortOrder" | "startDate" | "endDate" | "updatedAt" | "updatedBy"
@@ -52,7 +47,7 @@ const withCurrentUserUpdatedByFallback = (
   };
 };
 
-const toGenerationOption = (
+export const toGenerationOption = (
   generation: Pick<
     ApiGeneration,
     "id" | "name" | "sortOrder" | "startDate" | "endDate" | "updatedAt" | "updatedBy"
@@ -67,44 +62,6 @@ const toGenerationOption = (
   updatedBy: generation.updatedBy,
   path: buildDashboardGenerationPath(generation),
 });
-
-export const getAccessibleDashboardGenerationOptions = async (
-  session: AuthSession,
-  options?: {
-    profile?: Record<string, unknown> | null;
-  },
-): Promise<DashboardGenerationOption[]> => {
-  const profilePromise =
-    options?.profile !== undefined
-      ? Promise.resolve(options.profile)
-      : serverAuthGuard.getCurrentUserProfile(session);
-
-  // 프로필 조회와 기수 목록 조회는 서로 독립 — 병렬로 실행해 왕복 시간을 줄인다
-  const generationsPromise = fetchGenerationsFromServer();
-  const profile = await profilePromise;
-  const generations = await generationsPromise;
-  const mergedUser = {
-    ...session.user,
-    ...(asRecord(profile) ?? {}),
-  };
-  const currentUserProfile = {
-    id: session.user.id,
-    name: trimToNull(mergedUser.name),
-    familyName: trimToNull(mergedUser.familyName),
-    givenName: trimToNull(mergedUser.givenName),
-  };
-
-  const accessibleGenerations = getAccessibleGenerations(
-    {
-      user: mergedUser,
-    },
-    generations,
-  );
-
-  return accessibleGenerations
-    .map((generation) => withCurrentUserUpdatedByFallback(generation, currentUserProfile))
-    .map(toGenerationOption);
-};
 
 export const resolveGenerationOptionFromRouteName = (
   options: readonly DashboardGenerationOption[],

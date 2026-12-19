@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { buildDashboardSettingsMenuItems } from "@/features/dashboard/settings/dashboard-settings-menu";
+import { buildDashboardSettingsMenuItems } from "@/features/dashboard/model/dashboard-settings-menu";
 
-describe("features/dashboard/settings/dashboard-settings-menu", () => {
+describe("features/dashboard/model/dashboard-settings-menu", () => {
   it("shows only the profile shortcut for member-like roles", () => {
     const items = buildDashboardSettingsMenuItems({
       canManagePrivilegedSettings: false,

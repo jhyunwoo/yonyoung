@@ -12,7 +12,7 @@ import {
   type GraduationSnapDeliveryStepDraft,
   type GraduationSnapNoticeDraft,
   type GraduationSnapPackageDraft,
-} from "@/features/dashboard/graduation-snap/graduation-snap-form";
+} from "@/features/dashboard/model/graduation-snap-form";
 import { EMPTY_RICH_TEXT_HTML } from "@/features/media/model/rich-text";
 
 /*

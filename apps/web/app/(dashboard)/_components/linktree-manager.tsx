@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { formatAuditActor } from "@/features/dashboard/ui/audit-display";
+import { formatAuditActor } from "@/features/dashboard/model/audit-display";
 import { listAdminLinktrees } from "@/features/dashboard/services/admin-read-service";
 import AdminReadErrorNotice from "@/app/(dashboard)/_components/admin-read-error";
 import { formatKoreanDate } from "@/shared/utils/date-formatters";

@@ -7,7 +7,7 @@ import { formatKoreanDate } from "@/shared/utils/date-formatters";
 import {
   formatAuditActionLabel,
   formatAuditActor,
-} from "@/features/dashboard/ui/audit-display";
+} from "@/features/dashboard/model/audit-display";
 import { Skeleton } from "@/components/ui/skeleton";
 
 type AuditHistoryPanelProps = {
