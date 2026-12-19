@@ -1,6 +1,6 @@
 import type { ApiAuditActor, ApiAuditLog } from "@yonyoung/contracts";
-import { buildMemberRoleLabel } from "@/features/dashboard/members/member-role-label";
-import { buildMemberDisplayName } from "@/features/dashboard/members/display-name";
+import { buildMemberRoleLabel } from "@/features/auth/model/member-role-label";
+import { buildMemberDisplayName } from "@/features/auth/model/display-name";
 
 export const formatAuditActor = (actor: ApiAuditActor | null): string => {
   if (!actor) {

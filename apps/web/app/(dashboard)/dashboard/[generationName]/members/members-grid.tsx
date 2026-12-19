@@ -4,8 +4,8 @@ import AdminReadErrorNotice from "@/app/(dashboard)/_components/admin-read-error
 import {
   buildMemberDisplayInitial,
   buildMemberDisplayName,
-} from "@/features/dashboard/members/display-name";
-import { buildMemberRoleLabel } from "@/features/dashboard/members/member-role-label";
+} from "@/features/auth/model/display-name";
+import { buildMemberRoleLabel } from "@/features/auth/model/member-role-label";
 
 type MembersGridProps = {
   generationId: string;

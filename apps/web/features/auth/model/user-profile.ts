@@ -1,5 +1,5 @@
 import type { AuthUser } from "@/features/auth/model/auth-shared";
-import { formatKoreanName } from "@/features/dashboard/members/display-name";
+import { formatKoreanName } from "@/features/auth/model/display-name";
 import { asRecord } from "@/shared/http/http";
 import { trimToNull } from "@/shared/utils/trim-to-null";
 

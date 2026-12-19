@@ -1,6 +1,6 @@
 import "server-only";
 import { serverAuthGuard } from "@/features/auth/server/auth-guard";
-import { toEditableUserProfile } from "@/features/dashboard/members/user-profile";
+import { toEditableUserProfile } from "@/features/auth/model/user-profile";
 
 const normalizeRole = (value: unknown): string | null => {
   if (typeof value !== "string") {

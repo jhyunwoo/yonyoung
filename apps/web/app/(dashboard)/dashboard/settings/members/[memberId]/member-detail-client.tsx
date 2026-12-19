@@ -3,8 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import type { ApiGeneration, ApiUser } from "@yonyoung/contracts";
-import { buildMemberDisplayName } from "@/features/dashboard/members/display-name";
-import { buildMemberRoleLabel } from "@/features/dashboard/members/member-role-label";
+import { buildMemberDisplayName } from "@/features/auth/model/display-name";
+import { buildMemberRoleLabel } from "@/features/auth/model/member-role-label";
 import MemberFullInfoList, {
   MemberInfoItem,
 } from "@/app/(dashboard)/_components/members/member-full-info-list";

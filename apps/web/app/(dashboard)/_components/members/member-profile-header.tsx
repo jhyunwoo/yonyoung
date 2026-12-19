@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { buildMemberDisplayInitial } from "@/features/dashboard/members/display-name";
+import { buildMemberDisplayInitial } from "@/features/auth/model/display-name";
 
 type MemberProfileHeaderProps = {
   displayName: string;

@@ -6,8 +6,8 @@ import type { ApiUser } from "@yonyoung/contracts";
 import {
   buildMemberDisplayInitial,
   buildMemberDisplayName,
-} from "@/features/dashboard/members/display-name";
-import { buildMemberRoleLabel } from "@/features/dashboard/members/member-role-label";
+} from "@/features/auth/model/display-name";
+import { buildMemberRoleLabel } from "@/features/auth/model/member-role-label";
 import { readMemberGenerationNames } from "@/features/dashboard/members/member-directory";
 
 type MemberCardProps = {

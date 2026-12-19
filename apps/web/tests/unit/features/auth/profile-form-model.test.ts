@@ -5,7 +5,7 @@ import {
   normalizeStudentNumberInput,
   validateProfileForm,
   type ProfileFormValues,
-} from "@/features/auth/profile/profile-form-model";
+} from "@/features/auth/model/profile-form-model";
 
 const VALID: ProfileFormValues = {
   familyName: "홍",

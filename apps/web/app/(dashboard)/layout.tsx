@@ -10,7 +10,7 @@ import DashboardShell, {
 import { serverAuthGuard } from "@/features/auth/server/auth-guard";
 import { isSessionUnavailableError } from "@/features/auth/server/auth-server";
 import { getAccessibleDashboardGenerationOptions } from "@/features/dashboard/generation/generation-options";
-import { buildDashboardViewerProfile } from "@/features/dashboard/members/user-profile";
+import { buildDashboardViewerProfile } from "@/features/auth/model/user-profile";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   CardSkeleton,

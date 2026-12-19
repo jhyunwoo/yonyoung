@@ -3,11 +3,11 @@
 import type {
   ProfileFieldErrors,
   ProfileFormValues,
-} from "@/features/auth/profile/profile-form-model";
+} from "@/features/auth/model/profile-form-model";
 import {
   normalizePhoneNumberInput,
   normalizeStudentNumberInput,
-} from "@/features/auth/profile/profile-form-model";
+} from "@/features/auth/model/profile-form-model";
 
 const AUTH_COLLEGE_PLACEHOLDER = "인공지능융합대학";
 const AUTH_DEPARTMENT_PLACEHOLDER = "컴퓨터과학과";

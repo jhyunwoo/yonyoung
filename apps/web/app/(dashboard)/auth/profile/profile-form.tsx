@@ -19,7 +19,7 @@ import {
   validateProfileForm,
   type ProfileFieldErrors,
   type ProfileFormValues,
-} from "@/features/auth/profile/profile-form-model";
+} from "@/features/auth/model/profile-form-model";
 import { useSelectedImageFile } from "@/features/media/upload/use-selected-image-file";
 import ProfileFields from "@/app/(dashboard)/auth/profile/_components/profile-fields";
 import ProfileImageField from "@/app/(dashboard)/auth/profile/_components/profile-image-field";

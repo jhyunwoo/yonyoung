@@ -6,8 +6,8 @@ import Image from "next/image";
 import {
   buildMemberDisplayInitial,
   buildMemberDisplayName,
-} from "@/features/dashboard/members/display-name";
-import { buildMemberRoleLabel } from "@/features/dashboard/members/member-role-label";
+} from "@/features/auth/model/display-name";
+import { buildMemberRoleLabel } from "@/features/auth/model/member-role-label";
 import { shouldUseUnoptimizedImage } from "@/features/media/images/image-utils";
 import {
   GenerationMembersController,

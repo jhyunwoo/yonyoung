@@ -1,5 +1,5 @@
 import type { ApiGeneration, ApiUser } from "@yonyoung/contracts";
-import { buildMemberRoleLabel } from "@/features/dashboard/members/member-role-label";
+import { buildMemberRoleLabel } from "@/features/auth/model/member-role-label";
 import {
   USER_ROLE_FILTER_ALL,
   USER_ROLE_FILTER_NONE,

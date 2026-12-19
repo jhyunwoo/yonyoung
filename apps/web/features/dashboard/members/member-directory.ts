@@ -1,5 +1,5 @@
 import type { ApiGeneration, ApiUser } from "@yonyoung/contracts";
-import { buildMemberDisplayName } from "@/features/dashboard/members/display-name";
+import { buildMemberDisplayName } from "@/features/auth/model/display-name";
 
 const koreanCollator = new Intl.Collator("ko");
 

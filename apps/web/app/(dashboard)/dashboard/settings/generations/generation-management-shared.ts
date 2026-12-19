@@ -4,7 +4,7 @@ import type {
   ApiUser,
 } from "@yonyoung/contracts";
 import { isUnverifiedRole } from "@/features/auth/model/auth-shared";
-import { buildMemberDisplayName } from "@/features/dashboard/members/display-name";
+import { buildMemberDisplayName } from "@/features/auth/model/display-name";
 
 export const USER_ROLE_FILTER_ALL = "all";
 export const USER_ROLE_FILTER_NONE = "__none__";

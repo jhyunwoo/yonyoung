@@ -1,5 +1,5 @@
 import { CORE_ROLE_VALUES, type CoreRole } from "@yonyoung/contracts/auth-roles";
-import { buildMemberRoleLabel } from "@/features/dashboard/members/member-role-label";
+import { buildMemberRoleLabel } from "@/features/auth/model/member-role-label";
 
 export type MemberRoleValue = CoreRole;
 export type BulkMemberRoleValue = Exclude<

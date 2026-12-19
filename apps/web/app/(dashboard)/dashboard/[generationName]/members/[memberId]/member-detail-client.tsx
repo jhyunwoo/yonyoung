@@ -7,8 +7,8 @@ import type {
   ApiGenerationMemberSummary,
   ApiUser,
 } from "@yonyoung/contracts";
-import { buildMemberDisplayName } from "@/features/dashboard/members/display-name";
-import { buildMemberRoleLabel } from "@/features/dashboard/members/member-role-label";
+import { buildMemberDisplayName } from "@/features/auth/model/display-name";
+import { buildMemberRoleLabel } from "@/features/auth/model/member-role-label";
 import AuditHistoryPanel from "@/app/(dashboard)/_components/audit-history-panel";
 import MemberFullInfoList from "@/app/(dashboard)/_components/members/member-full-info-list";
 import MemberProfileHeader from "@/app/(dashboard)/_components/members/member-profile-header";

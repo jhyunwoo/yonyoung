@@ -5,7 +5,7 @@ import type { ApiGeneration, ApiUser } from "@yonyoung/contracts";
 import { readErrorMessage } from "@/shared/http/read-error-message";
 import { adminResourceApi } from "@/features/dashboard/api/admin-api/resources";
 import { type BulkMemberRoleValue } from "@/features/dashboard/members/member-role-options";
-import { buildMemberRoleLabel } from "@/features/dashboard/members/member-role-label";
+import { buildMemberRoleLabel } from "@/features/auth/model/member-role-label";
 import {
   buildMemberDirectoryFilterOptions,
   buildMemberGenerationNamesById,

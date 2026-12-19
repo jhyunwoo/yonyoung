@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { serverAuthGuard } from "@/features/auth/server/auth-guard";
-import { resolveProfileUserId } from "@/features/auth/profile/read-editable-profile-data";
+import { resolveProfileUserId } from "@/features/auth/server/read-editable-profile-data";
 import {
   getAdminUserById,
   listAdminGenerationMembers,
@@ -13,7 +13,7 @@ import { buildMemberGenerationNamesById } from "@/features/dashboard/members/mem
 import {
   canEditMemberProfile,
   isExecutiveRole,
-} from "@/features/dashboard/members/member-role-label";
+} from "@/features/auth/model/member-role-label";
 import AdminReadErrorNotice from "@/app/(dashboard)/_components/admin-read-error";
 import { requireDashboardGeneration } from "@/app/(dashboard)/dashboard/[generationName]/_lib/resolve-generation";
 import MemberDetailClient from "@/app/(dashboard)/dashboard/[generationName]/members/[memberId]/member-detail-client";
