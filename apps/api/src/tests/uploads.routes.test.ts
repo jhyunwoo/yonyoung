@@ -8,9 +8,9 @@ import {
   fn,
   readJson,
 } from "./test-helpers";
-import { MissingStorageConfigError } from "../lib/storage/presign";
-import { UPLOAD_LIMITS } from "../lib/storage/presign";
-import { R2_STORAGE_LIMIT_BYTES } from "../lib/storage/usage";
+import { MissingStorageConfigError } from "../shared/errors/storage-config-error";
+import { UPLOAD_LIMITS } from "../shared/storage/object-keys";
+import { R2_STORAGE_LIMIT_BYTES } from "../platform/storage/r2-usage";
 import {
   MULTIPART_UPLOAD_EXPIRED_CLEANUP_LIMIT,
   MultipartUploadLimitError,

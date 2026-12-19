@@ -22,7 +22,7 @@ import type {
 } from "../lib/services/types";
 import type { OpenAPIDocument } from "../lib/openapi/merge";
 import type { AppDependencies } from "../lib/services/dependencies";
-import type { R2UsageScanResult } from "../lib/storage/usage";
+import type { R2UsageScanResult } from "../platform/storage/r2-usage";
 import type {
   ViewCountStore,
 } from "../lib/views/view-counts";

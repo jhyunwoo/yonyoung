@@ -49,9 +49,11 @@ import {
   ALLOWED_ATTACHMENT_CONTENT_TYPES,
   ALLOWED_IMAGE_CONTENT_TYPES,
   parseManagedObjectKey,
+} from "../../shared/storage/object-keys";
+import {
   resolvePublicObjectSigningSecrets,
   verifySignedPublicObjectSignature,
-} from "../../lib/storage/presign";
+} from "../../shared/storage/public-object-signature";
 import {
   isEntityPageViewType,
   normalizePageViewResourceId,

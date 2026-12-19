@@ -1,4 +1,4 @@
-import { R2_STORAGE_LIMIT_BYTES } from "../storage/usage";
+import { R2_STORAGE_LIMIT_BYTES } from "../../platform/storage/r2-usage";
 
 export const UPLOAD_RESERVATION_MAX_ACTIVE_PER_ACTOR = 10;
 export const UPLOAD_RESERVATION_MAX_BYTES_PER_ACTOR = 1024 * 1024 * 1024;

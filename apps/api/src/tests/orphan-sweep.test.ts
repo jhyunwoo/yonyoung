@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
+import { extractManagedObjectKeys } from "../shared/storage/object-keys";
 import {
   ORPHAN_SWEEP_MIN_OBJECT_AGE_MS,
   ORPHAN_SWEEP_STATE_KEY,
-  extractManagedObjectKeys,
   runR2OrphanSweep,
-} from "../lib/storage/orphan-sweep";
+} from "../platform/storage/orphan-sweep";
 
 const NOW = Date.parse("2031-06-01T00:00:00.000Z");
 const OLD = new Date(NOW - ORPHAN_SWEEP_MIN_OBJECT_AGE_MS - 1000);

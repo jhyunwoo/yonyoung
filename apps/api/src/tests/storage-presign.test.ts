@@ -69,11 +69,13 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import {
   createR2PresignService,
   isNoSuchMultipartUploadError,
-  MissingStorageConfigError,
-  parseManagedObjectKey,
+} from "../features/uploads/r2-presign-service";
+import { MissingStorageConfigError } from "../shared/errors/storage-config-error";
+import { parseManagedObjectKey } from "../shared/storage/object-keys";
+import {
   resolvePublicObjectSigningSecret,
   resolvePublicObjectSigningSecrets,
-} from "../lib/storage/presign";
+} from "../shared/storage/public-object-signature";
 
 describe("createR2PresignService", () => {
   const mockS3Client = vi.mocked(S3Client);

@@ -10,7 +10,7 @@ import {
   parseManagedObjectKey,
   type ManagedUploadResourcePath,
   type ManagedUploadSlot,
-} from "../../lib/storage/presign";
+} from "../../shared/storage/object-keys";
 import { AppError } from "../../shared/errors/AppError";
 
 export type ManagedResource = Extract<

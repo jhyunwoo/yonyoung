@@ -1,4 +1,4 @@
-import { createR2Client } from "../../platform/storage/r2-client";
+import { createR2Client } from "./r2-client";
 
 export const R2_STORAGE_LIMIT_BYTES = 10 * 1024 * 1024 * 1024;
 
@@ -59,7 +59,9 @@ const defaultSleep = async (ms: number): Promise<void> => {
 const buildUsageCacheKey = (bucketName?: string): string => {
   const normalized = bucketName?.trim();
   return `https://r2-usage.internal/${encodeURIComponent(
-    normalized && normalized.length > 0 ? normalized : DEFAULT_CACHE_BUCKET_NAME,
+    normalized && normalized.length > 0
+      ? normalized
+      : DEFAULT_CACHE_BUCKET_NAME,
   )}/total-usage-bytes`;
 };
 

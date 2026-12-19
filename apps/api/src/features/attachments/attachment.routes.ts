@@ -17,12 +17,12 @@ import type {
   AttachmentScope,
   CreateAttachmentInput,
 } from "../../lib/services/types";
+import { parseManagedObjectKey } from "../../shared/storage/object-keys";
 import {
-  parseManagedObjectKey,
   resolvePublicObjectBaseOrigin,
   resolvePublicObjectSigningSecrets,
   verifySignedPublicObjectSignature,
-} from "../../lib/storage/presign";
+} from "../../shared/storage/public-object-signature";
 import {
   dataResponse,
   createdResponse,

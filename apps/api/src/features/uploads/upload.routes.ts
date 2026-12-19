@@ -2,14 +2,14 @@ import { type OpenAPIHono, createRoute } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { noContent, ok } from "../../lib/http/response";
 import type { AppDependencies } from "../../lib/services/dependencies";
-import { MissingStorageConfigError } from "../../lib/storage/presign";
+import { MissingStorageConfigError } from "../../shared/errors/storage-config-error";
 import {
   ALLOWED_ATTACHMENT_CONTENT_TYPES,
   UPLOAD_LIMITS,
   buildUploadObjectKeyPrefix,
-  isNoSuchMultipartUploadError,
   isUploadObjectKeyPrefixOwnedBy,
-} from "../../lib/storage/presign";
+} from "../../shared/storage/object-keys";
+import { isNoSuchMultipartUploadError } from "./r2-presign-service";
 import {
   MULTIPART_UPLOAD_STATE_TTL_MS,
   MultipartUploadLimitError,

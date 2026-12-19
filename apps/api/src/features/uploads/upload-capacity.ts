@@ -1,7 +1,7 @@
 import type { Context } from "hono";
 import type { AppDependencies } from "../../lib/services/dependencies";
-import { PRESIGNED_URL_EXPIRES_IN_SECONDS } from "../../lib/storage/presign";
-import { invalidateR2UsageCache } from "../../lib/storage/usage";
+import { PRESIGNED_URL_EXPIRES_IN_SECONDS } from "../../shared/storage/object-keys";
+import { invalidateR2UsageCache } from "../../platform/storage/r2-usage";
 import {
   UPLOAD_RESERVATION_OBSERVATION_MAX_AGE_MS,
   UPLOAD_RESERVATION_SETTLEMENT_GRACE_MS,

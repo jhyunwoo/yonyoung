@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { R2_STORAGE_LIMIT_BYTES } from "../lib/storage/usage";
+import { R2_STORAGE_LIMIT_BYTES } from "../platform/storage/r2-usage";
 import {
   UPLOAD_RESERVATION_MAX_BYTES_PER_ACTOR,
   UPLOAD_RESERVATION_CLEANUP_GRACE_MS,

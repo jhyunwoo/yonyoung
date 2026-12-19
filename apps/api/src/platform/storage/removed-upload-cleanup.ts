@@ -1,9 +1,6 @@
 import { logger } from "../../shared/logging/logger";
-import {
-  extractManagedObjectKeys,
-  findUnreferencedObjectKeys,
-} from "./orphan-sweep";
-import { parseManagedObjectKey } from "./presign";
+import { parseManagedObjectKey } from "../../shared/storage/object-keys";
+import { findUnreferencedObjectKeys } from "./orphan-sweep";
 
 /**
  * 항목을 지우거나 사진을 교체·제거한 직후, 더는 쓰이지 않는 R2 객체를 바로 지운다.
@@ -12,25 +9,6 @@ import { parseManagedObjectKey } from "./presign";
  * 계속 받을 수 있었다. 같은 파일을 다른 행이나 본문이 아직 쓰고 있을 수 있으므로, 지우기 전에
  * 살아 있는 행 전체에서 참조를 다시 확인한다(soft delete된 행은 참조로 보지 않는다).
  */
-
-const collectKeys = (values: readonly unknown[]): Set<string> => {
-  const keys = new Set<string>();
-  for (const value of values.flat()) {
-    for (const key of extractManagedObjectKeys(value)) {
-      keys.add(key);
-    }
-  }
-  return keys;
-};
-
-/** 변경 전 값에는 있고 변경 후 값에는 없는 관리 객체 키. */
-export const collectRemovedObjectKeys = (
-  before: readonly unknown[],
-  after: readonly unknown[] = [],
-): string[] => {
-  const kept = collectKeys(after);
-  return [...collectKeys(before)].filter((key) => !kept.has(key));
-};
 
 export const deleteUnreferencedObjects = async (input: {
   database: Pick<D1Database, "prepare">;

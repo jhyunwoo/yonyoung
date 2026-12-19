@@ -1,8 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import {
-  collectRemovedObjectKeys,
-  deleteUnreferencedObjects,
-} from "../lib/storage/removed-upload-cleanup";
+import { collectRemovedObjectKeys } from "../shared/storage/object-keys";
+import { deleteUnreferencedObjects } from "../platform/storage/removed-upload-cleanup";
 
 const KEYS = {
   removed: "activities/user-1/detail/aaaa-removed.jpg",

@@ -16,9 +16,9 @@ import type { HonoAppEnv } from "../../shared/env/bindings";
 import { parseBooleanEnv, parseNumberEnv } from "../../shared/env/env";
 import { resolveD1Database } from "../../platform/db/client";
 import { resolveR2Bucket } from "../../platform/storage/r2-client";
-import { deleteUnreferencedObjects } from "../storage/removed-upload-cleanup";
+import { deleteUnreferencedObjects } from "../../platform/storage/removed-upload-cleanup";
 import { type DataService, type PresignService } from "./types";
-import { createR2PresignService } from "../storage/presign";
+import { createR2PresignService } from "../../features/uploads/r2-presign-service";
 import type { OpenAPIDocument } from "../openapi/merge";
 import { getDbDataService } from "../db/factory";
 import { resolveDocsEnabled } from "../../shared/env/runtime-env";
@@ -28,7 +28,7 @@ import {
   invalidateR2UsageCache,
   readR2TotalUsageBytesCached,
   type R2UsageScanResult,
-} from "../storage/usage";
+} from "../../platform/storage/r2-usage";
 import {
   createD1ViewCountStore,
   type ViewCountStore,

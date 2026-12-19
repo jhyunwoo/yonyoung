@@ -1,6 +1,6 @@
 import { HTTPException } from "hono/http-exception";
 import { ZodError } from "zod";
-import { MissingStorageConfigError } from "../../lib/storage/presign";
+import { MissingStorageConfigError } from "./storage-config-error";
 import { AppError, isAppError } from "./AppError";
 import { ERROR_CODES, type ErrorCode } from "./errorCodes";
 import { unwrapQueryError } from "./queryError";

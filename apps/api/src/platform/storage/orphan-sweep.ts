@@ -1,8 +1,10 @@
 import { logger } from "../../shared/logging/logger";
 import {
   MANAGED_UPLOAD_RESOURCE_PATHS,
+  extractManagedObjectKeys,
   parseManagedObjectKey,
-} from "./presign";
+  safeDecode,
+} from "../../shared/storage/object-keys";
 
 /**
  * R2에 남은 고아 객체(어떤 행도 가리키지 않는 업로드)를 정리한다.
@@ -51,34 +53,6 @@ const REFERENCE_QUERIES = [
   "SELECT notices AS a FROM graduation_snap_content",
   "SELECT object_key AS a FROM multipart_uploads",
 ] as const;
-
-const MANAGED_KEY_PATTERN = new RegExp(
-  `(?:${MANAGED_UPLOAD_RESOURCE_PATHS.join("|")})/[A-Za-z0-9_-]{1,120}/[a-z]+/[A-Za-z0-9._-]{1,160}`,
-  "g",
-);
-
-const safeDecode = (value: string): string => {
-  try {
-    return decodeURIComponent(value);
-  } catch {
-    return value;
-  }
-};
-
-/** 문자열 안의 관리 형식 객체 키를 모두 찾는다(URL 인코딩된 형태 포함). */
-export const extractManagedObjectKeys = (value: unknown): string[] => {
-  if (typeof value !== "string" || value.length === 0) {
-    return [];
-  }
-
-  const keys = new Set<string>();
-  for (const candidate of [value, safeDecode(value)]) {
-    for (const match of candidate.matchAll(MANAGED_KEY_PATTERN)) {
-      keys.add(match[0]);
-    }
-  }
-  return [...keys];
-};
 
 /** 살아 있는(soft delete되지 않은) 행이 담고 있는 모든 참조 문자열. */
 const readLiveReferenceValues = async (
@@ -144,14 +118,19 @@ type SweepState = { cursors: Partial<Record<string, string>> };
 const readSweepState = async (bucket: SweepBucket): Promise<SweepState> => {
   try {
     const object = await bucket.get(ORPHAN_SWEEP_STATE_KEY);
-    const parsed = object ? ((await object.json()) as Partial<SweepState>) : null;
+    const parsed = object
+      ? ((await object.json()) as Partial<SweepState>)
+      : null;
     return { cursors: parsed?.cursors ?? {} };
   } catch {
     return { cursors: {} };
   }
 };
 
-const saveSweepState = async (bucket: SweepBucket, state: SweepState): Promise<void> => {
+const saveSweepState = async (
+  bucket: SweepBucket,
+  state: SweepState,
+): Promise<void> => {
   try {
     await bucket.put(ORPHAN_SWEEP_STATE_KEY, JSON.stringify(state), {
       httpMetadata: { contentType: "application/json" },
@@ -169,7 +148,10 @@ const listPrefixPages = async (
   bucket: SweepBucket,
   prefix: string,
   startCursor: string | undefined,
-): Promise<{ objects: { key: string; uploadedAt: number }[]; nextCursor?: string }> => {
+): Promise<{
+  objects: { key: string; uploadedAt: number }[];
+  nextCursor?: string;
+}> => {
   const objects: { key: string; uploadedAt: number }[] = [];
   let cursor = startCursor;
   for (let page = 0; page < R2_LIST_MAX_PAGES_PER_PREFIX; page += 1) {
@@ -193,7 +175,10 @@ const listPrefixPages = async (
 const listManagedObjects = async (
   bucket: SweepBucket,
   state: SweepState,
-): Promise<{ objects: { key: string; uploadedAt: number }[]; nextState: SweepState }> => {
+): Promise<{
+  objects: { key: string; uploadedAt: number }[];
+  nextState: SweepState;
+}> => {
   const objects: { key: string; uploadedAt: number }[] = [];
   const nextState: SweepState = { cursors: {} };
   for (const resourcePath of MANAGED_UPLOAD_RESOURCE_PATHS) {
@@ -237,7 +222,10 @@ export const runR2OrphanSweep = async (input: {
   // 참조 수집이 실패하면 예외가 그대로 전파되어 아래 삭제 단계에 도달하지 않는다.
   const referenced = await collectReferencedObjectKeys(input.database);
   const previousState = await readSweepState(input.bucket);
-  const { objects, nextState } = await listManagedObjects(input.bucket, previousState);
+  const { objects, nextState } = await listManagedObjects(
+    input.bucket,
+    previousState,
+  );
 
   const orphans = objects
     .filter(
@@ -250,7 +238,9 @@ export const runR2OrphanSweep = async (input: {
 
   const toDelete = input.enabled ? orphans.slice(0, maxDeletes) : [];
   for (let index = 0; index < toDelete.length; index += R2_DELETE_BATCH_SIZE) {
-    await input.bucket.delete(toDelete.slice(index, index + R2_DELETE_BATCH_SIZE));
+    await input.bucket.delete(
+      toDelete.slice(index, index + R2_DELETE_BATCH_SIZE),
+    );
   }
 
   // 한 번에 지울 수 있는 수를 넘겨 남은 고아가 있는 접두사는 커서를 전진시키지 않는다.
@@ -283,7 +273,10 @@ export const runR2OrphanSweep = async (input: {
   logger.info({
     event: "r2.orphan_sweep.completed",
     ...result,
-    sampleKeys: (input.enabled ? toDelete : orphans).slice(0, LOGGED_SAMPLE_SIZE),
+    sampleKeys: (input.enabled ? toDelete : orphans).slice(
+      0,
+      LOGGED_SAMPLE_SIZE,
+    ),
   });
   return result;
 };

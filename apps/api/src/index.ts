@@ -4,7 +4,7 @@ import { createApp } from "./app";
 import type { Bindings } from "./shared/env/bindings";
 import { createDb, resolveD1Database } from "./platform/db/client";
 import { resolveR2Bucket } from "./platform/storage/r2-client";
-import { runR2OrphanSweep } from "./lib/storage/orphan-sweep";
+import { runR2OrphanSweep } from "./platform/storage/orphan-sweep";
 import {
   ANALYTICS_EVENT_RETENTION_MS,
   createVisitorEventRepository,

@@ -1,7 +1,7 @@
 import type { Context } from "hono";
 import type { HonoAppEnv } from "../../shared/env/bindings";
 import type { AppDependencies } from "../services/dependencies";
-import { collectRemovedObjectKeys } from "../storage/removed-upload-cleanup";
+import { collectRemovedObjectKeys } from "../../shared/storage/object-keys";
 import { runNonCriticalTask } from "./non-critical";
 
 /**
