@@ -197,7 +197,7 @@ test("다른 관리자가 먼저 저장했으면 덮어쓰지 않고 알려 주�
 });
 
 test(
-  "홈 첫 화면을 졸업스냅, 특정 전시로 바꾸고 다시 최근 전시로 되돌린다",
+  "홈 첫 화면을 졸업스냅, 졸업스냅 + 전시로 직접 고르고 다시 최근 전시로 되돌린다",
   { tag: PUBLIC_CACHE_WRITE },
   async ({ page, context, request }, testInfo) => {
     const namespace = `${testInfo.project.name}-w${testInfo.parallelIndex}-home-hero`;
@@ -209,31 +209,38 @@ test(
     const hero = page.getByTestId("home-hero-settings");
     await expect(page.getByTestId("home-hero-type-latest-exhibition")).toBeChecked();
 
-    await page.getByTestId("home-hero-type-graduation-snap").check();
+    await page.getByTestId("home-hero-type-custom").check();
+    const add = page.getByTestId("home-hero-item-add");
+    await add.selectOption("graduation_snap");
     await page.getByTestId("home-hero-save").click();
     await expect(hero.getByText("홈 첫 화면 설정을 저장했습니다.")).toBeVisible();
     let state = await getMockState(request, namespace);
-    expect(state.siteSettings.homeHeroType).toBe("graduation_snap");
+    expect(state.siteSettings.homeHeroType).toBe("custom");
     expect(state.siteSettings.homeHeroTargetId).toBeNull();
+    expect(state.siteSettings.homeHeroItems).toEqual([{ type: "graduation_snap" }]);
 
-    // 특정 전시를 고르면 공개 전시 목록이 최근 것부터 제목과 날짜로 나온다. 대상은 UUID 여야 해서
+    // 전시 묶음에는 공개 전시 목록이 최근 것부터 제목과 날짜로 나온다. 대상은 UUID 여야 해서
     // 모의 API 의 exh-1 대신 히어로용 전시(UUID)를 고른다.
-    await page.getByTestId("home-hero-type-exhibition").check();
-    const target = page.getByTestId("home-hero-exhibition-add");
-    await expect(target.locator("option").nth(1)).toHaveText("정기 사진전 · 2025.08.10");
-    await expect(target.locator(`option[value="${HERO_EXHIBITION_ID}"]`)).toHaveText(
-      "가을 소전시 · 2024.11.05",
-    );
-    await target.selectOption(HERO_EXHIBITION_ID);
+    await expect(add.locator("option").nth(1)).toHaveText("정기 사진전 · 2025.08.10");
+    await expect(
+      add.locator(
+        `optgroup[label="전시"] option[value="exhibition:${HERO_EXHIBITION_ID}"]`,
+      ),
+    ).toHaveText("가을 소전시 · 2024.11.05");
+    await add.selectOption(`exhibition:${HERO_EXHIBITION_ID}`);
     await page.getByTestId("home-hero-save").click();
     await expect(hero.getByText("홈 첫 화면 설정을 저장했습니다.")).toBeVisible();
     state = await getMockState(request, namespace);
-    expect(state.siteSettings.homeHeroType).toBe("exhibition");
+    expect(state.siteSettings.homeHeroType).toBe("custom");
     expect(state.siteSettings.homeHeroTargetId).toBeNull();
-    expect(state.siteSettings.homeHeroExhibitionIds).toEqual([HERO_EXHIBITION_ID]);
+    expect(state.siteSettings.homeHeroExhibitionIds).toEqual([]);
+    expect(state.siteSettings.homeHeroItems).toEqual([
+      { type: "graduation_snap" },
+      { type: "exhibition", id: HERO_EXHIBITION_ID },
+    ]);
 
     await page.getByTestId("home-hero-type-latest-exhibition").check();
-    await expect(page.getByTestId("home-hero-exhibitions")).toHaveCount(0);
+    await expect(page.getByTestId("home-hero-items")).toHaveCount(0);
     await page.getByTestId("home-hero-save").click();
     await expect(hero.getByText("홈 첫 화면 설정을 저장했습니다.")).toBeVisible();
 
@@ -241,6 +248,7 @@ test(
     expect(state.siteSettings.homeHeroType).toBe("latest_exhibition");
     expect(state.siteSettings.homeHeroTargetId).toBeNull();
     expect(state.siteSettings.homeHeroExhibitionIds).toEqual([]);
+    expect(state.siteSettings.homeHeroItems).toEqual([]);
     // 기본 설정 칸은 건드리지 않는다
     expect({ ...state.siteSettings, homeHeroType: null, homeHeroTargetId: null }).toEqual(
       {

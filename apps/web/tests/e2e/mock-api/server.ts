@@ -21,6 +21,7 @@ import {
   type ApiGraduationSnap,
 } from "@yonyoung/contracts/graduation-snap";
 import {
+  apiHomeHeroItemSchema,
   apiHomeHeroTypeSchema,
   validateHomeHeroInput,
 } from "@yonyoung/contracts/site-settings";
@@ -310,12 +311,13 @@ const requireLeadershipRole = (response: ServerResponse, role: MockRole): boolea
 };
 
 // 실제 API처럼 홈 히어로 종류와 대상은 함께 보내야 하고, 활동일 때만 대상이, 전시일 때만
-// 전시 목록이 있다.
+// 전시 목록이, 직접 고르기일 때만 직접 고르기 목록이 있다.
 const homeHeroPatchSchema = z
   .object({
     homeHeroType: apiHomeHeroTypeSchema.optional(),
     homeHeroTargetId: z.string().nullable().optional(),
     homeHeroExhibitionIds: z.array(z.string()).optional(),
+    homeHeroItems: z.array(apiHomeHeroItemSchema).optional(),
   })
   .superRefine(validateHomeHeroInput);
 
@@ -1666,11 +1668,15 @@ const handleRequest = async (
         return;
       }
       Object.assign(state.siteSettings, body ?? {});
-      // 실제 API처럼 전시가 아닌 종류로 바꾸면 전시 목록을 비운다.
+      // 실제 API처럼 그 목록을 쓰지 않는 종류로 바꾸면 전시 목록·직접 고르기 목록을 비운다.
       if (heroCheck.data.homeHeroType !== undefined) {
         state.siteSettings.homeHeroExhibitionIds =
           heroCheck.data.homeHeroType === "exhibition"
             ? (heroCheck.data.homeHeroExhibitionIds ?? [])
+            : [];
+        state.siteSettings.homeHeroItems =
+          heroCheck.data.homeHeroType === "custom"
+            ? (heroCheck.data.homeHeroItems ?? [])
             : [];
       }
       sendData(response, state.siteSettings);

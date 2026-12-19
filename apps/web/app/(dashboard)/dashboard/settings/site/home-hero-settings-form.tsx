@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  HOME_HERO_EXHIBITION_MAX,
+  HOME_HERO_ITEM_MAX,
+  homeHeroItemKey,
+  type ApiHomeHeroItem,
   type ApiHomeHeroType,
 } from "@yonyoung/contracts/site-settings";
 import { apiUpdateSiteSettingsInputSchema } from "@yonyoung/contracts/schemas";
@@ -26,8 +28,11 @@ const smallButtonClassName =
 const dangerSmallButtonClassName =
   "inline-flex min-h-9 items-center rounded-lg border border-danger-hairline bg-surface px-2.5 text-xs font-semibold text-danger-text transition hover:bg-danger-soft disabled:cursor-not-allowed disabled:opacity-50";
 
+/** 이 폼이 저장하는 종류. 옛 종류(exhibition·activity·graduation_snap)는 직접 고르기로 옮겨 보여 준다. */
+type FormHeroType = Extract<ApiHomeHeroType, "latest_exhibition" | "custom">;
+
 type HeroChoice = {
-  type: ApiHomeHeroType;
+  type: FormHeroType;
   testId: string;
   label: string;
   description: string;
@@ -41,31 +46,66 @@ const HERO_CHOICES: HeroChoice[] = [
     description: "가장 최근 전시를 보여 줍니다. 새 전시를 올리면 저절로 바뀝니다.",
   },
   {
-    type: "exhibition",
-    testId: "home-hero-type-exhibition",
-    label: "특정 전시",
-    description: `고른 전시를 보여 줍니다. 여러 개(최대 ${HOME_HERO_EXHIBITION_MAX}개)를 고르면 7초마다 차례로 넘어갑니다.`,
-  },
-  {
-    type: "activity",
-    testId: "home-hero-type-activity",
-    label: "특정 활동",
-    description: "고른 활동 기록 하나를 보여 줍니다.",
-  },
-  {
-    type: "graduation_snap",
-    testId: "home-hero-type-graduation-snap",
-    label: "졸업스냅 프로젝트",
-    description: "졸업스냅 포스터와 신청 안내를 보여 줍니다.",
+    type: "custom",
+    testId: "home-hero-type-custom",
+    label: "직접 고르기",
+    description: `전시·활동·졸업스냅을 섞어 최대 ${HOME_HERO_ITEM_MAX}개까지 고릅니다. 여러 개면 7초마다 차례로 넘어갑니다.`,
   },
 ];
 
+const ITEM_KIND_LABELS: Record<ApiHomeHeroItem["type"], string> = {
+  exhibition: "전시",
+  activity: "활동",
+  graduation_snap: "졸업스냅",
+};
+
+const GRADUATION_SNAP_TITLE = "졸업스냅 프로젝트";
+
+/** 추가 select 의 값(`homeHeroItemKey`)을 항목으로 되돌린다. */
+const parseItemKey = (key: string): ApiHomeHeroItem | null => {
+  if (key === "graduation_snap") {
+    return { type: "graduation_snap" };
+  }
+  const [type, ...rest] = key.split(":");
+  const id = rest.join(":");
+  if ((type === "exhibition" || type === "activity") && id !== "") {
+    return { type, id };
+  }
+  return null;
+};
+
+/**
+ * 저장된 설정을 직접 고르기 목록으로 옮긴다. 옛 종류는 그 내용을 목록으로 미리 채우고,
+ * 최근 전시(자동)는 빈 목록이다.
+ */
+const toInitialItems = (
+  type: ApiHomeHeroType,
+  targetId: string | null,
+  exhibitionIds: string[],
+  items: ApiHomeHeroItem[],
+): ApiHomeHeroItem[] => {
+  switch (type) {
+    case "custom":
+      return items;
+    case "exhibition":
+      return exhibitionIds.map((id) => ({ type: "exhibition", id }));
+    case "activity":
+      return targetId ? [{ type: "activity", id: targetId }] : [];
+    case "graduation_snap":
+      return [{ type: "graduation_snap" }];
+    case "latest_exhibition":
+      return [];
+  }
+};
+
 type HomeHeroSettingsFormProps = {
   initialType: ApiHomeHeroType;
-  /** 활동일 때 고른 활동 id */
+  /** 옛 종류 activity 일 때 고른 활동 id */
   initialTargetId: string | null;
-  /** 전시일 때 고른 전시 id 목록(보여 줄 순서대로) */
+  /** 옛 종류 exhibition 일 때 고른 전시 id 목록(보여 줄 순서대로) */
   initialExhibitionIds: string[];
+  /** custom 일 때 고른 목록(보여 줄 순서대로) */
+  initialItems: ApiHomeHeroItem[];
   /** 공개 전시 목록(최근 것부터). */
   exhibitions: HomeHeroTargetOption[];
   /** 공개 활동 목록(최근 것부터). */
@@ -73,86 +113,102 @@ type HomeHeroSettingsFormProps = {
 };
 
 /**
- * 홈 첫 화면(히어로)에 무엇을 보여 줄지 고른다.
+ * 홈 첫 화면(히어로)에 무엇을 보여 줄지 고른다. 최근 전시(자동)이거나, 전시·활동·졸업스냅을
+ * 섞어 직접 고른 목록이다.
  * 기본 설정 폼과 따로 저장한다 — 두 폼이 서로의 값을 덮어쓰지 않도록 각자 자기 칸만 보낸다.
  */
 export default function HomeHeroSettingsForm({
   initialType,
   initialTargetId,
   initialExhibitionIds,
+  initialItems,
   exhibitions,
   activities,
 }: HomeHeroSettingsFormProps) {
   const router = useRouter();
   const isMounted = useIsMounted();
-  const [heroType, setHeroType] = useState(initialType);
-  // 종류를 오가도 고른 대상이 남도록 전시·활동을 따로 기억한다.
-  const [exhibitionIds, setExhibitionIds] = useState(
-    initialType === "exhibition" ? initialExhibitionIds : [],
+  const isLegacyType =
+    initialType === "exhibition" ||
+    initialType === "activity" ||
+    initialType === "graduation_snap";
+  const [heroType, setHeroType] = useState<FormHeroType>(
+    initialType === "latest_exhibition" ? "latest_exhibition" : "custom",
   );
-  const [activityId, setActivityId] = useState(
-    initialType === "activity" ? (initialTargetId ?? "") : "",
+  // 종류를 오가도 고른 목록이 남는다.
+  const [items, setItems] = useState(() =>
+    toInitialItems(initialType, initialTargetId, initialExhibitionIds, initialItems),
   );
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const isFormDisabled = !isMounted || isSaving;
-  // 저장된 대상이 지워졌거나 비공개가 되면 목록에 없다. 공개 홈은 그동안 그것을 건너뛴다.
-  const isActivityMissing =
-    activityId !== "" && !activities.some((option) => option.id === activityId);
-  const findExhibition = (id: string) => exhibitions.find((option) => option.id === id);
-  const hasMissingExhibition = exhibitionIds.some((id) => !findExhibition(id));
-  const isExhibitionListFull = exhibitionIds.length >= HOME_HERO_EXHIBITION_MAX;
+  // 저장된 전시·활동이 지워졌거나 비공개가 되면 목록에 없다. 공개 홈은 그동안 그것을 건너뛴다.
+  const findOption = (item: ApiHomeHeroItem): HomeHeroTargetOption | undefined => {
+    switch (item.type) {
+      case "exhibition":
+        return exhibitions.find((option) => option.id === item.id);
+      case "activity":
+        return activities.find((option) => option.id === item.id);
+      case "graduation_snap":
+        return { id: item.type, title: GRADUATION_SNAP_TITLE, dateLabel: "" };
+    }
+  };
+  const hasMissingItem = items.some((item) => !findOption(item));
+  const isListFull = items.length >= HOME_HERO_ITEM_MAX;
+  const chosenKeys = new Set(items.map(homeHeroItemKey));
   const addableExhibitions = exhibitions.filter(
-    (option) => !exhibitionIds.includes(option.id),
+    (option) => !chosenKeys.has(homeHeroItemKey({ type: "exhibition", id: option.id })),
   );
+  const addableActivities = activities.filter(
+    (option) => !chosenKeys.has(homeHeroItemKey({ type: "activity", id: option.id })),
+  );
+  const canAddGraduationSnap = !chosenKeys.has("graduation_snap");
 
   const clearMessages = () => {
     setErrorMessage(null);
     setSuccessMessage(null);
   };
-  const addExhibition = (id: string) => {
-    if (id === "" || exhibitionIds.includes(id) || isExhibitionListFull) {
+  const addItem = (key: string) => {
+    const item = parseItemKey(key);
+    if (!item || chosenKeys.has(homeHeroItemKey(item)) || isListFull) {
       return;
     }
-    setExhibitionIds([...exhibitionIds, id]);
+    setItems([...items, item]);
     clearMessages();
   };
-  const moveExhibition = (index: number, delta: -1 | 1) => {
-    const next = [...exhibitionIds];
+  const moveItem = (index: number, delta: -1 | 1) => {
+    const next = [...items];
     const [moved] = next.splice(index, 1);
     if (moved === undefined) {
       return;
     }
     next.splice(index + delta, 0, moved);
-    setExhibitionIds(next);
+    setItems(next);
     clearMessages();
   };
-  const removeExhibition = (index: number) => {
-    setExhibitionIds(exhibitionIds.filter((_, itemIndex) => itemIndex !== index));
+  const removeItem = (index: number) => {
+    setItems(items.filter((_, itemIndex) => itemIndex !== index));
     clearMessages();
   };
 
   const handleSubmit = async () => {
     setErrorMessage(null);
     setSuccessMessage(null);
+    // 옛 종류의 칸(대상·전시 목록)은 비워 보낸다. 서버도 custom 이 아니면 목록을 비운다.
     const payload = {
       homeHeroType: heroType,
-      homeHeroTargetId: heroType === "activity" && activityId !== "" ? activityId : null,
-      homeHeroExhibitionIds: heroType === "exhibition" ? exhibitionIds : [],
+      homeHeroTargetId: null,
+      homeHeroExhibitionIds: [],
+      homeHeroItems: heroType === "custom" ? items : [],
     };
     const parsed = apiUpdateSiteSettingsInputSchema.safeParse(payload);
     if (!parsed.success) {
       setErrorMessage(parsed.error.issues[0]?.message ?? "입력값을 확인해 주세요.");
       return;
     }
-    if (heroType === "activity" && isActivityMissing) {
-      setErrorMessage("목록에 있는 활동을 골라 주세요.");
-      return;
-    }
-    if (heroType === "exhibition" && hasMissingExhibition) {
-      setErrorMessage("목록에서 찾지 못한 전시를 빼 주세요.");
+    if (heroType === "custom" && hasMissingItem) {
+      setErrorMessage("목록에서 찾지 못한 항목을 빼 주세요.");
       return;
     }
 
@@ -224,69 +280,89 @@ export default function HomeHeroSettingsForm({
           ))}
         </fieldset>
 
-        {heroType === "exhibition" ? (
-          <div className="flex flex-col gap-2" data-testid="home-hero-exhibitions">
-            <span className="text-sm font-semibold text-ink-secondary">보여 줄 전시</span>
+        {heroType === "custom" ? (
+          <div className="flex flex-col gap-2" data-testid="home-hero-items">
+            <span className="text-sm font-semibold text-ink-secondary">보여 줄 것</span>
             <span className="text-xs text-ink-muted">
-              위에서부터 차례로 보여 줍니다. 최대 {HOME_HERO_EXHIBITION_MAX}개까지 고를 수
-              있습니다.
+              위에서부터 차례로 보여 줍니다. 전시·활동·졸업스냅을 섞어 최대{" "}
+              {HOME_HERO_ITEM_MAX}개까지 고를 수 있습니다.
             </span>
-            {exhibitionIds.length > 0 ? (
+            {isLegacyType ? (
+              <span
+                className="text-xs text-ink-muted"
+                data-testid="home-hero-legacy-notice"
+              >
+                예전 방식으로 저장된 설정을 이 목록으로 옮겨 보여 줍니다. 저장하면 직접
+                고르기로 저장됩니다.
+              </span>
+            ) : null}
+            {items.length > 0 ? (
               <ol className="space-y-2">
-                {exhibitionIds.map((id, index) => {
-                  const option = findExhibition(id);
-                  const itemLabel = option ? option.title : `${index + 1}번째 전시`;
+                {items.map((item, index) => {
+                  const option = findOption(item);
+                  const kindLabel = ITEM_KIND_LABELS[item.type];
+                  const itemLabel = option
+                    ? option.title
+                    : `${index + 1}번째 ${kindLabel}`;
                   return (
                     <li
-                      key={id}
+                      key={homeHeroItemKey(item)}
                       className="flex flex-wrap items-center gap-2 rounded-lg border border-hairline px-3 py-2"
-                      data-testid={`home-hero-exhibition-item-${index}`}
-                      data-exhibition-id={id}
+                      data-testid={`home-hero-item-${index}`}
+                      data-item-key={homeHeroItemKey(item)}
                     >
                       <span className="w-5 text-xs tabular-nums text-ink-muted">
                         {index + 1}
                       </span>
+                      <span
+                        className="shrink-0 rounded border border-hairline px-1.5 py-0.5 text-xs font-semibold text-ink-secondary"
+                        data-testid={`home-hero-item-${index}-kind`}
+                      >
+                        {kindLabel}
+                      </span>
                       {option ? (
                         <span className="min-w-0 flex-1 text-sm text-ink">
-                          {option.title} · {option.dateLabel}
+                          {option.dateLabel
+                            ? `${option.title} · ${option.dateLabel}`
+                            : option.title}
                         </span>
                       ) : (
                         <span
                           className="min-w-0 flex-1 text-xs text-warning-text"
-                          data-testid="home-hero-exhibition-missing"
+                          data-testid="home-hero-item-missing"
                         >
-                          목록에서 찾지 못한 전시입니다(지워졌을 수 있습니다). 공개 홈은
-                          이 전시를 건너뜁니다.
+                          목록에서 찾지 못한 {kindLabel}입니다(지워졌거나 비공개일 수
+                          있습니다). 공개 홈은 이 항목을 건너뜁니다.
                         </span>
                       )}
                       <div className="flex shrink-0 gap-1.5">
                         <button
                           type="button"
                           className={smallButtonClassName}
-                          onClick={() => moveExhibition(index, -1)}
+                          onClick={() => moveItem(index, -1)}
                           disabled={isFormDisabled || index === 0}
                           aria-label={`${itemLabel} 위로`}
-                          data-testid={`home-hero-exhibition-item-${index}-up`}
+                          data-testid={`home-hero-item-${index}-up`}
                         >
                           위로
                         </button>
                         <button
                           type="button"
                           className={smallButtonClassName}
-                          onClick={() => moveExhibition(index, 1)}
-                          disabled={isFormDisabled || index === exhibitionIds.length - 1}
+                          onClick={() => moveItem(index, 1)}
+                          disabled={isFormDisabled || index === items.length - 1}
                           aria-label={`${itemLabel} 아래로`}
-                          data-testid={`home-hero-exhibition-item-${index}-down`}
+                          data-testid={`home-hero-item-${index}-down`}
                         >
                           아래로
                         </button>
                         <button
                           type="button"
                           className={dangerSmallButtonClassName}
-                          onClick={() => removeExhibition(index)}
+                          onClick={() => removeItem(index)}
                           disabled={isFormDisabled}
                           aria-label={`${itemLabel} 빼기`}
-                          data-testid={`home-hero-exhibition-item-${index}-remove`}
+                          data-testid={`home-hero-item-${index}-remove`}
                         >
                           빼기
                         </button>
@@ -297,66 +373,58 @@ export default function HomeHeroSettingsForm({
               </ol>
             ) : null}
             <label className="flex flex-col gap-2">
-              <span className="sr-only">전시 추가</span>
+              <span className="sr-only">보여 줄 것 추가</span>
               <select
                 value=""
-                onChange={(event) => addExhibition(event.target.value)}
-                disabled={isFormDisabled || isExhibitionListFull}
+                onChange={(event) => addItem(event.target.value)}
+                disabled={isFormDisabled || isListFull}
                 className={selectClassName}
-                data-testid="home-hero-exhibition-add"
+                data-testid="home-hero-item-add"
               >
                 <option value="">
-                  {isExhibitionListFull
-                    ? `최대 ${HOME_HERO_EXHIBITION_MAX}개까지 고를 수 있습니다`
-                    : "전시를 추가하세요"}
+                  {isListFull
+                    ? `최대 ${HOME_HERO_ITEM_MAX}개까지 고를 수 있습니다`
+                    : "전시·활동·졸업스냅을 추가하세요"}
                 </option>
-                {addableExhibitions.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {option.title} · {option.dateLabel}
-                  </option>
-                ))}
+                {addableExhibitions.length > 0 ? (
+                  <optgroup label="전시">
+                    {addableExhibitions.map((option) => (
+                      <option
+                        key={option.id}
+                        value={homeHeroItemKey({ type: "exhibition", id: option.id })}
+                      >
+                        {option.title} · {option.dateLabel}
+                      </option>
+                    ))}
+                  </optgroup>
+                ) : null}
+                {addableActivities.length > 0 ? (
+                  <optgroup label="활동">
+                    {addableActivities.map((option) => (
+                      <option
+                        key={option.id}
+                        value={homeHeroItemKey({ type: "activity", id: option.id })}
+                      >
+                        {option.title} · {option.dateLabel}
+                      </option>
+                    ))}
+                  </optgroup>
+                ) : null}
+                {canAddGraduationSnap ? (
+                  <optgroup label="졸업스냅">
+                    <option value={homeHeroItemKey({ type: "graduation_snap" })}>
+                      {GRADUATION_SNAP_TITLE}
+                    </option>
+                  </optgroup>
+                ) : null}
               </select>
             </label>
-            {exhibitions.length === 0 ? (
+            {exhibitions.length === 0 && activities.length === 0 ? (
               <span className="text-xs text-ink-muted">
-                고를 수 있는 공개 전시가 없습니다.
+                고를 수 있는 공개 전시·활동이 없습니다.
               </span>
             ) : null}
           </div>
-        ) : null}
-
-        {heroType === "activity" ? (
-          <label className="flex flex-col gap-2">
-            <span className="text-sm font-semibold text-ink-secondary">보여 줄 활동</span>
-            <select
-              value={isActivityMissing ? "" : activityId}
-              onChange={(event) => setActivityId(event.target.value)}
-              disabled={isFormDisabled}
-              className={selectClassName}
-              data-testid="home-hero-target"
-            >
-              <option value="">활동을 고르세요</option>
-              {activities.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.title} · {option.dateLabel}
-                </option>
-              ))}
-            </select>
-            {activities.length === 0 ? (
-              <span className="text-xs text-ink-muted">
-                고를 수 있는 공개 활동이 없습니다.
-              </span>
-            ) : null}
-            {isActivityMissing ? (
-              <span
-                className="text-xs text-warning-text"
-                data-testid="home-hero-target-missing"
-              >
-                저장된 활동을 목록에서 찾지 못했습니다(지워졌을 수 있습니다). 지금 홈에는
-                최근 전시가 보입니다.
-              </span>
-            ) : null}
-          </label>
         ) : null}
 
         <div className="flex justify-end">

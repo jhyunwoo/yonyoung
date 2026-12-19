@@ -97,20 +97,27 @@ const toGraduationSnapFeature = (snap: ApiGraduationSnap): HeroFeature => {
   };
 };
 
-/** 히어로가 보여 줄 전시들(포스터 크기를 읽을 대상), 그리는 순서대로. 전시가 아니면 빈 목록. */
+/**
+ * 히어로가 보여 줄 전시들(포스터 크기를 읽을 대상), 그리는 순서대로. 전시가 없으면 빈 목록.
+ * 직접 고르기는 섞인 장 중 전시만 골라 낸다.
+ */
 export const getHeroExhibitions = (hero: PublicHomeHero): ApiExhibition[] => {
   switch (hero.type) {
     case "latest_exhibition":
       return hero.exhibition ? [hero.exhibition] : [];
     case "exhibition":
       return hero.exhibitions;
+    case "custom":
+      return hero.items.flatMap((item) =>
+        item.type === "exhibition" ? [item.exhibition] : [],
+      );
     default:
       return [];
   }
 };
 
 /**
- * 사이트 설정으로 고른 히어로를 그릴 모양으로 바꾼다. 고른 전시가 여럿이면 여러 장(차례로 넘긴다),
+ * 사이트 설정으로 고른 히어로를 그릴 모양으로 바꾼다. 고른 것이 여럿이면 여러 장(차례로 넘긴다),
  * 보여 줄 전시가 하나도 없으면 빈 목록.
  * `exhibitionPosterDimensions` 는 `getHeroExhibitions` 순서대로 읽은 포스터 원본 크기(모르면 null)다.
  */
@@ -128,5 +135,22 @@ export const toHeroFeatures = (
       return [toActivityFeature(hero.activity)];
     case "graduation_snap":
       return [toGraduationSnapFeature(hero.graduationSnap)];
+    case "custom": {
+      // 포스터 크기는 전시 장에만 있으므로 전시 장의 차례로 짝짓는다.
+      let exhibitionIndex = 0;
+      return hero.items.map((item) => {
+        switch (item.type) {
+          case "exhibition":
+            return toExhibitionFeature(
+              item.exhibition,
+              exhibitionPosterDimensions[exhibitionIndex++] ?? null,
+            );
+          case "activity":
+            return toActivityFeature(item.activity);
+          case "graduation_snap":
+            return toGraduationSnapFeature(item.graduationSnap);
+        }
+      });
+    }
   }
 };

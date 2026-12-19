@@ -821,6 +821,34 @@ describe("public routes", () => {
     ]);
   });
 
+  it("공개 사이트 설정은 직접 고른 홈 히어로 목록을 순서대로 내보낸다", async () => {
+    const homeHeroItems = [
+      { type: "graduation_snap" as const },
+      { type: "activity" as const, id: IDs.activity },
+      { type: "exhibition" as const, id: IDs.exhibition },
+    ];
+    const app = createTestApp({
+      actor: null,
+      dataService: createDataServiceMock({
+        getSiteSettings: async () =>
+          createSiteSettings({
+            homeHeroType: "custom",
+            homeHeroTargetId: null,
+            homeHeroItems,
+          }),
+      }),
+    });
+
+    const response = await app.request("/api/public/site-settings");
+    const body = await readJson<{
+      data: { homeHeroType: string; homeHeroItems: unknown[] };
+    }>(response);
+
+    expect(response.status).toBe(200);
+    expect(body.data.homeHeroType).toBe("custom");
+    expect(body.data.homeHeroItems).toEqual(homeHeroItems);
+  });
+
   it("공개 졸업스냅 내용은 비로그인 상태에서도 조회할 수 있다", async () => {
     const getGraduationSnap = fn(async () =>
       createGraduationSnap({ title: "2027 졸업스냅 프로젝트" }),

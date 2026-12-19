@@ -94,6 +94,32 @@ These settings cannot be inferred from Git and must be confirmed during cutover.
   `pnpm db:migrate:remote` step; it is never run as a build side effect and is
   safe to re-run.
 
+### Pending schema migration: 0020 before the API deploy, web after the API
+
+`0020_home_hero_items` adds `site_settings.home_hero_items` (`NOT NULL DEFAULT
+'[]'`, a JSON array of `{ "type": "exhibition" | "activity", "id" }` or
+`{ "type": "graduation_snap" }`) for the new home hero type `custom`
+(exhibitions, activities and the graduation snap mixed, rotated in order). It
+moves no data: existing `latest_exhibition` / `exhibition` / `activity` /
+`graduation_snap` settings keep working as they are, and a setting only becomes
+`custom` when an admin saves the home hero form of the new web.
+
+- Order: `pnpm db:migrate:remote` → deploy the API → then merge the web. The new
+  API reads the new column and would fail every site settings read without it.
+- Why no data migration: the web ships after the API. The old web only knows
+  the four old types, so if a stored value became `custom` it would fail to
+  parse the whole site settings response and fall back to
+  `DEFAULT_SITE_SETTINGS` (placeholder donate account and footer contacts).
+- Until the new web is live, do not set `homeHeroType: "custom"` through the
+  API or the dashboard MCP `update_site_settings` tool, for the same reason.
+- Before rolling the web back to a version without `custom`, save the home
+  hero as "최근 전시 (자동)" first.
+- If the web goes out before the API by mistake, saving "직접 고르기" fails with
+  400 (the old API rejects `custom`); nothing is stored and the public home is
+  unchanged.
+- Demo order: `wrangler d1 migrations apply yonyoung-db-dev --remote --env demo`
+  → deploy the demo API → then push `dev` (the web deploys automatically).
+
 ### Pending schema migration: 0019 before the API deploy
 
 `0019_home_hero_exhibition_ids` adds `site_settings.home_hero_exhibition_ids`

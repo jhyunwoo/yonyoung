@@ -21,7 +21,10 @@ test.describe.configure({ mode: "serial" });
 
 type HeroChoice = "latest-exhibition" | "exhibition" | "activity" | "graduation-snap";
 
-/** 활동은 대상 하나, 전시는 보여 줄 순서대로 여러 개를 고른다. */
+/**
+ * 활동은 대상 하나, 전시는 보여 줄 순서대로 여러 개를 고른다. 설정 화면에는 이제 최근 전시(자동)와
+ * 직접 고르기만 있으므로, 전시·활동·졸업스냅은 직접 고르기 목록에 그것만 넣어 고른다.
+ */
 const chooseHomeHero = async (
   page: Page,
   context: BrowserContext,
@@ -31,18 +34,22 @@ const chooseHomeHero = async (
   await setMockSession(context, { role: "president", namespace: "default" });
   await page.goto("/dashboard/settings/site", { waitUntil: "domcontentloaded" });
   const hero = page.getByTestId("home-hero-settings");
-  await page.getByTestId(`home-hero-type-${choice}`).check();
-  if (choice === "exhibition") {
+  if (choice === "latest-exhibition") {
+    await page.getByTestId("home-hero-type-latest-exhibition").check();
+  } else {
+    await page.getByTestId("home-hero-type-custom").check();
     // 저장된 목록을 비우고 새로 고른다.
-    const remove = page.getByTestId("home-hero-exhibition-item-0-remove");
+    const remove = page.getByTestId("home-hero-item-0-remove");
     while ((await remove.count()) > 0) {
       await remove.click();
     }
-    for (const id of targetIds) {
-      await page.getByTestId("home-hero-exhibition-add").selectOption(id);
+    const add = page.getByTestId("home-hero-item-add");
+    if (choice === "graduation-snap") {
+      await add.selectOption("graduation_snap");
     }
-  } else if (targetIds[0]) {
-    await page.getByTestId("home-hero-target").selectOption(targetIds[0]);
+    for (const id of targetIds) {
+      await add.selectOption(`${choice}:${id}`);
+    }
   }
   await page.getByTestId("home-hero-save").click();
   await expect(hero.getByText("홈 첫 화면 설정을 저장했습니다.")).toBeVisible();

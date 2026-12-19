@@ -37,6 +37,7 @@ exports[`openapi contract > 경로/메서드/operationId/스키마 구조가 리
     "ApiGraduationSnapNotice",
     "ApiGraduationSnapPackage",
     "ApiGraduationSnapPackageInput",
+    "ApiHomeHeroItem",
     "ApiLinktree",
     "ApiLinktreeItem",
     "ApiMemberProfileUpdateInput",

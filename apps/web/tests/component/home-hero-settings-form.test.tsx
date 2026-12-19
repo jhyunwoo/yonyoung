@@ -33,20 +33,25 @@ const activities: HomeHeroTargetOption[] = [
   { id: ACT_1, title: "가을 출사", dateLabel: "2026.10.03" },
 ];
 
-const renderForm = (
-  initialType: "latest_exhibition" | "exhibition" | "activity" | "graduation_snap",
-  initialTargetId: string | null = null,
-  initialExhibitionIds: string[] = [],
-) =>
+type FormProps = Parameters<typeof HomeHeroSettingsForm>[0];
+
+const renderForm = (props: Partial<FormProps> = {}) =>
   render(
     <HomeHeroSettingsForm
-      initialType={initialType}
-      initialTargetId={initialTargetId}
-      initialExhibitionIds={initialExhibitionIds}
+      initialType="latest_exhibition"
+      initialTargetId={null}
+      initialExhibitionIds={[]}
+      initialItems={[]}
       exhibitions={exhibitions}
       activities={activities}
+      {...props}
     />,
   );
+
+const itemTexts = () =>
+  screen
+    .getAllByTestId(/^home-hero-item-\d+$/)
+    .map((item) => item.textContent?.replace(/위로아래로빼기$/, ""));
 
 describe("HomeHeroSettingsForm", () => {
   beforeEach(() => {
@@ -55,48 +60,63 @@ describe("HomeHeroSettingsForm", () => {
     updateSiteSettingsMock.mockResolvedValue({});
   });
 
-  it("저장된 종류를 고른 상태로 시작하고, 자동 종류에는 대상 목록이 없다", () => {
-    renderForm("latest_exhibition");
+  it("종류는 최근 전시(자동)와 직접 고르기 둘이고, 자동에는 목록이 없다", () => {
+    renderForm();
 
+    expect(screen.getAllByRole("radio")).toHaveLength(2);
     expect(screen.getByTestId("home-hero-type-latest-exhibition")).toBeChecked();
-    expect(screen.queryByTestId("home-hero-target")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("home-hero-items")).not.toBeInTheDocument();
   });
 
-  it("특정 전시는 최근 것부터 제목과 날짜로 여러 개 고르고 순서를 바꾼다", async () => {
+  it("직접 고르기는 전시·활동·졸업스냅을 한 select 의 묶음에서 섞어 고르고 순서를 바꿔 저장한다", async () => {
     const user = userEvent.setup();
-    renderForm("latest_exhibition");
+    renderForm();
 
-    await user.click(screen.getByTestId("home-hero-type-exhibition"));
-    const add = screen.getByTestId("home-hero-exhibition-add");
+    await user.click(screen.getByTestId("home-hero-type-custom"));
+    const add = screen.getByTestId("home-hero-item-add");
     expect(
-      Array.from(add.querySelectorAll("option")).map((option) => option.textContent),
+      Array.from(add.querySelectorAll("optgroup")).map((group) => [
+        group.label,
+        Array.from(group.querySelectorAll("option")).map((option) => option.textContent),
+      ]),
     ).toEqual([
-      "전시를 추가하세요",
-      "2026 정기 사진전 · 2026.11.01",
-      "2025 정기 사진전 · 2025.11.01",
+      ["전시", ["2026 정기 사진전 · 2026.11.01", "2025 정기 사진전 · 2025.11.01"]],
+      ["활동", ["가을 출사 · 2026.10.03"]],
+      ["졸업스냅", ["졸업스냅 프로젝트"]],
     ]);
 
-    await user.selectOptions(add, EXH_1);
-    await user.selectOptions(screen.getByTestId("home-hero-exhibition-add"), EXH_2);
-    // 이미 고른 전시는 추가 목록에서 빠진다.
-    expect(
-      screen.getByTestId("home-hero-exhibition-add").querySelectorAll("option"),
-    ).toHaveLength(1);
-    expect(screen.getByTestId("home-hero-exhibition-item-0")).toHaveTextContent(
-      "2025 정기 사진전",
+    await user.selectOptions(add, `activity:${ACT_1}`);
+    await user.selectOptions(screen.getByTestId("home-hero-item-add"), "graduation_snap");
+    await user.selectOptions(
+      screen.getByTestId("home-hero-item-add"),
+      `exhibition:${EXH_2}`,
     );
+    // 이미 고른 것은 추가 목록에서 빠진다(졸업스냅은 한 번만, 다 고른 활동은 묶음째).
+    expect(
+      Array.from(
+        screen.getByTestId("home-hero-item-add").querySelectorAll("optgroup"),
+      ).map((group) => group.label),
+    ).toEqual(["전시"]);
+    expect(itemTexts()).toEqual([
+      "1활동가을 출사 · 2026.10.03",
+      "2졸업스냅졸업스냅 프로젝트",
+      "3전시2026 정기 사진전 · 2026.11.01",
+    ]);
 
     await user.click(screen.getByRole("button", { name: "2026 정기 사진전 위로" }));
-    expect(screen.getByTestId("home-hero-exhibition-item-0")).toHaveTextContent(
-      "2026 정기 사진전",
-    );
+    expect(screen.getByTestId("home-hero-item-1-kind")).toHaveTextContent("전시");
     await user.click(screen.getByTestId("home-hero-save"));
 
     await waitFor(() =>
       expect(updateSiteSettingsMock).toHaveBeenCalledWith({
-        homeHeroType: "exhibition",
+        homeHeroType: "custom",
         homeHeroTargetId: null,
-        homeHeroExhibitionIds: [EXH_2, EXH_1],
+        homeHeroExhibitionIds: [],
+        homeHeroItems: [
+          { type: "activity", id: ACT_1 },
+          { type: "exhibition", id: EXH_2 },
+          { type: "graduation_snap" },
+        ],
       }),
     );
     expect(
@@ -105,108 +125,147 @@ describe("HomeHeroSettingsForm", () => {
     expect(refreshMock).toHaveBeenCalled();
   });
 
-  it("고른 전시를 빼고, 하나도 없으면 저장하지 않는다", async () => {
+  it("저장된 직접 고르기 목록으로 시작하고, 다 빼면 저장하지 않는다", async () => {
     const user = userEvent.setup();
-    renderForm("exhibition", null, [EXH_1]);
+    renderForm({
+      initialType: "custom",
+      initialItems: [{ type: "graduation_snap" }, { type: "exhibition", id: EXH_1 }],
+    });
 
+    expect(screen.getByTestId("home-hero-type-custom")).toBeChecked();
+    expect(screen.queryByTestId("home-hero-legacy-notice")).not.toBeInTheDocument();
+    expect(itemTexts()).toEqual([
+      "1졸업스냅졸업스냅 프로젝트",
+      "2전시2025 정기 사진전 · 2025.11.01",
+    ]);
+    await user.click(screen.getByRole("button", { name: "졸업스냅 프로젝트 빼기" }));
     await user.click(screen.getByRole("button", { name: "2025 정기 사진전 빼기" }));
-    expect(screen.queryByTestId("home-hero-exhibition-item-0")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("home-hero-item-0")).not.toBeInTheDocument();
     await user.click(screen.getByTestId("home-hero-save"));
 
     expect(
-      await screen.findByText("홈 히어로로 보여 줄 전시를 하나 이상 골라야 합니다."),
+      await screen.findByText("홈 히어로로 보여 줄 것을 하나 이상 골라야 합니다."),
     ).toBeInTheDocument();
     expect(updateSiteSettingsMock).not.toHaveBeenCalled();
   });
 
-  it("저장된 전시가 목록에 없으면 알려 주고 빼야 저장한다", async () => {
+  it.each([
+    [
+      "여러 전시",
+      { initialType: "exhibition", initialExhibitionIds: [EXH_2, EXH_1] },
+      [
+        { type: "exhibition", id: EXH_2 },
+        { type: "exhibition", id: EXH_1 },
+      ],
+    ],
+    [
+      "활동 하나",
+      { initialType: "activity", initialTargetId: ACT_1 },
+      [{ type: "activity", id: ACT_1 }],
+    ],
+    ["졸업스냅", { initialType: "graduation_snap" }, [{ type: "graduation_snap" }]],
+  ] as const)(
+    "옛 종류(%s)로 저장된 설정은 직접 고르기 목록으로 미리 채우고, 저장하면 custom 으로 저장한다",
+    async (_label, props, savedItems) => {
+      const user = userEvent.setup();
+      renderForm(props);
+
+      expect(screen.getByTestId("home-hero-type-custom")).toBeChecked();
+      expect(screen.getByTestId("home-hero-legacy-notice")).toBeInTheDocument();
+      expect(screen.getAllByTestId(/^home-hero-item-\d+$/)).toHaveLength(
+        savedItems.length,
+      );
+      await user.click(screen.getByTestId("home-hero-save"));
+
+      await waitFor(() =>
+        expect(updateSiteSettingsMock).toHaveBeenCalledWith({
+          homeHeroType: "custom",
+          homeHeroTargetId: null,
+          homeHeroExhibitionIds: [],
+          homeHeroItems: savedItems,
+        }),
+      );
+    },
+  );
+
+  it("최근 전시(자동)로 바꾸면 목록 없이 보낸다", async () => {
     const user = userEvent.setup();
-    renderForm("exhibition", null, [EXH_2, EXH_DELETED]);
+    renderForm({ initialType: "exhibition", initialExhibitionIds: [EXH_2] });
 
-    expect(screen.getByTestId("home-hero-exhibition-missing")).toBeInTheDocument();
+    await user.click(screen.getByTestId("home-hero-type-latest-exhibition"));
+    expect(screen.queryByTestId("home-hero-items")).not.toBeInTheDocument();
     await user.click(screen.getByTestId("home-hero-save"));
-    expect(
-      await screen.findByText("목록에서 찾지 못한 전시를 빼 주세요."),
-    ).toBeInTheDocument();
-    expect(updateSiteSettingsMock).not.toHaveBeenCalled();
 
-    await user.click(screen.getByTestId("home-hero-exhibition-item-1-remove"));
-    await user.click(screen.getByTestId("home-hero-save"));
     await waitFor(() =>
       expect(updateSiteSettingsMock).toHaveBeenCalledWith({
-        homeHeroType: "exhibition",
+        homeHeroType: "latest_exhibition",
         homeHeroTargetId: null,
-        homeHeroExhibitionIds: [EXH_2],
+        homeHeroExhibitionIds: [],
+        homeHeroItems: [],
       }),
     );
   });
 
-  it("전시는 10개까지만 고를 수 있다", async () => {
+  it("저장된 전시·활동이 목록에 없으면 알려 주고 빼야 저장한다", async () => {
+    const user = userEvent.setup();
+    renderForm({
+      initialType: "custom",
+      initialItems: [
+        { type: "exhibition", id: EXH_2 },
+        { type: "activity", id: ACT_DELETED },
+        { type: "exhibition", id: EXH_DELETED },
+      ],
+    });
+
+    expect(screen.getAllByTestId("home-hero-item-missing")).toHaveLength(2);
+    expect(screen.getByTestId("home-hero-item-1")).toHaveTextContent(
+      "목록에서 찾지 못한 활동입니다",
+    );
+    await user.click(screen.getByTestId("home-hero-save"));
+    expect(
+      await screen.findByText("목록에서 찾지 못한 항목을 빼 주세요."),
+    ).toBeInTheDocument();
+    expect(updateSiteSettingsMock).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "3번째 전시 빼기" }));
+    await user.click(screen.getByRole("button", { name: "2번째 활동 빼기" }));
+    await user.click(screen.getByTestId("home-hero-save"));
+    await waitFor(() =>
+      expect(updateSiteSettingsMock).toHaveBeenCalledWith({
+        homeHeroType: "custom",
+        homeHeroTargetId: null,
+        homeHeroExhibitionIds: [],
+        homeHeroItems: [{ type: "exhibition", id: EXH_2 }],
+      }),
+    );
+  });
+
+  it("옛 활동이 지워졌으면 그 줄을 찾지 못한 항목으로 보여 준다", () => {
+    renderForm({ initialType: "activity", initialTargetId: ACT_DELETED });
+
+    expect(screen.getByTestId("home-hero-item-missing")).toHaveTextContent(
+      "목록에서 찾지 못한 활동입니다",
+    );
+  });
+
+  it("10개까지만 고를 수 있다", () => {
     const many: HomeHeroTargetOption[] = Array.from({ length: 11 }, (_, index) => ({
       id: `6f1c2d3e-0000-4000-8000-${String(index).padStart(12, "0")}`,
       title: `전시 ${index}`,
       dateLabel: "2026.01.01",
     }));
-    render(
-      <HomeHeroSettingsForm
-        initialType="exhibition"
-        initialTargetId={null}
-        initialExhibitionIds={many.slice(0, 10).map((option) => option.id)}
-        exhibitions={many}
-        activities={activities}
-      />,
-    );
+    renderForm({
+      initialType: "custom",
+      initialItems: [
+        { type: "graduation_snap" },
+        ...many
+          .slice(0, 9)
+          .map((option) => ({ type: "exhibition" as const, id: option.id })),
+      ],
+      exhibitions: many,
+    });
 
-    expect(screen.getByTestId("home-hero-exhibition-add")).toBeDisabled();
-    expect(screen.getByTestId("home-hero-exhibition-item-9")).toBeInTheDocument();
-  });
-
-  it("대상을 고르지 않으면 저장하지 않는다", async () => {
-    const user = userEvent.setup();
-    renderForm("latest_exhibition");
-
-    await user.click(screen.getByTestId("home-hero-type-activity"));
-    await user.click(screen.getByTestId("home-hero-save"));
-
-    expect(
-      await screen.findByText("홈 히어로로 보여 줄 활동을 골라야 합니다."),
-    ).toBeInTheDocument();
-    expect(updateSiteSettingsMock).not.toHaveBeenCalled();
-  });
-
-  it("졸업스냅으로 바꾸면 고른 대상 없이 보낸다", async () => {
-    const user = userEvent.setup();
-    renderForm("exhibition", null, [EXH_2]);
-
-    expect(screen.getByTestId("home-hero-exhibition-item-0")).toHaveTextContent(
-      "2026 정기 사진전",
-    );
-    await user.click(screen.getByTestId("home-hero-type-graduation-snap"));
-    await user.click(screen.getByTestId("home-hero-save"));
-
-    await waitFor(() =>
-      expect(updateSiteSettingsMock).toHaveBeenCalledWith({
-        homeHeroType: "graduation_snap",
-        homeHeroTargetId: null,
-        homeHeroExhibitionIds: [],
-      }),
-    );
-  });
-
-  it("저장된 대상이 목록에 없으면 알려 주고 다시 고르게 한다", async () => {
-    const user = userEvent.setup();
-    renderForm("activity", ACT_DELETED);
-
-    expect(screen.getByTestId("home-hero-target-missing")).toBeInTheDocument();
-    expect(screen.getByTestId("home-hero-target")).toHaveValue("");
-    await user.click(screen.getByTestId("home-hero-save"));
-
-    expect(
-      await screen.findByText("목록에 있는 활동을 골라 주세요."),
-    ).toBeInTheDocument();
-    expect(updateSiteSettingsMock).not.toHaveBeenCalled();
-
-    await user.selectOptions(screen.getByTestId("home-hero-target"), ACT_1);
-    expect(screen.queryByTestId("home-hero-target-missing")).not.toBeInTheDocument();
+    expect(screen.getByTestId("home-hero-item-add")).toBeDisabled();
+    expect(screen.getByTestId("home-hero-item-9")).toBeInTheDocument();
   });
 });
