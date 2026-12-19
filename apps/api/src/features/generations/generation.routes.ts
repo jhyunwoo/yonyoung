@@ -1,8 +1,5 @@
 import { type OpenAPIHono, createRoute } from "@hono/zod-openapi";
-import {
-  assertDateRangeAfterPatch,
-  isOneSidedDateRangePatch,
-} from "../../shared/validation/date-range";
+import { assertDateRangePatch } from "../../shared/validation/date-range";
 import type { HonoAppEnv } from "../../shared/env/bindings";
 import type { Context } from "hono";
 import type { GenerationRepository } from "./generation.model";
@@ -415,19 +412,11 @@ export const registerGenerationRoutes = (
       throw AppError.badRequest("수정할 필드를 하나 이상 전달해야 합니다.");
     }
 
-    if (isOneSidedDateRangePatch(body)) {
-      const stored = await dependencies
-        .getDataService(c)
-        .getGenerationById(params.id);
-      if (!stored) {
-        throw AppError.notFound();
-      }
-      assertDateRangeAfterPatch(
-        stored,
-        body,
-        "기수 종료일은 시작일보다 빠를 수 없습니다.",
-      );
-    }
+    await assertDateRangePatch(
+      body,
+      () => dependencies.getDataService(c).getGenerationById(params.id),
+      "기수 종료일은 시작일보다 빠를 수 없습니다.",
+    );
 
     try {
       const dataService = dependencies.getDataService(c);

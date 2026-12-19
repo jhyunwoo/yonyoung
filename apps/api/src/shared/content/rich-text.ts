@@ -1,4 +1,5 @@
 import filterXss, { type EscapeHandler, type IFilterXSSOptions } from "xss";
+import { AppError } from "../errors/AppError";
 
 const { escapeAttrValue } = filterXss as unknown as {
   escapeAttrValue: EscapeHandler;
@@ -106,4 +107,16 @@ export const stripRichTextHtmlToText = (rawHtml: string): string => {
 
 export const hasMeaningfulRichTextHtml = (rawHtml: string): boolean => {
   return stripRichTextHtmlToText(rawHtml).length > 0;
+};
+
+/** sanitize 후에도 의미 있는 내용이 남아 있어야 한다. 남으면 sanitize 한 값을 돌려준다. */
+export const requireMeaningfulRichText = (
+  html: string,
+  message: string,
+): string => {
+  const sanitized = sanitizeRichTextHtml(html);
+  if (!hasMeaningfulRichTextHtml(sanitized)) {
+    throw AppError.badRequest(message);
+  }
+  return sanitized;
 };

@@ -32,3 +32,22 @@ export const assertDateRangeAfterPatch = (
     throw AppError.badRequest(message);
   }
 };
+
+/**
+ * 시작·종료 중 하나만 바꾸는 수정이면 저장된 값을 읽어 기간이 뒤집히지 않는지 확인한다.
+ * 저장된 대상이 없으면 404를 던진다. `loadStored`는 한쪽만 바꿀 때만 부른다.
+ */
+export const assertDateRangePatch = async (
+  patch: DateRangePatch,
+  loadStored: () => Promise<StoredDateRange | null>,
+  message: string,
+): Promise<void> => {
+  if (!isOneSidedDateRangePatch(patch)) {
+    return;
+  }
+  const stored = await loadStored();
+  if (!stored) {
+    throw AppError.notFound();
+  }
+  assertDateRangeAfterPatch(stored, patch, message);
+};

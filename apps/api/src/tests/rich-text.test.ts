@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { AppError } from "../shared/errors/AppError";
 import {
   hasMeaningfulRichTextHtml,
+  requireMeaningfulRichText,
   sanitizeRichTextHtml,
   stripRichTextHtmlToText,
 } from "../shared/content/rich-text";
@@ -62,5 +64,24 @@ describe("rich-text sanitize helpers", () => {
   it("의미 있는 본문 존재 여부를 판별한다", () => {
     expect(hasMeaningfulRichTextHtml("<p><br/></p>")).toBe(false);
     expect(hasMeaningfulRichTextHtml("<p>내용</p>")).toBe(true);
+  });
+
+  it("의미 있는 본문은 sanitize 한 값을 돌려주고, 비어 있으면 주어진 메시지로 400을 던진다", () => {
+    expect(
+      requireMeaningfulRichText(
+        `<p onclick="evil()">내용</p><script>x</script>`,
+        "설명은 비워둘 수 없습니다.",
+      ),
+    ).toBe("<p>내용</p>");
+
+    const error: unknown = (() => {
+      try {
+        requireMeaningfulRichText("<p><script>x</script></p>", "설명 없음");
+      } catch (caught) {
+        return caught;
+      }
+    })();
+    expect(error).toBeInstanceOf(AppError);
+    expect(error).toMatchObject({ httpStatus: 400, message: "설명 없음" });
   });
 });

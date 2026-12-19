@@ -1,29 +1,17 @@
 import { type OpenAPIHono, createRoute } from "@hono/zod-openapi";
-import {
-  assertDateRangeAfterPatch,
-  isOneSidedDateRangePatch,
-} from "../../shared/validation/date-range";
 import type { HonoAppEnv } from "../../shared/env/bindings";
 import type { Context } from "hono";
 import type { AuditRepository } from "../audit/audit.model";
 import { noContent, ok } from "../../shared/http/response";
-import type {
-  ExhibitionRepository,
-  ExhibitionEntity,
-} from "./exhibition.model";
+import type { ExhibitionRepository } from "./exhibition.model";
 import { scheduleRemovedUploadCleanup } from "../../shared/http/removed-upload-cleanup";
-import { readBeforeUploadCleanup } from "../../shared/storage/upload-cleanup";
 import {
   assertPermission,
   requireAuthenticatedActor,
   type ActorDependencies,
 } from "../../shared/http/route-guards";
 import { readValidated } from "../../shared/http/validated-input";
-import {
-  recordAuditLog,
-  readChangedFields,
-  withUpdatedByActor,
-} from "../audit/audit.service";
+import { withUpdatedByActor } from "../audit/audit.service";
 import {
   createdResponse,
   dataResponse,
@@ -46,11 +34,19 @@ import {
   ApiIdParamSchema,
   ApiImageIdParamSchema,
 } from "../../shared/openapi/common.contract";
-import {
-  hasMeaningfulRichTextHtml,
-  sanitizeRichTextHtml,
-} from "../../shared/content/rich-text";
 import { AppError } from "../../shared/errors/AppError";
+import { sanitizeExhibitionDescriptionField } from "./exhibition.policy";
+import {
+  addExhibitionImage,
+  addExhibitionImages,
+  createExhibition,
+  deleteExhibition,
+  deleteExhibitionImage,
+  updateExhibition,
+  updateExhibitionImage,
+  updateExhibitionImages,
+  type ExhibitionServicePorts,
+} from "./exhibition.service";
 
 type App = OpenAPIHono<HonoAppEnv>;
 
@@ -67,28 +63,6 @@ export type ExhibitionRouteDependencies = ActorDependencies & {
     keys: readonly string[],
   ) => Promise<void>;
 };
-
-/** 전시가 담고 있는 업로드 주소(커버·본문·세부 이미지). 지워진 파일을 찾는 데 쓴다. */
-const readExhibitionUploadValues = (
-  exhibition: Pick<
-    ExhibitionEntity,
-    "coverImageUrl" | "description" | "detailImages"
-  > | null,
-): unknown[] =>
-  exhibition
-    ? [
-        exhibition.coverImageUrl,
-        exhibition.description,
-        exhibition.detailImages.map((image) => image.imageUrl),
-      ]
-    : [];
-
-const sanitizeExhibitionDescriptionField = <T extends { description: string }>(
-  exhibition: T,
-): T => ({
-  ...exhibition,
-  description: sanitizeRichTextHtml(exhibition.description),
-});
 
 const listExhibitionsRoute = createRoute({
   method: "get",
@@ -288,6 +262,14 @@ export const registerExhibitionRoutes = (
   app: App,
   dependencies: ExhibitionRouteDependencies,
 ) => {
+  const buildServicePorts = (
+    c: Context<HonoAppEnv>,
+  ): ExhibitionServicePorts => ({
+    getData: () => dependencies.getDataService(c),
+    scheduleUploadCleanup: (before, after) =>
+      scheduleRemovedUploadCleanup(c, dependencies, before, after),
+  });
+
   app.openapi(listExhibitionsRoute, async (c) => {
     const actor = await requireAuthenticatedActor(c, dependencies);
     assertPermission(actor, "exhibition", "read");
@@ -306,35 +288,7 @@ export const registerExhibitionRoutes = (
 
     const body = readValidated(c, "json", ApiCreateExhibitionSchema);
 
-    const sanitizedDescription = sanitizeRichTextHtml(body.description);
-    if (!hasMeaningfulRichTextHtml(sanitizedDescription)) {
-      throw AppError.badRequest("전시 설명은 비워둘 수 없습니다.");
-    }
-
-    const data = await dependencies.getDataService(c).createExhibition({
-      ...body,
-      description: sanitizedDescription,
-    });
-
-    const dataService = dependencies.getDataService(c);
-    await recordAuditLog({
-      dataService,
-      actor: actor,
-      resourceType: "exhibition",
-      resourceId: data.id,
-      action: "create",
-      changedFields: readChangedFields(body, [
-        "title",
-        "startDate",
-        "endDate",
-        "generationId",
-        "place",
-        "placeAddress",
-        "coverImageUrl",
-        "description",
-      ]),
-    });
-
+    const data = await createExhibition(buildServicePorts(c), actor, body);
     return ok(
       c,
       withUpdatedByActor(sanitizeExhibitionDescriptionField(data), actor),
@@ -364,60 +318,13 @@ export const registerExhibitionRoutes = (
     const params = readValidated(c, "param", ApiIdParamSchema);
 
     const body = readValidated(c, "json", ApiUpdateExhibitionSchema);
-    const nextBody = { ...body };
-    if (nextBody.description !== undefined) {
-      const sanitizedDescription = sanitizeRichTextHtml(nextBody.description);
-      if (!hasMeaningfulRichTextHtml(sanitizedDescription)) {
-        throw AppError.badRequest("전시 설명은 비워둘 수 없습니다.");
-      }
-      nextBody.description = sanitizedDescription;
-    }
 
-    if (Object.keys(nextBody).length === 0) {
-      throw AppError.badRequest("수정할 필드를 하나 이상 전달해야 합니다.");
-    }
-
-    if (isOneSidedDateRangePatch(nextBody)) {
-      const stored = await dependencies
-        .getDataService(c)
-        .getExhibitionById(params.id);
-      if (!stored) {
-        throw AppError.notFound();
-      }
-      assertDateRangeAfterPatch(
-        stored,
-        nextBody,
-        "전시 종료 시각은 시작 시각보다 빠를 수 없습니다.",
-      );
-    }
-
-    const dataService = dependencies.getDataService(c);
-    const before =
-      nextBody.coverImageUrl !== undefined || nextBody.description !== undefined
-        ? await readBeforeUploadCleanup(() =>
-            dataService.getExhibitionById(params.id),
-          )
-        : null;
-    const data = await dataService.updateExhibition(params.id, nextBody);
-    if (!data) {
-      throw AppError.notFound();
-    }
-    await scheduleRemovedUploadCleanup(
-      c,
-      dependencies,
-      readExhibitionUploadValues(before),
-      readExhibitionUploadValues(data),
+    const data = await updateExhibition(
+      buildServicePorts(c),
+      actor,
+      params.id,
+      body,
     );
-
-    await recordAuditLog({
-      dataService,
-      actor: actor,
-      resourceType: "exhibition",
-      resourceId: data.id,
-      action: "update",
-      changedFields: readChangedFields(nextBody, ["updatedAt"]),
-    });
-
     return ok(
       c,
       withUpdatedByActor(sanitizeExhibitionDescriptionField(data), actor),
@@ -430,29 +337,7 @@ export const registerExhibitionRoutes = (
 
     const params = readValidated(c, "param", ApiIdParamSchema);
 
-    const dataService = dependencies.getDataService(c);
-    const before = await readBeforeUploadCleanup(() =>
-      dataService.getExhibitionById(params.id),
-    );
-    const deleted = await dataService.deleteExhibition(params.id);
-    if (!deleted) {
-      throw AppError.notFound();
-    }
-    await scheduleRemovedUploadCleanup(
-      c,
-      dependencies,
-      readExhibitionUploadValues(before),
-    );
-
-    await recordAuditLog({
-      dataService,
-      actor: actor,
-      resourceType: "exhibition",
-      resourceId: params.id,
-      action: "delete",
-      changedFields: ["deletedAt"],
-    });
-
+    await deleteExhibition(buildServicePorts(c), actor, params.id);
     return noContent(c);
   });
 
@@ -464,21 +349,12 @@ export const registerExhibitionRoutes = (
     const params = readValidated(c, "param", ApiIdParamSchema);
     const body = readValidated(c, "json", ApiCreateExhibitionImageSchema);
 
-    const dataService = dependencies.getDataService(c);
-    const data = await dataService.addExhibitionImage(params.id, body);
-    if (!data) {
-      throw AppError.notFound("전시를 찾을 수 없습니다.");
-    }
-
-    await recordAuditLog({
-      dataService,
-      actor: actor,
-      resourceType: "exhibition",
-      resourceId: params.id,
-      action: "update",
-      changedFields: ["detailImages"],
-    });
-
+    const data = await addExhibitionImage(
+      buildServicePorts(c),
+      actor,
+      params.id,
+      body,
+    );
     return ok(c, data, 201);
   });
 
@@ -489,21 +365,12 @@ export const registerExhibitionRoutes = (
     const params = readValidated(c, "param", ApiIdParamSchema);
     const body = readValidated(c, "json", ApiCreateExhibitionImageBatchSchema);
 
-    const dataService = dependencies.getDataService(c);
-    const data = await dataService.addExhibitionImages(params.id, body);
-    if (!data) {
-      throw AppError.notFound("전시를 찾을 수 없습니다.");
-    }
-
-    await recordAuditLog({
-      dataService,
-      actor: actor,
-      resourceType: "exhibition",
-      resourceId: params.id,
-      action: "update",
-      changedFields: ["detailImages"],
-    });
-
+    const data = await addExhibitionImages(
+      buildServicePorts(c),
+      actor,
+      params.id,
+      body,
+    );
     return ok(c, data, 201);
   });
 
@@ -514,31 +381,12 @@ export const registerExhibitionRoutes = (
     const params = readValidated(c, "param", ApiIdParamSchema);
     const body = readValidated(c, "json", ApiUpdateExhibitionImageBatchSchema);
 
-    const dataService = dependencies.getDataService(c);
-    const before = body.some((item) => item.imageUrl !== undefined)
-      ? await readBeforeUploadCleanup(() =>
-          dataService.getExhibitionById(params.id),
-        )
-      : null;
-    const data = await dataService.updateExhibitionImages(params.id, body);
-    if (!data) {
-      throw AppError.notFound("세부 이미지를 찾을 수 없습니다.");
-    }
-    await scheduleRemovedUploadCleanup(
-      c,
-      dependencies,
-      readExhibitionUploadValues(before),
+    const data = await updateExhibitionImages(
+      buildServicePorts(c),
+      actor,
+      params.id,
+      body,
     );
-
-    await recordAuditLog({
-      dataService,
-      actor: actor,
-      resourceType: "exhibition",
-      resourceId: params.id,
-      action: "update",
-      changedFields: ["detailImages"],
-    });
-
     return ok(c, data);
   });
 
@@ -548,40 +396,14 @@ export const registerExhibitionRoutes = (
 
     const params = readValidated(c, "param", ApiImageIdParamSchema);
     const body = readValidated(c, "json", ApiUpdateExhibitionImageSchema);
-    if (Object.keys(body).length === 0) {
-      throw AppError.badRequest("수정할 필드를 하나 이상 전달해야 합니다.");
-    }
 
-    const dataService = dependencies.getDataService(c);
-    const before =
-      body.imageUrl !== undefined
-        ? await readBeforeUploadCleanup(() =>
-            dataService.getExhibitionById(params.id),
-          )
-        : null;
-    const data = await dataService.updateExhibitionImage(
+    const data = await updateExhibitionImage(
+      buildServicePorts(c),
+      actor,
       params.id,
       params.imageId,
       body,
     );
-    if (!data) {
-      throw AppError.notFound("세부 이미지를 찾을 수 없습니다.");
-    }
-    await scheduleRemovedUploadCleanup(
-      c,
-      dependencies,
-      readExhibitionUploadValues(before),
-    );
-
-    await recordAuditLog({
-      dataService,
-      actor: actor,
-      resourceType: "exhibition",
-      resourceId: params.id,
-      action: "update",
-      changedFields: ["detailImages"],
-    });
-
     return ok(c, data);
   });
 
@@ -591,32 +413,12 @@ export const registerExhibitionRoutes = (
 
     const params = readValidated(c, "param", ApiImageIdParamSchema);
 
-    const dataService = dependencies.getDataService(c);
-    const before = await readBeforeUploadCleanup(() =>
-      dataService.getExhibitionById(params.id),
-    );
-    const deleted = await dataService.deleteExhibitionImage(
+    await deleteExhibitionImage(
+      buildServicePorts(c),
+      actor,
       params.id,
       params.imageId,
     );
-    if (!deleted) {
-      throw AppError.notFound("세부 이미지를 찾을 수 없습니다.");
-    }
-    await scheduleRemovedUploadCleanup(
-      c,
-      dependencies,
-      readExhibitionUploadValues(before),
-    );
-
-    await recordAuditLog({
-      dataService,
-      actor: actor,
-      resourceType: "exhibition",
-      resourceId: params.id,
-      action: "update",
-      changedFields: ["detailImages"],
-    });
-
     return noContent(c);
   });
 };
