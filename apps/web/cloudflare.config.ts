@@ -9,7 +9,7 @@ const PRODUCTION_API_BASE_URL = "https://api.yonyoung.moveto.kr";
 // 운영 라우트(moveto.kr 존). yonyoung.moveto.kr 은 프록시된 AAAA 100:: 레코드이자 Cloudflare for SaaS 의
 // 폴백 오리진이고, 학교 도메인은 그 존의 커스텀 호스트네임으로 같은 Worker 로 온다
 // (docs/deployment-and-cutover.md).
-const PRODUCTION_ROUTES = ["yonyoung.moveto.kr/*"];
+const PRODUCTION_ROUTES = ["yonyoung.moveto.kr/*", "yonyoung.yonsei.ac.kr/*"];
 
 export default defineConfig(({ mode }) => ({
   worker: defineWorker({

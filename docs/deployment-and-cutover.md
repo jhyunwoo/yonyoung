@@ -66,6 +66,76 @@ pnpm executes Wrangler in `apps/api`, preserving all relative config, asset and
 migration paths. The Wrangler `name` remains `yonyoung-api`; changing the npm
 package name must never be confused with changing Worker identity.
 
+### Web / Cloudflare Workers (vinext)
+
+On the `feat/cloudflare-vinext` branch the web app builds with vinext and runs
+as the Worker `yonyoung-web` (`apps/web/cloudflare.config.ts`). Dokploy keeps
+serving production until the school domain's DNS moves (see "School domain
+cutover" below).
+
+Bindings: `ASSETS`, `VINEXT_KV_CACHE` (data cache), `API` (service binding to
+`yonyoung-api`, production mode only), vars `API_BASE_URL` and
+`SENTRY_ENVIRONMENT`, secrets `PROXY_CLIENT_IP_SECRET` and `SENTRY_DSN`. Routes
+(zone `moveto.kr`, production mode only): `yonyoung.moveto.kr/*` and
+`yonyoung.yonsei.ac.kr/*`. workers.dev is off.
+
+Build values are inlined at build time, so export them before building, with
+the same values Dokploy uses: `API_BASE_URL`, `NEXT_PUBLIC_SITE_URL`
+(`https://yonyoung.yonsei.ac.kr`), `NEXT_PUBLIC_IMAGE_CDN_BASE_URL`,
+`NEXT_PUBLIC_SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_ENVIRONMENT`,
+`SENTRY_ENVIRONMENT`, `SENTRY_ORG`, `SENTRY_PROJECT`, and `SENTRY_AUTH_TOKEN`
+when source maps should be uploaded. Then, in `apps/web`:
+
+```bash
+rm -rf .cloudflare/output .cloudflare/state dist
+pnpm build                       # vite build + Sentry source map upload
+pnpm exec cf deploy --prebuilt   # uploads .cloudflare/output
+```
+
+- The first deploy of a new Worker fails with "required secrets have not been
+  set": pass them once with `cf deploy --prebuilt --secrets-file <json>`.
+  Later secret changes use `wrangler secret put <NAME> --name yonyoung-web`.
+- `PROXY_CLIENT_IP_SECRET` must be the same value on `yonyoung-web` and
+  `yonyoung-api`. It was rotated on 2026-12-20 (the Dokploy web never had it).
+  To rotate, generate a new value and put it on both Workers, the API first.
+- The web reads the visitor IP only from `cf-connecting-ip` and forwards it to
+  the API as `x-yonyoung-client-ip` with the shared secret.
+- The BFF's same-origin check compares `Origin` with `NEXT_PUBLIC_SITE_URL`, so
+  on `yonyoung.moveto.kr` browser POSTs to `/api/*` return 403 and sign-in does
+  not work (`BETTER_AUTH_URL` is also the school domain). Use that host for
+  read-only checks; test sign-in, admin saves and uploads only after the school
+  domain moves.
+
+#### School domain cutover (Cloudflare for SaaS)
+
+The school DNS accepts only A, CNAME and TXT, and the `yonsei.ac.kr` zone is not
+on Cloudflare, so the school domain reaches the Worker as a custom hostname of
+the `moveto.kr` zone:
+
+- `yonyoung.moveto.kr`: proxied `AAAA 100::` record, the SaaS fallback origin.
+- Custom hostname `yonyoung.yonsei.ac.kr` (SSL/TLS → Custom Hostnames,
+  certificate by Cloudflare, default origin).
+
+The records the school adds are in `docs/dns-change-request-yonsei.md`:
+`_cf-custom-hostname` TXT (ownership pre-validation), `_acme-challenge` CNAME
+(delegated DCV, renews certificates without new tokens), then the main record
+changes from `A 129.154.50.184` to `CNAME yonyoung.moveto.kr`. Until the
+records exist, requests for the school host that reach Cloudflare get 409.
+
+After the main record moves:
+
+1. The custom hostname and its certificate show Active in the dashboard.
+2. `curl -sI https://yonyoung.yonsei.ac.kr/` shows `server: cloudflare`.
+3. Run the production smoke tests, including sign-in, an admin save (the page
+   refreshes from the data cache), an upload, and the dashboard's on-campus
+   (165.132.) check.
+4. Keep Dokploy running through the observation window.
+
+Rollback: ask the school to set the main record back to `A 129.154.50.184`
+(Dokploy). Removing the `yonyoung.yonsei.ac.kr/*` route does not help: the
+fallback origin is the same Worker. Within Cloudflare, rolling back a bad
+Worker version is `wrangler rollback --name yonyoung-web`.
+
 ## Deployment impact
 
 Use the package graph, not hand-maintained package assumptions:
