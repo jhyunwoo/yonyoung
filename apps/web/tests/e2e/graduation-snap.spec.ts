@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { DEFAULT_GRADUATION_SNAP } from "@yonyoung/contracts/graduation-snap";
+import { waitForHydration } from "./support/hydration";
 
 /*
   졸업스냅 안내·포트폴리오 공개 페이지.
@@ -134,6 +135,7 @@ test("대표 사진으로 포트폴리오에 가고, 사진을 크게 보고, �
   await expect(images.nth(1)).toHaveAttribute("loading", "lazy");
   await expect(images.nth(2)).toHaveAttribute("loading", "lazy");
 
+  await waitForHydration(page, page.getByTestId("graduation-snap-portfolio-photo-2"));
   await page.getByTestId("graduation-snap-portfolio-photo-2").click();
   await expect(page.getByTestId("gallery-lightbox")).toBeVisible();
   await expect(page.getByTestId("gallery-lightbox-counter")).toHaveText("2 / 3");
