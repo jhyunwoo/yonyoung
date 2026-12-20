@@ -52,6 +52,10 @@ export default defineConfig({
       "@": path.resolve(import.meta.dirname, "."),
       "next/cache": path.resolve(import.meta.dirname, "tests/unit/stubs/next-cache.ts"),
       "server-only": path.resolve(import.meta.dirname, "tests/unit/stubs/server-only.ts"),
+      "cloudflare:workers": path.resolve(
+        import.meta.dirname,
+        "tests/unit/stubs/cloudflare-workers.ts",
+      ),
     },
   },
 });
