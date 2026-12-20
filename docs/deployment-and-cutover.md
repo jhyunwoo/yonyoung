@@ -73,6 +73,14 @@ as the Worker `yonyoung-web` (`apps/web/cloudflare.config.ts`). Dokploy keeps
 serving production until the school domain's DNS moves (see "School domain
 cutover" below).
 
+**Do not merge this branch into `dev` or `main` before the school domain has
+moved.** Dokploy builds the root `Dockerfile` from those branches, and after this
+change `turbo run build` produces a vinext build instead of `.next`, so
+`next start` in the image fails: the demo and the production site (still on
+Dokploy until the DNS change) go down, and so does the rollback target. If the
+merge cannot wait, turn off auto-deploy for both Dokploy web applications first
+and keep the containers on their current images.
+
 Bindings: `ASSETS`, `VINEXT_KV_CACHE` (data cache), `API` (service binding to
 `yonyoung-api`, production mode only), vars `API_BASE_URL` and
 `SENTRY_ENVIRONMENT`, secrets `PROXY_CLIENT_IP_SECRET` and `SENTRY_DSN`. Routes
@@ -126,9 +134,16 @@ After the main record moves:
 
 1. The custom hostname and its certificate show Active in the dashboard.
 2. `curl -sI https://yonyoung.yonsei.ac.kr/` shows `server: cloudflare`.
-3. Run the production smoke tests, including sign-in, an admin save (the page
-   refreshes from the data cache), an upload, and the dashboard's on-campus
-   (165.132.) check.
+3. Run the production smoke tests, including sign-in, an admin save, an
+   upload, and the dashboard's on-campus (165.132.) check. Campus visitors may
+   now arrive over IPv6; if the on-campus check fails for them, add Yonsei's
+   IPv6 prefix.
+   - After an admin save, public pages served by another Cloudflare location
+     can show the old content for up to about 65 seconds: the KV data cache
+     reads tag invalidation markers with KV's fixed 60 s cache plus a 5 s
+     per-isolate cache. Dokploy (one Node process) refreshed at once. If that
+     delay is not acceptable, the tag store has to move to a strongly
+     consistent store (Durable Object or D1).
 4. Keep Dokploy running through the observation window.
 
 Rollback: ask the school to set the main record back to `A 129.154.50.184`

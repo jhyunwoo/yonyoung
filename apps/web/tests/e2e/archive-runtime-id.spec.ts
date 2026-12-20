@@ -31,6 +31,26 @@ test.describe("빌드 뒤 새 기록", () => {
     expect(og.status()).toBe(200);
     expect(og.headers()["content-type"]).toBe("image/png");
   });
+
+  test("새 전시의 상세 페이지와 OG 이미지도 10초 안에 렌더된다", async ({ request }) => {
+    const created = await request.post(`${MOCK_API}/api/exhibitions`, {
+      headers: { "x-mock-role": "president", "content-type": "application/json" },
+      data: { title: "빌드 뒤 만든 전시", description: "런타임 렌더 확인" },
+    });
+    expect(created.ok()).toBe(true);
+    const { data } = (await created.json()) as { data: { id: string } };
+
+    const page = await request.get(`/archive/exhibitions/${data.id}`, { timeout: 10_000 });
+    expect(page.status()).toBe(200);
+    const html = await page.text();
+    expect(html).toContain("빌드 뒤 만든 전시");
+
+    const ogUrl = /<meta property="og:image" content="([^"]+)"/.exec(html)?.[1];
+    expect(ogUrl).toBeTruthy();
+    const og = await request.get(ogUrl!.replaceAll("&amp;", "&"), { timeout: 10_000 });
+    expect(og.status()).toBe(200);
+    expect(og.headers()["content-type"]).toBe("image/png");
+  });
 });
 
 test("정적 파일에도 보안 헤더와 캐시 정책이 붙는다", async ({ request }) => {
