@@ -48,7 +48,12 @@ const dataUrlToArrayBuffer = (dataUrl: string): ArrayBuffer => {
  * 로고는 satori 가 data URI 를 그대로 그리므로 디코딩하지 않는다.
  */
 let ogAssets:
-  | { regularFont: ArrayBuffer; boldFont: ArrayBuffer; blackLogo: string; whiteLogo: string }
+  | {
+      regularFont: ArrayBuffer;
+      boldFont: ArrayBuffer;
+      blackLogo: string;
+      whiteLogo: string;
+    }
   | undefined;
 
 const loadOgAssets = () => {

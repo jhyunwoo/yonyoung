@@ -27,7 +27,11 @@ const listSourcemaps = (dir) =>
 /**
  * @param {{ assetsDir: string, env: Record<string, string | undefined>, run?: (args: string[]) => Promise<void> }} options
  */
-export const finalizeClientSourcemaps = async ({ assetsDir, env, run = runSentryCli }) => {
+export const finalizeClientSourcemaps = async ({
+  assetsDir,
+  env,
+  run = runSentryCli,
+}) => {
   if (env.SENTRY_AUTH_TOKEN) {
     await run(["sourcemaps", "inject", assetsDir]);
     await run([

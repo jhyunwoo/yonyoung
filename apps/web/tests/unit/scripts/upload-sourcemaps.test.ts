@@ -25,13 +25,17 @@ describe("finalizeClientSourcemaps", () => {
     await finalizeClientSourcemaps({ assetsDir, env: {}, run });
 
     expect(run).not.toHaveBeenCalled();
-    expect(fs.existsSync(path.join(assetsDir, "_next", "static", "a.js.map"))).toBe(false);
+    expect(fs.existsSync(path.join(assetsDir, "_next", "static", "a.js.map"))).toBe(
+      false,
+    );
     expect(fs.existsSync(path.join(assetsDir, "_next", "static", "a.js"))).toBe(true);
   });
 
   it("토큰이 있으면 debug id 를 넣고 Sentry 에 올린 뒤 소스맵을 지운다", async () => {
     const run = vi.fn(async () => {
-      expect(fs.existsSync(path.join(assetsDir, "_next", "static", "a.js.map"))).toBe(true);
+      expect(fs.existsSync(path.join(assetsDir, "_next", "static", "a.js.map"))).toBe(
+        true,
+      );
     });
 
     await finalizeClientSourcemaps({
@@ -61,6 +65,8 @@ describe("finalizeClientSourcemaps", () => {
         ],
       ],
     ]);
-    expect(fs.existsSync(path.join(assetsDir, "_next", "static", "a.js.map"))).toBe(false);
+    expect(fs.existsSync(path.join(assetsDir, "_next", "static", "a.js.map"))).toBe(
+      false,
+    );
   });
 });

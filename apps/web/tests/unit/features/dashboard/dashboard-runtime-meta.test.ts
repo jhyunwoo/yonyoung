@@ -20,9 +20,8 @@ describe("readDashboardRuntimeMeta", () => {
       api: { version: "4.5.6", updatedAt: null },
     };
     vi.stubGlobal("__YONYOUNG_BUILD_META__", injected);
-    const { readDashboardRuntimeMeta } = await import(
-      "@/features/dashboard/server/dashboard-runtime-meta"
-    );
+    const { readDashboardRuntimeMeta } =
+      await import("@/features/dashboard/server/dashboard-runtime-meta");
 
     await expect(readDashboardRuntimeMeta()).resolves.toEqual(injected);
     expect(execFileMock).not.toHaveBeenCalled();
@@ -30,9 +29,8 @@ describe("readDashboardRuntimeMeta", () => {
   });
 
   it("빌드 값이 없으면(테스트·dev) unknown/null 을 돌려준다", async () => {
-    const { readDashboardRuntimeMeta } = await import(
-      "@/features/dashboard/server/dashboard-runtime-meta"
-    );
+    const { readDashboardRuntimeMeta } =
+      await import("@/features/dashboard/server/dashboard-runtime-meta");
 
     await expect(readDashboardRuntimeMeta()).resolves.toEqual({
       web: { version: "unknown", updatedAt: null },

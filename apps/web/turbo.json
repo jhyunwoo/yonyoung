@@ -1,7 +1,5 @@
 {
-  "extends": [
-    "//"
-  ],
+  "extends": ["//"],
   "tasks": {
     "build": {
       "env": [
@@ -27,21 +25,13 @@
         "vite.config.ts",
         "cloudflare.config.ts"
       ],
-      "outputs": [
-        ".cloudflare/output/**",
-        "dist/**"
-      ],
-      "passThroughEnv": [
-        "SENTRY_AUTH_TOKEN"
-      ]
+      "outputs": [".cloudflare/output/**", "dist/**"],
+      "passThroughEnv": ["SENTRY_AUTH_TOKEN"]
     },
     "dev": {
       "cache": false,
       "persistent": true,
-      "passThroughEnv": [
-        "NEXT_PUBLIC_SENTRY_*",
-        "SENTRY_*"
-      ]
+      "passThroughEnv": ["NEXT_PUBLIC_SENTRY_*", "SENTRY_*"]
     },
     "typecheck": {
       "inputs": [
@@ -50,37 +40,17 @@
         "tsconfig.json",
         "tsconfig.typecheck.json"
       ],
-      "outputs": [
-        ".next/types/**"
-      ]
+      "outputs": [".next/types/**"]
     },
     "test:unit": {
-      "env": [
-        "API_BASE_URL",
-        "NEXT_PUBLIC_SITE_URL",
-        "NODE_ENV"
-      ],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "vitest.config.ts",
-        "tests/setup/**"
-      ],
+      "env": ["API_BASE_URL", "NEXT_PUBLIC_SITE_URL", "NODE_ENV"],
+      "inputs": ["$TURBO_DEFAULT$", "vitest.config.ts", "tests/setup/**"],
       "outputs": []
     },
     "test:coverage": {
-      "env": [
-        "API_BASE_URL",
-        "NEXT_PUBLIC_SITE_URL",
-        "NODE_ENV"
-      ],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "vitest.config.ts",
-        "tests/setup/**"
-      ],
-      "outputs": [
-        "coverage/**"
-      ]
+      "env": ["API_BASE_URL", "NEXT_PUBLIC_SITE_URL", "NODE_ENV"],
+      "inputs": ["$TURBO_DEFAULT$", "vitest.config.ts", "tests/setup/**"],
+      "outputs": ["coverage/**"]
     },
     "test:e2e": {
       "cache": false,
@@ -116,10 +86,7 @@
       ]
     },
     "start": {
-      "passThroughEnv": [
-        "NEXT_PUBLIC_SENTRY_*",
-        "SENTRY_*"
-      ]
+      "passThroughEnv": ["NEXT_PUBLIC_SENTRY_*", "SENTRY_*"]
     }
   }
 }

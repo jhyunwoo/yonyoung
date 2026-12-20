@@ -33,10 +33,12 @@
 ### Task 1: vinext·Cloudflare 골격 (B 설정)
 
 **Files:**
+
 - Create: `apps/web/vite.config.ts`, `apps/web/cloudflare.config.ts`
 - Modify: `apps/web/package.json`(scripts·devDeps), `apps/web/tsconfig.json`(`.cloudflare/types` include), `apps/web/turbo.json`(build outputs), `apps/web/.gitignore` 또는 루트 `.gitignore`(`.cloudflare/`, `dist/`)
 
 **Interfaces:**
+
 - Produces: `pnpm --filter @yonyoung/web build`(vinext 빌드), `dev`(vinext dev), `start`(빌드 결과를 로컬 workerd로 서빙, 포트 인자 받음), `deploy`(`@vinext/cloudflare deploy`). Worker env에 `ASSETS`, `VINEXT_KV_CACHE`, `API`(service), text `NEXT_PUBLIC_SITE_URL`·`SENTRY_ENVIRONMENT`, secret `PROXY_CLIENT_IP_SECRET`·`SENTRY_DSN`, 그리고 로컬 대체용 text `API_BASE_URL`.
 
 - [ ] **Step 1:** `cd apps/web && pnpm dlx --package vinext@1.4.9 --package vite vinext init --platform=cloudflare --data-cache=kv --cdn-cache=data-cache --image-optimization=none`로 생성물을 본다(init 플래그가 다르면 `--help` 기준으로 같은 선택). 생성된 파일을 위 Interfaces에 맞게 손본다. `next.config.ts`는 그대로 둔다.
@@ -49,10 +51,12 @@
 ### Task 2: Workers에서 안 되는 서버 코드 고치기
 
 **Files:**
+
 - Modify: `apps/web/features/seo/server/og-card.tsx`, `apps/web/features/dashboard/server/dashboard-runtime-meta.ts`, `apps/web/server/http/client-ip-headers.ts`, `apps/web/vite.config.ts`(define)
 - Test: `apps/web/tests/unit/features/dashboard/dashboard-runtime-meta.test.ts`, `apps/web/tests/unit/server/http/client-ip-headers.test.ts`, OG 카드 테스트(없으면 `apps/web/tests/unit/features/seo/og-card.test.ts` 생성)
 
 **Interfaces:**
+
 - Produces: 빌드 시점 상수 `__YONYOUNG_BUILD_META__: { webVersion: string; apiVersion: string; gitSha: string | null; builtAt: string }`(vite `define`), `dashboard-runtime-meta`의 기존 export 시그니처 유지. `client-ip-headers`의 기존 export 시그니처 유지.
 
 - [ ] **Step 1: 실패하는 테스트 작성**
@@ -67,11 +71,13 @@
 ### Task 3: API 서비스 바인딩
 
 **Files:**
+
 - Create: `apps/web/server/http/api-fetch.ts`, `apps/web/server/platform/worker-env.ts`, `apps/web/tests/stubs/cloudflare-workers.ts`
 - Modify: `apps/web/server/env.ts`, `apps/web/server/http/fetch-with-timeout.ts`, `apps/web/features/auth/server/auth-server.ts`, `apps/web/features/auth/server/auth-guard.ts`, `apps/web/shared/http/admin-request.ts`, `apps/web/shared/http/http.ts`, `apps/web/server/http/auth-metadata-proxy.ts`, `apps/web/app/api/[...path]/route.ts`, `apps/web/app/api/auth/[...path]/route.ts`(실제 API 대상 fetch만), `apps/web/vitest.config.ts`(alias `cloudflare:workers` → stub)
 - Test: `apps/web/tests/unit/server/http/api-fetch.test.ts`
 
 **Interfaces:**
+
 - Produces:
   - `getWorkerEnv(): { API?: { fetch(request: Request): Promise<Response> } }` (`worker-env.ts`, `import { env } from "cloudflare:workers"`만 여기서 한다)
   - `apiFetch(input: string | URL, init?: RequestInit): Promise<Response>` (`api-fetch.ts`): `input`의 origin이 `getApiBaseUrl()`의 origin이고 `API` 바인딩이 있으면 `env.API.fetch(new Request(input, init))`, 아니면 전역 `fetch(input, init)`.
@@ -87,11 +93,13 @@
 ### Task 4: 이미지 — 커스텀 로더를 컴포넌트로 옮기기
 
 **Files:**
+
 - Create: `apps/web/shared/ui/app-image.tsx`("use client")
 - Modify: `apps/web/features/media/model/cloudflare-image-loader.ts`(export 추가만), `next/image`를 import하는 19개 파일(`grep -rl 'from "next/image"' apps/web/app apps/web/features apps/web/shared apps/web/components`)
 - Test: `apps/web/tests/component/app-image.test.tsx`, 로더 단위 테스트에 `buildCdnSrcSet` 케이스
 
 **Interfaces:**
+
 - Produces: `AppImage(props: ImageProps)` — `next/image`의 `Image`와 같은 props. `buildCdnSrcSet(src: string, widths: readonly number[], quality?: number): string | null`(로더 파일, 변환 대상이 아니면 null). 폭 후보는 `next.config.ts`의 `deviceSizes [640, 828, 1080, 1440, 1920]` + `imageSizes [128, 256, 384]`.
 
 - [ ] **Step 1: 실패하는 테스트**
@@ -105,10 +113,12 @@
 ### Task 5: 정적 파일 헤더·Sentry
 
 **Files:**
+
 - Create: `apps/web/public/_headers`, `apps/web/scripts/upload-sourcemaps.mjs`
 - Modify: `apps/web/package.json`(build 뒤 업로드 단계), `apps/web/tests/unit/next-config-security.test.ts`(필요 시 `_headers` 검사 추가)
 
 **Interfaces:**
+
 - Consumes: `next.config.ts`의 `securityHeaders`·Cache-Control 값(같은 값을 `_headers`에 쓴다. 테스트가 두 곳이 같은지 확인).
 
 - [ ] **Step 1: 실패하는 테스트**: `_headers`를 파싱해 `/theme-init.js` 등 `next.config.ts` 두 번째 headers 항목의 파일에 `Cache-Control: public, max-age=3600, stale-while-revalidate=86400`가, `/*`에 `securityHeaders` 전부가 같은 값으로 있다.
@@ -118,6 +128,7 @@
 ### Task 6: 테스트·CI를 vinext 위에서 돌리기 (B/A 판정)
 
 **Files:**
+
 - Modify: `apps/web/playwright.config.ts`(webServer 명령: `.next/cache` 삭제 대신 빌드 산출물 삭제 → vinext build → start 3005), `apps/web/turbo.json`, `.github/workflows/ci.yml`(빌드 산출물 경로), `apps/web/tests/e2e/`(Review Focus 4)
 - Test: e2e 신규 `archive-runtime-id.spec.ts`
 
@@ -129,6 +140,7 @@
 ### Task 7: Cloudflare 배포·도메인 (사용자 확인 후)
 
 **Files:**
+
 - Modify: `docs/deployment-and-cutover.md`(웹 Cloudflare 절), `cloudflare.config.ts`(routes)
 
 - [ ] **Step 1:** 사용자에게 받기: Dokploy 운영 웹의 `PROXY_CLIENT_IP_SECRET`, `SENTRY_DSN` 등 시크릿 값, `NEXT_PUBLIC_*` 빌드 값, Workers Paid 여부. `wrangler secret put`으로 넣는다.
@@ -140,6 +152,7 @@
 ### Task 8: 학교 DNS 변경 요청서
 
 **Files:**
+
 - Create: `docs/dns-change-request-yonsei.md`
 
 - [ ] **Step 1:** Task 7 Step 3에서 받은 실제 값으로 작성: 현재 `yonyoung.yonsei.ac.kr A 129.154.50.184` 삭제 → `CNAME yonyoung.moveto.kr`, TXT `_cf-custom-hostname.yonyoung.yonsei.ac.kr`, TXT `_acme-challenge.yonyoung.yonsei.ac.kr`, 순서(TXT 먼저 → 검증 완료 알림 → A 삭제와 CNAME 추가), TTL 권장(300), 되돌리기(CNAME 삭제 → A 129.154.50.184 복구), 담당자 연락처 자리.

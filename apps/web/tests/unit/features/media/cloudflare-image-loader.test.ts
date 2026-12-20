@@ -219,7 +219,9 @@ describe("resolveCdnImageAttributes", () => {
   });
 
   it("폭만 있으면 1x·2x 에 맞는 가장 가까운 설정 폭으로 x 서술자 srcSet 을 만든다", () => {
-    expect(resolveCdnImageAttributes({ src: PROXY_SRC, width: 300 }, CDN_BASE_URL)).toEqual({
+    expect(
+      resolveCdnImageAttributes({ src: PROXY_SRC, width: 300 }, CDN_BASE_URL),
+    ).toEqual({
       src: variant(640),
       srcSet: `${variant(384)} 1x, ${variant(640)} 2x`,
       sizes: undefined,
@@ -227,7 +229,9 @@ describe("resolveCdnImageAttributes", () => {
   });
 
   it("변환 대상이 아니거나 CDN 이 없으면 null 이다", () => {
-    expect(resolveCdnImageAttributes({ src: "/logo.png", width: 100 }, CDN_BASE_URL)).toBeNull();
+    expect(
+      resolveCdnImageAttributes({ src: "/logo.png", width: 100 }, CDN_BASE_URL),
+    ).toBeNull();
     expect(resolveCdnImageAttributes({ src: PROXY_SRC, width: 100 }, "")).toBeNull();
   });
 });

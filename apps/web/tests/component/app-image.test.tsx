@@ -61,7 +61,9 @@ describe("AppImage", () => {
 
   it("로컬 이미지는 next/image 로 원본을 그대로 쓴다", async () => {
     const { AppImage } = await import("@/features/media/client/app-image");
-    const { container } = render(<AppImage src="/logo.png" alt="로고" width={100} height={40} />);
+    const { container } = render(
+      <AppImage src="/logo.png" alt="로고" width={100} height={40} />,
+    );
     const img = container.querySelector("img") as HTMLImageElement;
 
     expect(img.getAttribute("src")).not.toContain("/cdn-cgi/image/");

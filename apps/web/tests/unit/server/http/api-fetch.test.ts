@@ -63,7 +63,9 @@ describe("server/http/api-fetch apiFetch", () => {
   });
 
   it("스트림 본문(duplex: half)도 바인딩으로 전달한다", async () => {
-    const bindingFetch = vi.fn(async (request: Request) => new Response(await request.text()));
+    const bindingFetch = vi.fn(
+      async (request: Request) => new Response(await request.text()),
+    );
     bindingEnv.API = { fetch: bindingFetch };
     const body = new ReadableStream({
       start(controller) {
