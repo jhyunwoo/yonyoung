@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { PUBLIC_CACHE_WRITE } from "./support/public-cache-write";
 import { setMockSession } from "./support/session";
+import { waitForHydration } from "./support/hydration";
 import {
   expectCollectionDelta,
   getMockState,
@@ -90,6 +91,7 @@ test.describe("domain CRUD journeys", { tag: PUBLIC_CACHE_WRITE }, () => {
     );
 
     // window.confirm 대신 커스텀 확인 다이얼로그를 쓴다.
+    await waitForHydration(page, page.getByTestId("linktree-group-delete"));
     await page.getByTestId("linktree-group-delete").click();
     await expect(page.getByTestId("confirm-dialog")).toBeVisible();
     await page.getByTestId("confirm-dialog-accept").click();

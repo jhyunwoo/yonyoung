@@ -78,6 +78,9 @@ export const SidebarNav = ({
             >
               <Link
                 href={href}
+                // vinext 는 보이는 링크마다 대상 페이지를 서버에서 렌더해 미리 받고, 그때마다 대시보드 레이아웃이
+                // 세션·회원 API 를 다시 부른다. 사이드바 링크는 미리 받지 않는다(dashboard-session-requests e2e).
+                prefetch={false}
                 onClick={onNavigate}
                 aria-current={active ? "page" : undefined}
                 className={navRowClass(active)}
@@ -147,6 +150,7 @@ export const SidebarNav = ({
                     >
                       <Link
                         href={item.href}
+                        prefetch={false}
                         onClick={onNavigate}
                         aria-current={isActive ? "page" : undefined}
                         className={cx(

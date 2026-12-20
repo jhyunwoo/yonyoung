@@ -6,6 +6,7 @@ import { assertNoHorizontalOverflow } from "./support/overflow-check";
 import { setMockSession } from "./support/session";
 import { resetMockState } from "./support/state-assert";
 import { assertReadable, setTheme } from "./support/theme-check";
+import { waitForHydration } from "./support/hydration";
 
 test.describe("방문 통계 화면", () => {
   test.beforeEach(async ({ context, request }, testInfo) => {
@@ -16,6 +17,7 @@ test.describe("방문 통계 화면", () => {
 
   test("프리셋을 고르면 URL과 API 요청 기간이 바뀐다", async ({ page }) => {
     await page.goto("/dashboard/stats", { waitUntil: "domcontentloaded" });
+    await waitForHydration(page, page.getByTestId("btn-stats-period-6m"));
     await expect(page.getByRole("heading", { name: "방문 통계" })).toBeVisible();
     await expect(page.getByText("이전 기간 대비").first()).toBeVisible();
 
@@ -33,6 +35,7 @@ test.describe("방문 통계 화면", () => {
 
   test("직접 지정한 기간을 적용하고 잘못된 기간은 막는다", async ({ page }) => {
     await page.goto("/dashboard/stats", { waitUntil: "domcontentloaded" });
+    await waitForHydration(page, page.getByTestId("btn-stats-period-6m"));
     await page.getByTestId("btn-stats-period-custom").click();
 
     await page.getByTestId("input-stats-from").fill("2026-03-10");
@@ -53,6 +56,7 @@ test.describe("방문 통계 화면", () => {
     await page.goto("/dashboard/stats?from=2026-05-01&to=2026-05-03", {
       waitUntil: "domcontentloaded",
     });
+    await waitForHydration(page, page.getByTestId("btn-stats-period-6m"));
 
     const downloadPromise = page.waitForEvent("download");
     await page.getByTestId("btn-stats-csv").click();
@@ -70,6 +74,7 @@ test.describe("방문 통계 화면", () => {
   }, testInfo) => {
     test.skip(testInfo.project.name !== "mobile-chromium", "터치 기기 기준 검사");
     await page.goto("/dashboard/stats", { waitUntil: "domcontentloaded" });
+    await waitForHydration(page, page.getByTestId("btn-stats-period-6m"));
 
     for (const testId of [
       "btn-stats-period-7d",
@@ -83,6 +88,7 @@ test.describe("방문 통계 화면", () => {
 
   test("필터를 고르면 URL·API 요청에 반영되고 칩으로 해제한다", async ({ page }) => {
     await page.goto("/dashboard/stats", { waitUntil: "domcontentloaded" });
+    await waitForHydration(page, page.getByTestId("btn-stats-period-6m"));
     // 갱신 시각 문구는 클라이언트 effect가 돌아야 나온다. 하이드레이션 전에 고른 값은 React가 받지 못한다.
     await expect(page.getByText(/60초마다 갱신/)).toBeVisible();
 
@@ -105,6 +111,7 @@ test.describe("방문 통계 화면", () => {
 
   test("추이 지표를 바꾸면 다시 불러오지 않고 URL만 바뀐다", async ({ page }) => {
     await page.goto("/dashboard/stats", { waitUntil: "domcontentloaded" });
+    await waitForHydration(page, page.getByTestId("btn-stats-period-6m"));
     await expect(page.getByText(/60초마다 갱신/)).toBeVisible();
 
     let refetched = false;
@@ -122,6 +129,7 @@ test.describe("방문 통계 화면", () => {
     await page.goto("/dashboard/stats?from=2026-05-01&to=2026-05-03", {
       waitUntil: "domcontentloaded",
     });
+    await waitForHydration(page, page.getByTestId("btn-stats-period-6m"));
     await expect(page.getByTestId("stats-collection-note")).toContainText(
       "2026-05-02부터 수집",
     );
@@ -131,6 +139,7 @@ test.describe("방문 통계 화면", () => {
     await page.goto("/dashboard/stats?from=2026-05-01&to=2026-05-04", {
       waitUntil: "domcontentloaded",
     });
+    await waitForHydration(page, page.getByTestId("btn-stats-period-6m"));
     await expect(page.getByTestId("stats-truncated-note")).toContainText(
       "최근 200,000건",
     );
@@ -138,6 +147,7 @@ test.describe("방문 통계 화면", () => {
 
   test("차트마다 표로 보기를 열 수 있다", async ({ page }) => {
     await page.goto("/dashboard/stats", { waitUntil: "domcontentloaded" });
+    await waitForHydration(page, page.getByTestId("btn-stats-period-6m"));
     const hourly = page.getByTestId("stats-hourly");
     await hourly.getByText("표로 보기").click();
     await expect(hourly.getByRole("columnheader", { name: "월" })).toBeVisible();
@@ -145,6 +155,7 @@ test.describe("방문 통계 화면", () => {
 
   test("콘텐츠 표는 열 이름으로 정렬한다", async ({ page }) => {
     await page.goto("/dashboard/stats", { waitUntil: "domcontentloaded" });
+    await waitForHydration(page, page.getByTestId("btn-stats-period-6m"));
     const table = page.getByTestId("stats-content");
     await expect(table.locator("tbody tr").first()).toContainText("홈");
     await table.getByRole("button", { name: "평균 체류" }).click();
@@ -155,6 +166,7 @@ test.describe("방문 통계 화면", () => {
     await page.goto("/dashboard/stats?audience=member", {
       waitUntil: "domcontentloaded",
     });
+    await waitForHydration(page, page.getByTestId("btn-stats-period-6m"));
     await page.getByTestId("btn-stats-period-6m").click();
     await expect(page).toHaveURL(/range=6m/);
     await expect(page).toHaveURL(/audience=member/);
@@ -164,8 +176,10 @@ test.describe("방문 통계 화면", () => {
     await page.goto("/dashboard/stats?range=7d", {
       waitUntil: "domcontentloaded",
     });
+    await waitForHydration(page, page.getByTestId("btn-stats-period-6m"));
     await expect(page.getByText(/10초마다 갱신/)).toBeVisible();
     await page.goto("/dashboard/stats", { waitUntil: "domcontentloaded" });
+    await waitForHydration(page, page.getByTestId("btn-stats-period-6m"));
     await expect(page.getByText(/60초마다 갱신/)).toBeVisible();
   });
 
@@ -173,6 +187,7 @@ test.describe("방문 통계 화면", () => {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto("/dashboard/stats", { waitUntil: "domcontentloaded" });
+    await waitForHydration(page, page.getByTestId("btn-stats-period-6m"));
     await expect(page.getByText(/60초마다 갱신/)).toBeVisible();
     await expect(page.getByTestId("stats-composition")).toBeVisible();
     expect(errors).toEqual([]);
@@ -181,6 +196,7 @@ test.describe("방문 통계 화면", () => {
   for (const theme of ["light", "dark"] as const) {
     test(`${theme} 테마에서 대비와 가로 넘침이 없다`, async ({ page }) => {
       await page.goto("/dashboard/stats", { waitUntil: "domcontentloaded" });
+      await waitForHydration(page, page.getByTestId("btn-stats-period-6m"));
       await setTheme(page, theme);
       await expect(
         page.getByRole("heading", { name: "유입 경로 → 진입 페이지" }),

@@ -37,6 +37,15 @@ Oracle Cloud의 Dokploy에서 `next start`로 돌던 웹(`apps/web`)을 vinext�
 사용자 결정: **B로 진행하고, 빌드·테스트·실제 동작에서 cacheComponents 때문에 오류가 나면 A로 돌아간다.**
 A로 돌아갈 때는 그 이유(재현 방법, 오류)를 기록한다.
 
+**판정 (2026-12-20, Task 6): B 유지.** vinext 빌드에서 e2e 전체(324건)가 통과했고, cacheComponents 때문에 난
+실패는 없었다. 실패했던 것은 모두 A로 바꿔도 그대로인 vinext 동작이었다(A로 빌드해 같은 현상 확인).
+
+- vinext는 Partial Prefetching을 구현하지 않아, 보이는 링크마다 대상 페이지를 서버에서 렌더해 미리 받는다.
+  - 대시보드 사이드바 링크는 `prefetch={false}`로 바꿨다. 링크마다 레이아웃이 세션·회원 API를 다시 불렀다.
+  - 아카이브 카드 프리페치를 하나로 묶는 e2e는 `test.fixme`로 두었다. vinext가 지원하면 다시 켠다.
+- 하이드레이션이 Next보다 늦다. 화면이 보이자마자 누르던 e2e는 `waitForHydration`을 거친다.
+- 공개 홈 초기 JS가 gzip 약 155KB에서 약 190~201KB로 늘었다(vinext 클라이언트 런타임). 예산을 230KB로 올렸다.
+
 ## 정해진 방식
 
 - **캐시:** `'use cache'` 데이터 캐시는 `kvDataAdapter()`(KV 네임스페이스 `VINEXT_KV_CACHE`)에 둔다.

@@ -37,13 +37,12 @@ export default defineConfig({
     },
     {
       /*
-        빌드 전에 Next 의 fetch 캐시(.next/cache/fetch-cache)를 지운다. 빌드가 같은 주소(4010)로
-        받아 둔 모의 API 응답을 다음 빌드에서 15분 동안 다시 쓰므로, 시드나 계약을 바꾼 직후에는
-        예전 응답으로 정적 페이지를 굽는다(졸업스냅에 version 이 생긴 뒤 옛 응답이 계약에 맞지 않아
-        안내 페이지가 기본 내용으로 구워진 일이 있었다).
+        vinext 로 Worker 를 빌드해 로컬 workerd(vite preview)에서 띄운다. `--mode e2e` 는 운영 API 서비스
+        바인딩 없이 빌드해 API_BASE_URL(모의 API)로 부르게 한다(cloudflare.config.ts). 빌드 산출물을
+        먼저 지워 이전 빌드의 자산이 섞이지 않게 한다. 데이터 캐시(KV)는 preview 가 로컬에 시뮬레이션한다.
       */
       command:
-        "rm -rf .next/cache/fetch-cache && pnpm build && pnpm start --hostname 127.0.0.1 --port 3005",
+        "rm -rf .cloudflare/output .cloudflare/state dist && pnpm exec vite build --mode e2e && pnpm exec vite preview --mode e2e --host 127.0.0.1 --port 3005",
       url: "http://127.0.0.1:3005",
       reuseExistingServer: !process.env.CI,
       timeout: 420_000,

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { setMockSession } from "./support/session";
+import { waitForHydration } from "./support/hydration";
 
 // 모의 서버는 네임스페이스별 상태를 프로세스 안에 유지한다. 재시도와 반복 실행이
 // 앞선 시도의 해제 결과를 보지 않도록 시도마다 새 네임스페이스를 쓴다.
@@ -30,6 +31,7 @@ test.describe("AI 연결", () => {
     });
     await page.goto("/dashboard/mcp");
 
+    await waitForHydration(page, page.getByRole("button", { name: "연결 해제" }));
     await page.getByRole("button", { name: "연결 해제" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "연결 해제" }).click();
     await expect(page.getByText("연결된 앱이 없습니다")).toBeVisible();

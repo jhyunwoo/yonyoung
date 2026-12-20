@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { assertNoHorizontalOverflow } from "./support/overflow-check";
+import { waitForHydration } from "./support/hydration";
 
 /**
  * act-1 시드는 가로 3장(3:2, 3:2, 4:3) + 세로 2장(2:3) + 레거시 1장으로 구성돼 있다.
@@ -45,6 +46,7 @@ const openGallery = async (page: Page): Promise<Locator> => {
   await page.goto("/archive/records/act-1", { waitUntil: "domcontentloaded" });
   const gallery = page.getByTestId("record-detail-gallery");
   await expect(gallery).toBeVisible();
+  await waitForHydration(page, gallery);
   return gallery;
 };
 
@@ -140,6 +142,7 @@ test("라이트박스가 화면 전체를 덮는다", async ({ page }) => {
   await page.getByTestId("gallery-photo-button-act-1-img-1").click();
 
   // 갤러리의 container-type 때문에 portal 로 body 에 붙이지 않으면 여기서 갇힌다
+  await expect(page.getByTestId("gallery-lightbox")).toBeVisible();
   const box = await page.getByTestId("gallery-lightbox").boundingBox();
   const viewport = page.viewportSize();
   expect(box?.x ?? -1).toBeLessThanOrEqual(1);
@@ -179,6 +182,7 @@ test("전시회 상세 갤러리도 동일하게 동작한다", async ({ page })
 
   const gallery = page.getByTestId("exhibition-detail-gallery");
   await expect(gallery).toBeVisible();
+  await waitForHydration(page, gallery);
   await expect(gallery).toHaveClass(/photo-gallery/);
 
   await page.getByTestId("gallery-photo-button-exh-1-img-1").click();
