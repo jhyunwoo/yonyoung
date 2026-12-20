@@ -108,6 +108,7 @@ test.describe("AI 연결", () => {
     const signInRequest = page.waitForRequest((request) =>
       request.url().endsWith("/api/auth/sign-in/social"),
     );
+    await waitForHydration(page, page.getByTestId("auth-signin-google-submit"));
     await page.getByTestId("auth-signin-google-submit").click();
     const body = (await signInRequest).postDataJSON() as { oauth_query?: string };
     const oauthQuery = new URLSearchParams(body.oauth_query);
