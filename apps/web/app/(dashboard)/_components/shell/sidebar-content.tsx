@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { AppImage as Image } from "@/features/media/client/app-image";
 import Link from "next/link";
 
 import { SidebarFooter } from "@/app/(dashboard)/_components/shell/sidebar-footer";

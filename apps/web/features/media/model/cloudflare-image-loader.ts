@@ -166,3 +166,62 @@ export const buildImageUrl = (
 export default function cloudflareImageLoader(params: ImageLoaderParams): string {
   return buildImageUrl(params, process.env.NEXT_PUBLIC_IMAGE_CDN_BASE_URL);
 }
+
+/** 변환 후보 폭. next.config.ts 의 images.deviceSizes·imageSizes 도 이 값을 쓴다. */
+export const IMAGE_DEVICE_SIZES = [640, 828, 1080, 1440, 1920] as const;
+export const IMAGE_SIZES = [128, 256, 384] as const;
+const ALL_IMAGE_WIDTHS = [...IMAGE_SIZES, ...IMAGE_DEVICE_SIZES];
+
+export type CdnImageInput = {
+  src: string;
+  width?: number;
+  sizes?: string;
+  fill?: boolean;
+  quality?: number;
+};
+
+export type CdnImageAttributes = {
+  src: string;
+  srcSet: string;
+  sizes: string | undefined;
+};
+
+const nearestConfiguredWidth = (target: number): number =>
+  ALL_IMAGE_WIDTHS.find((width) => width >= target) ?? ALL_IMAGE_WIDTHS.at(-1)!;
+
+/**
+ * resolveCdnImageAttributes R2 이미지에 줄 `<img>` 의 src·srcSet·sizes 를 만듭니다.
+ * @returns 변환 대상이 아니거나 CDN 이 설정되지 않았으면 null 을 반환합니다.
+ * @remarks vinext 는 next.config 의 images.loaderFile 을 무시하고 로더를 폭 하나로만 불러
+ * srcSet 을 만들지 않는다. 그래서 Next 의 전역 로더가 만들던 srcSet 을 여기서 같은 규칙으로 만든다:
+ * sizes(또는 fill)가 있으면 모든 설정 폭의 w 서술자, 폭만 있으면 1x·2x 서술자. src 는 마지막 후보다.
+ */
+export const resolveCdnImageAttributes = (
+  input: CdnImageInput,
+  cdnBaseUrl: string | null | undefined,
+): CdnImageAttributes | null => {
+  const sizes = input.sizes ?? (input.fill ? "100vw" : undefined);
+  const candidates: Array<[width: number, descriptor: string]> =
+    sizes !== undefined || input.width === undefined
+      ? ALL_IMAGE_WIDTHS.map((width) => [width, `${width}w`])
+      : [
+          [nearestConfiguredWidth(input.width), "1x"],
+          [nearestConfiguredWidth(input.width * 2), "2x"],
+        ];
+
+  const entries: string[] = [];
+  let src = "";
+  for (const [width, descriptor] of candidates) {
+    const url = buildCloudflareTransformUrl(input.src, cdnBaseUrl, {
+      width,
+      quality: input.quality,
+    });
+    if (!url) {
+      return null;
+    }
+    entries.push(`${url} ${descriptor}`);
+    src = url;
+  }
+
+  return { src, srcSet: entries.join(", "), sizes };
+};

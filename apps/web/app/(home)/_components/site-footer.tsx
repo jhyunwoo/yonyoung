@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { AppImage as Image } from "@/features/media/client/app-image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { getPublicSiteSettings } from "@/features/public/server/public-read-service";

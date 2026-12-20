@@ -3,7 +3,7 @@
 import { useIsMounted } from "@/shared/react/use-is-mounted";
 import { useMountTransition } from "@/shared/react/use-mount-transition";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
-import Image from "next/image";
+import { AppImage as Image } from "@/features/media/client/app-image";
 import { useEffect, useRef, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { shouldUseUnoptimizedImage } from "@/features/media/model/image-utils";

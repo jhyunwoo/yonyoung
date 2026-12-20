@@ -620,8 +620,8 @@ type HeroFeature = {
 
 ## Imagery (확장)
 
-- **`next/image`를 쓴다.** 예외는 모집 홍보 이미지(`getImageProps` + `<img>`, 원본 비율 유지)뿐이다.
-- **전역 커스텀 로더**(`features/media/model/cloudflare-image-loader.ts`)가 R2 URL을 Cloudflare Image Transformations로 보낸다. `/_next/image` 엔드포인트는 없다.
+- **`AppImage`(`features/media/client/app-image.tsx`)를 `next/image` 자리에 쓴다.** 예외는 모집 홍보 이미지(`resolveCdnImageAttributes` + `<img>`, 원본 비율 유지)뿐이다.
+- vinext 는 `images.loaderFile` 을 무시하므로 `AppImage` 가 `features/media/model/cloudflare-image-loader.ts` 의 규칙으로 R2 URL을 Cloudflare Image Transformations 로 보낸다(srcSet 포함). `/_next/image` 엔드포인트는 쓰지 않는다.
 - `(home)`의 모든 `<Image>`는 `data-image-skeleton` 프레임 안에 두고 `suppressHydrationWarning`을 붙인다(`public-image-skeleton-contract` 테스트).
 - **`sizes` 필수.** 기준 폭은 `public-container`의 콘텐츠 폭(위 Layout 표)이고, ≥1440px 에서는 vw 대신 실제 px 를 적는다.
 

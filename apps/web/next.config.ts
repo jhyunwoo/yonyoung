@@ -1,5 +1,9 @@
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
+import {
+  IMAGE_DEVICE_SIZES,
+  IMAGE_SIZES,
+} from "./features/media/model/cloudflare-image-loader";
 
 const isProduction = process.env.NODE_ENV === "production";
 const DEFAULT_PUBLIC_MEDIA_IMAGE_ORIGINS = [
@@ -152,8 +156,8 @@ const nextConfig: NextConfig = {
     loaderFile: "./features/media/model/cloudflare-image-loader.ts",
     // 이미지 1장당 생성되는 변환 후보 폭을 줄여 Cloudflare unique transformation 사용량을 억제한다.
     // 기본값은 3840/2048까지 포함해 4K 변환까지 만들어졌다.
-    deviceSizes: [640, 828, 1080, 1440, 1920],
-    imageSizes: [128, 256, 384],
+    deviceSizes: [...IMAGE_DEVICE_SIZES],
+    imageSizes: [...IMAGE_SIZES],
     // Next 이미지 설정의 기본 캐시 정책을 명시적으로 유지한다.
     minimumCacheTTL: 2678400,
     formats: ["image/avif", "image/webp"],

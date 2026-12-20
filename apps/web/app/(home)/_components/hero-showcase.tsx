@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { AppImage as Image } from "@/features/media/client/app-image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import type { ApiActivity } from "@yonyoung/contracts";

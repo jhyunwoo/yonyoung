@@ -2,7 +2,7 @@ import type {
   ApiPublicGenerationMember,
   ApiPublicGenerationWithMembers,
 } from "@yonyoung/contracts";
-import Image from "next/image";
+import { AppImage as Image } from "@/features/media/client/app-image";
 import {
   buildMemberDisplayInitial,
   buildMemberDisplayName,

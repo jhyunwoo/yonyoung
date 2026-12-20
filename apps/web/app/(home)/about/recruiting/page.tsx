@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getImageProps } from "next/image";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { createPageMetadata, resolveSiteUrl } from "@/features/seo/server/seo";
@@ -13,6 +12,7 @@ import {
   RichTextContent,
 } from "@/app/_components/rich-text-content";
 import { shouldUseUnoptimizedImage } from "@/features/media/model/image-utils";
+import { resolveCdnImageAttributes } from "@/features/media/model/cloudflare-image-loader";
 import PageTitleHero from "@/app/(home)/_components/page-title-hero";
 import EditorialSection from "@/app/(home)/_components/editorial-section";
 import { eyebrowClass, sectionHeadingClass } from "@/app/(home)/_components/public-ui";
@@ -27,20 +27,17 @@ const PROMOTION_IMAGE_SIZES =
   "(min-width: 1440px) 419px, (min-width: 1024px) 30vw, (min-width: 640px) 50vw, 100vw";
 
 /**
- * 홍보 이미지는 원본 비율 그대로(`h-auto`) 보여야 해서 next/image 의 `fill` 로 바꿀 수 없다.
- * 대신 같은 전역 로더로 `srcSet` 만 받아 `<img>` 에 붙여 원본 대신 표시 폭에 맞는 변환본을 받는다.
+ * 홍보 이미지는 원본 비율 그대로(`h-auto`) 보여야 해서 `fill` 로 바꿀 수 없다.
+ * 대신 같은 Cloudflare 변환 규칙으로 `srcSet` 만 받아 `<img>` 에 붙여 원본 대신 표시 폭에 맞는 변환본을 받는다.
+ * 변환 대상이 아니면(로컬·외부 이미지) 원본을 그대로 쓴다.
  */
-const buildPromotionImageProps = (imageUrl: string) => {
-  const { src, srcSet, sizes } = getImageProps({
-    src: imageUrl,
-    alt: "",
-    fill: true,
-    sizes: PROMOTION_IMAGE_SIZES,
-    unoptimized: shouldUseUnoptimizedImage(imageUrl),
-  }).props;
-
-  return { src, srcSet, sizes };
-};
+const buildPromotionImageProps = (imageUrl: string) =>
+  (shouldUseUnoptimizedImage(imageUrl)
+    ? null
+    : resolveCdnImageAttributes(
+        { src: imageUrl, fill: true, sizes: PROMOTION_IMAGE_SIZES },
+        process.env.NEXT_PUBLIC_IMAGE_CDN_BASE_URL,
+      )) ?? { src: imageUrl, srcSet: undefined, sizes: undefined };
 
 const qualificationItems = [
   "사진에 대한 열정과 관심이 있는 분",

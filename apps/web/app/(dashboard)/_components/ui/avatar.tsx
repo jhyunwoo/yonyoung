@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { AppImage as Image } from "@/features/media/client/app-image";
 
 import { cx } from "@/app/(dashboard)/_components/ui/cx";
 import {

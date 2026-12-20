@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useMemo, useState } from "react";
-import Image from "next/image";
+import { AppImage as Image } from "@/features/media/client/app-image";
 import {
   DndContext,
   type DragEndEvent,

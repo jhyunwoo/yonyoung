@@ -1,7 +1,7 @@
 "use client";
 
 import { IMAGE_UPLOAD_ACCEPT } from "@yonyoung/contracts";
-import Image from "next/image";
+import { AppImage as Image } from "@/features/media/client/app-image";
 import { shouldUseUnoptimizedImage } from "@/features/media/model/image-utils";
 import type { useSelectedImageFile } from "@/features/media/client/use-selected-image-file";
 import {
