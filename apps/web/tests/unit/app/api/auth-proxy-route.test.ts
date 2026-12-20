@@ -273,7 +273,7 @@ describe("app/api/auth/[...path]/route", () => {
           method: "POST",
           headers: {
             "content-type": "application/json",
-            "x-forwarded-for": "203.0.113.7, 10.0.0.1",
+            "cf-connecting-ip": "203.0.113.7",
             "x-yonyoung-client-ip": "198.51.100.1",
             "x-yonyoung-proxy-auth": "forged",
           },

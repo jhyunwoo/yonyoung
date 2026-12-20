@@ -206,7 +206,7 @@ describe("app/api/[...path]/route", () => {
             origin: "https://yonyoung.yonsei.ac.kr",
             "sec-fetch-site": "same-origin",
             "content-type": "application/json",
-            "x-forwarded-for": "203.0.113.7, 10.0.0.1",
+            "cf-connecting-ip": "203.0.113.7",
             "x-yonyoung-client-ip": "198.51.100.1",
             "x-yonyoung-proxy-auth": "forged",
             [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE,
@@ -228,7 +228,7 @@ describe("app/api/[...path]/route", () => {
     }
   });
 
-  it("앞단이 덮어쓰는 x-real-ip를 방문자가 보낸 x-forwarded-for보다 먼저 쓴다", async () => {
+  it("Cloudflare가 덮어쓰는 cf-connecting-ip를 방문자가 보낸 x-real-ip·x-forwarded-for보다 먼저 쓴다", async () => {
     process.env.PROXY_CLIENT_IP_SECRET = "shared-secret-for-client-ip";
     const fetchSpy = vi.fn(async () => new Response("{}", { status: 200 }));
     vi.stubGlobal("fetch", fetchSpy);
@@ -244,7 +244,8 @@ describe("app/api/[...path]/route", () => {
             "sec-fetch-site": "same-origin",
             "content-type": "application/json",
             "x-forwarded-for": "198.51.100.99, 203.0.113.7",
-            "x-real-ip": "203.0.113.7",
+            "x-real-ip": "198.51.100.98",
+            "cf-connecting-ip": "203.0.113.7",
             [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE,
           },
           body: JSON.stringify({ pageType: "home" }),
@@ -273,7 +274,7 @@ describe("app/api/[...path]/route", () => {
       headers: {
         origin: "https://yonyoung.yonsei.ac.kr",
         "sec-fetch-site": "same-origin",
-        "x-forwarded-for": "203.0.113.7",
+        "cf-connecting-ip": "203.0.113.7",
         "x-yonyoung-proxy-auth": "forged",
       },
     });

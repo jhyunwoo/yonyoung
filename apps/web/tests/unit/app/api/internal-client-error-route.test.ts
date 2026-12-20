@@ -25,7 +25,7 @@ const createIngestRequest = (
       "sec-fetch-site": "same-origin",
       "x-request-id": "req-1",
       "x-trace-id": "trace-1",
-      ...(clientIp ? { "x-real-ip": clientIp } : {}),
+      ...(clientIp ? { "cf-connecting-ip": clientIp } : {}),
     },
     body: JSON.stringify(body),
   });
@@ -192,7 +192,7 @@ describe("app/api/internal/client-error/route", () => {
             "content-type": "application/json",
             origin: "https://app.example.com",
             "sec-fetch-site": "same-origin",
-            "x-real-ip": "203.0.113.7",
+            "cf-connecting-ip": "203.0.113.7",
           },
           body: oversizedBody,
         }),
@@ -210,7 +210,7 @@ describe("app/api/internal/client-error/route", () => {
     expect(logger.warn).toHaveBeenCalledTimes(1);
   });
 
-  it("한 클라이언트(x-real-ip)는 분당 60건까지만 기록하고 나머지는 202로 버린다", async () => {
+  it("한 클라이언트(cf-connecting-ip)는 분당 60건까지만 기록하고 나머지는 202로 버린다", async () => {
     const { POST } = await import("@/app/api/internal/client-error/route");
     for (let count = 0; count < 60; count += 1) {
       await POST(createRequest(validClientError, "203.0.113.7"));
@@ -225,7 +225,7 @@ describe("app/api/internal/client-error/route", () => {
     expect(logger.warn).toHaveBeenCalledTimes(61);
   });
 
-  it("x-real-ip가 없는 요청은 한 클라이언트로 묶어 센다", async () => {
+  it("cf-connecting-ip가 없는 요청은 한 클라이언트로 묶어 센다", async () => {
     const { POST } = await import("@/app/api/internal/client-error/route");
     for (let count = 0; count < 61; count += 1) {
       await POST(createRequest(validClientError));
@@ -234,6 +234,26 @@ describe("app/api/internal/client-error/route", () => {
 
     await POST(createRequest(validClientError, "203.0.113.7"));
     expect(logger.warn).toHaveBeenCalledTimes(61);
+  });
+
+  it("방문자가 보낸 x-real-ip 로는 클라이언트를 나눌 수 없다", async () => {
+    const { POST } = await import("@/app/api/internal/client-error/route");
+    for (let count = 0; count < 61; count += 1) {
+      await POST(
+        new NextRequest("https://app.example.com/api/internal/client-error", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            origin: "https://app.example.com",
+            "sec-fetch-site": "same-origin",
+            "cf-connecting-ip": "203.0.113.7",
+            "x-real-ip": `198.51.100.${count}`,
+          },
+          body: JSON.stringify(validClientError),
+        }),
+      );
+    }
+    expect(logger.warn).toHaveBeenCalledTimes(60);
   });
 
   it("1분이 지나면 클라이언트 상한이 다시 열린다", async () => {
