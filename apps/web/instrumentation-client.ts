@@ -1,38 +1,16 @@
 import {
   captureBrowserException,
-  initializeBrowserSentry,
   isBrowserSentryReady,
 } from "@/shared/observability/sentry-client";
 import { shouldSample } from "@/shared/observability/sampling";
 
 /*
-  SDK 청크(전송 약 160KB)가 첫 화면과 대역폭·메인 스레드를 다투면 모바일 LCP 가 밀린다
-  (SEO 감사, Lighthouse 모바일). load 뒤 유휴 시간에 받는다. 그 전에 난 오류는 아래
-  captureBeforeSentryStarts 가 곧바로 SDK 를 받아 넘기고, 오류 화면은
-  captureBrowserException 이 즉시 초기화한다.
+  Sentry SDK 청크(전송 약 165KB)는 오류가 처음 났을 때만 받는다. 예전에는 load 뒤 유휴 시간에
+  모든 방문자가 받았는데, 모바일에서 대역폭과 메인 스레드를 쓰고 세션 전송 요청도 하나 더
+  나갔다. 오류는 빠지지 않는다: 전역 오류·거부는 아래 captureBeforeSentryStarts 가, 오류 화면은
+  captureBrowserException 이 SDK 를 받아 넘기고, 그 뒤 오류는 SDK 전역 핸들러가 받는다.
+  잃는 것은 오류 없는 방문의 세션(릴리스 상태) 집계와 첫 오류 전 브레드크럼이다.
 */
-const initializeSentryWhenIdle = (): void => {
-  if (typeof window === "undefined") {
-    return;
-  }
-
-  const start = () => void initializeBrowserSentry();
-  const startWhenIdle = () => {
-    if ("requestIdleCallback" in window) {
-      window.requestIdleCallback(start, { timeout: 5000 });
-    } else {
-      setTimeout(start, 2000);
-    }
-  };
-
-  if (document.readyState === "complete") {
-    startWhenIdle();
-  } else {
-    window.addEventListener("load", startWhenIdle, { once: true });
-  }
-};
-
-initializeSentryWhenIdle();
 
 /*
   SDK 가 뜨기 전 오류는 SDK 전역 핸들러가 보지 못하고, beacon 은 20% 만 샘플링한다(PR #20 리뷰).
