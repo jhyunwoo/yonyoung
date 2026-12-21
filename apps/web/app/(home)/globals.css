@@ -272,7 +272,8 @@ body {
 }
 
 /* 받을 차례가 아닌 장의 포스터(lazy)는 그리지 않아 받지도 않는다. 틀은 그대로라 높이는 같다. */
-.hero-carousel-slide[data-hero-image="defer"] [data-hero-poster] img {
+.hero-carousel-slide[data-hero-image="defer"] [data-hero-poster] img,
+.hero-carousel-slide[data-hero-image="defer"] [data-hero-backdrop] img {
   display: none;
 }
 
@@ -366,7 +367,7 @@ body {
 /*
  * 헤더 로고 — 테마별로 다른 파일을 CSS 가 고른다 (`site-header.tsx` 주석 참고).
  * 이미지 두 장을 DOM 에 두면 감춰진 쪽까지 받아 가지만, 배경 이미지는 실제로
- * 매칭된 규칙의 것만 받는다. `.dark` 는 theme-init.js 가 첫 페인트 전에 붙인다.
+ * 매칭된 규칙의 것만 받는다. `.dark` 는 theme-init 스크립트 가 첫 페인트 전에 붙인다.
  *
  * 로고 원본은 정사각(192px)이라 aspect-ratio 1 로 폭을 잡는다 —
  * 예전 `<Image width={40} height={40} className="h-full w-auto">` 와 같은 기하다.
