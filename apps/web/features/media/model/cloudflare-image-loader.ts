@@ -182,8 +182,11 @@ export default function cloudflareImageLoader(params: ImageLoaderParams): string
   return buildImageUrl(params, process.env.NEXT_PUBLIC_IMAGE_CDN_BASE_URL);
 }
 
-/** 변환 후보 폭. next.config.ts 의 images.deviceSizes·imageSizes 도 이 값을 쓴다. */
-export const IMAGE_DEVICE_SIZES = [640, 828, 1080, 1440, 1920] as const;
+/**
+ * 변환 후보 폭. next.config.ts 의 images.deviceSizes·imageSizes 도 이 값을 쓴다.
+ * 750 은 흔한 모바일(폭 412 × DPR 1.75 ≈ 720)의 전면 사진과 카드(≈ 650)가 828 을 받지 않게 한다.
+ */
+export const IMAGE_DEVICE_SIZES = [640, 750, 828, 1080, 1440, 1920] as const;
 export const IMAGE_SIZES = [128, 256, 384] as const;
 const ALL_IMAGE_WIDTHS = [...IMAGE_SIZES, ...IMAGE_DEVICE_SIZES];
 

@@ -200,7 +200,7 @@ describe("resolveCdnImageAttributes", () => {
   const PROXY_SRC = `/api/public/media/${OBJECT_KEY}?sig=abc123`;
   const variant = (width: number) =>
     `${CDN_BASE_URL}/cdn-cgi/image/format=auto,fit=scale-down,metadata=none,onerror=redirect,width=${width},quality=75/${OBJECT_KEY}`;
-  const ALL_WIDTHS = [128, 256, 384, 640, 828, 1080, 1440, 1920];
+  const ALL_WIDTHS = [128, 256, 384, 640, 750, 828, 1080, 1440, 1920];
 
   it("sizes 가 있으면 설정된 모든 폭으로 w 서술자 srcSet 을 만들고 src 는 가장 큰 변환본이다", () => {
     expect(
