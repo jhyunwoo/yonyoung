@@ -22,6 +22,13 @@ describe("next.config security headers", () => {
     expect(headers.get("Content-Security-Policy")).toContain(
       "connect-src 'self' https://*.r2.cloudflarestorage.com",
     );
+    // Cloudflare Web Analytics 비콘(스크립트와 전송 주소)만 추가로 허용한다
+    expect(headers.get("Content-Security-Policy")).toContain(
+      "script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com",
+    );
+    expect(headers.get("Content-Security-Policy")).toContain(
+      "https://*.r2.cloudflarestorage.com https://cloudflareinsights.com",
+    );
     expect(headers.get("X-Content-Type-Options")).toBe("nosniff");
     expect(headers.get("Referrer-Policy")).toBe("strict-origin-when-cross-origin");
     expect(headers.get("Cross-Origin-Opener-Policy")).toBe("same-origin");
