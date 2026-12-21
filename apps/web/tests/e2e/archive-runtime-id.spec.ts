@@ -40,7 +40,9 @@ test.describe("빌드 뒤 새 기록", () => {
     expect(created.ok()).toBe(true);
     const { data } = (await created.json()) as { data: { id: string } };
 
-    const page = await request.get(`/archive/exhibitions/${data.id}`, { timeout: 10_000 });
+    const page = await request.get(`/archive/exhibitions/${data.id}`, {
+      timeout: 10_000,
+    });
     expect(page.status()).toBe(200);
     const html = await page.text();
     expect(html).toContain("빌드 뒤 만든 전시");
@@ -54,7 +56,7 @@ test.describe("빌드 뒤 새 기록", () => {
 });
 
 test("정적 파일에도 보안 헤더와 캐시 정책이 붙는다", async ({ request }) => {
-  const response = await request.get("/theme-init.js");
+  const response = await request.get("/yonyong-logo-white.png");
 
   expect(response.status()).toBe(200);
   expect(response.headers()["cache-control"]).toBe(

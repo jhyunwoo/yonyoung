@@ -24,7 +24,7 @@ const MODES: readonly {
 ];
 
 /**
- * public/theme-init.js 와 동일한 방식으로 DOM 과 localStorage 를 갱신한다.
+ * app/_components/theme-init-script.tsx 와 동일한 방식으로 DOM 과 localStorage 를 갱신한다.
  * 공개 사이트 헤더의 테마 전환과 같은 함수를 써서 저장 키·DOM 표식이 갈라지지 않게 한다.
  */
 const applyThemeMode = (mode: ThemeMode): void => {

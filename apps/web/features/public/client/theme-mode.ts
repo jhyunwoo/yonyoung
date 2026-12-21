@@ -19,7 +19,7 @@ export const resolveTheme = (mode: ThemeMode, isSystemDark: boolean): ResolvedTh
 /**
  * 저장된 테마 모드를 읽는다.
  *
- * `public/theme-init.js`가 hydration 전에 이미 같은 값을 읽어 `<html>`에 적용해
+ * `app/_components/theme-init-script.tsx`가 hydration 전에 이미 같은 값을 읽어 `<html>`에 적용해
  * 두므로, localStorage를 못 읽는 상황(프라이빗 모드 등)에서는 그 dataset을 믿는다.
  */
 export const readStoredThemeMode = (): ThemeMode => {

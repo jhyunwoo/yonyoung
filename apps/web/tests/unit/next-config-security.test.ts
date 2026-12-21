@@ -46,10 +46,10 @@ describe("next.config security headers", () => {
     );
   });
 
-  it("public 의 테마 스크립트와 로고는 짧게 캐시하고 페이지 경로에는 걸리지 않는다", async () => {
+  it("public 의 로고와 아이콘은 짧게 캐시하고 페이지 경로에는 걸리지 않는다", async () => {
     const headersConfig = await nextConfig.headers?.();
     const cacheConfig = headersConfig?.find((config) =>
-      config.source.includes("theme-init"),
+      config.source.includes("yonyoung-logo-black"),
     );
     expect(cacheConfig?.headers).toEqual([
       {
@@ -58,7 +58,7 @@ describe("next.config security headers", () => {
       },
     ]);
     const pattern = new RegExp(`^/${cacheConfig?.source.slice("/:file".length)}$`);
-    expect(pattern.test("/theme-init.js")).toBe(true);
+    expect(pattern.test("/yonyong-logo-white.png")).toBe(true);
     expect(pattern.test("/android-chrome-512x512.png")).toBe(true);
     expect(pattern.test("/about")).toBe(false);
   });
