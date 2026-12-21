@@ -81,7 +81,9 @@ Dokploy until the DNS change) go down, and so does the rollback target. If the
 merge cannot wait, turn off auto-deploy for both Dokploy web applications first
 and keep the containers on their current images.
 
-Bindings: `ASSETS`, `VINEXT_KV_CACHE` (data cache), `API` (service binding to
+Bindings: `ASSETS`, `CACHE_BODIES` (R2 bucket `yonyoung-web-response-store`) and
+`CACHE_METADATA` (SQLite Durable Object `CacheMetadata`) for the Workers Response
+Store, `CF_VERSION_METADATA`, `API` (service binding to
 `yonyoung-api`, production mode only), vars `API_BASE_URL` and
 `SENTRY_ENVIRONMENT`, secrets `PROXY_CLIENT_IP_SECRET` and `SENTRY_DSN`. Routes
 (zone `moveto.kr`, production mode only): `yonyoung.moveto.kr/*` and
@@ -102,8 +104,12 @@ rm -rf .cloudflare/output .cloudflare/state dist
 npx vinext-cloudflare deploy --warm-cache --warm-cache-target https://yonyoung.yonsei.ac.kr
 ```
 
-Pages are served from Workers Cache (`workersCacheCdnAdapter` in
-`vite.config.ts`, the `VinextCachedResponse` export in `cloudflare.config.ts`).
+Pages and `"use cache"` data live in the Workers Response Store
+(`responseStoreAdapter({ mode: "self-contained" })` in `vite.config.ts`), inside
+this Worker: no separate cache Worker to deploy. Edge copies are served from the
+Workers Cache of the `ResponseStoreBinding` export. The old KV namespace
+`yonyoung-web-cache` is no longer bound. Logs, invocation logs, traces and
+Issues are on at 100% sampling for both Workers.
 `--warm-cache` uploads the version, fills the edge cache through the production
 URL and only then promotes it. This command builds with plain `vite build`, so it
 does not upload Sentry source maps; to upload them, run `pnpm build` first and add

@@ -11,8 +11,25 @@
     "binding": "ASSETS",
     "directory": "./public",
   },
+  // 로그·트레이스를 모두 남긴다: Workers Logs(호출 로그 포함, 대시보드 저장), Traces, Issues.
+  // 표본은 100% 다. 무료 플랜 한도(하루 이벤트 수)를 넘으면 head_sampling_rate 를 낮춘다.
   "observability": {
     "enabled": true,
+    "head_sampling_rate": 1,
+    "issues": {
+      "enabled": true,
+    },
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "invocation_logs": true,
+      "persist": true,
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "persist": true,
+    },
   },
   "placement": {
     "mode": "smart",

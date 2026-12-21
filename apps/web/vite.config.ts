@@ -1,8 +1,7 @@
 import { defineConfig, type UserConfig } from "vite";
 import vinext from "vinext";
 import { cloudflare } from "@cloudflare/vite-plugin";
-import { kvDataAdapter } from "@vinext/cloudflare/cache/kv-data-adapter";
-import { workersCacheCdnAdapter } from "@vinext/cloudflare/cache/workers-cache-cdn-adapter";
+import { responseStoreAdapter } from "@vinext/cloudflare/cache/response-store-adapter";
 import { readDashboardBuildMeta } from "./scripts/dashboard-build-meta";
 
 export default defineConfig(async (): Promise<UserConfig> => ({
@@ -19,9 +18,9 @@ export default defineConfig(async (): Promise<UserConfig> => ({
   },
   plugins: [
     vinext({
-      // cdn: 페이지 응답을 콜로의 Workers Cache 에서 바로 돌려준다(cloudflare.config.ts).
-      // data: "use cache" 데이터와 태그는 KV 에 둔다.
-      cache: { cdn: workersCacheCdnAdapter(), data: kvDataAdapter() },
+      // 페이지 응답과 "use cache" 데이터를 Workers Response Store 에 둔다(cloudflare.config.ts).
+      // 메타데이터 Durable Object 는 방문자가 있는 아시아·태평양에 처음 만든다.
+      cache: responseStoreAdapter({ mode: "self-contained", locationHint: "apac" }),
     }),
     cloudflare({
       viteEnvironment: {
