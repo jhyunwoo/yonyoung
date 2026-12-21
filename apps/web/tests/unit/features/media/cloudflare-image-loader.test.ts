@@ -234,4 +234,17 @@ describe("resolveCdnImageAttributes", () => {
     ).toBeNull();
     expect(resolveCdnImageAttributes({ src: PROXY_SRC, width: 100 }, "")).toBeNull();
   });
+
+  it("sameOrigin 이면 사이트 오리진의 /cdn-cgi/image 로 R2 절대 URL 을 변환하는 상대 URL 을 만든다", () => {
+    const sameOriginVariant = (width: number) =>
+      `/cdn-cgi/image/format=auto,fit=scale-down,metadata=none,onerror=redirect,width=${width},quality=75/${CDN_BASE_URL}/${OBJECT_KEY}`;
+
+    expect(
+      resolveCdnImageAttributes({ src: PROXY_SRC, width: 300 }, CDN_BASE_URL, true),
+    ).toEqual({
+      src: sameOriginVariant(640),
+      srcSet: `${sameOriginVariant(384)} 1x, ${sameOriginVariant(640)} 2x`,
+      sizes: undefined,
+    });
+  });
 });

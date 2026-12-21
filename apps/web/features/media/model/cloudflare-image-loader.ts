@@ -41,7 +41,20 @@ export type CloudflareTransformOptions = {
   format?: "auto" | "jpeg";
   /** 기본 `scale-down` — 원본보다 키우지 않는다. 고정 비율 카드는 `cover`로 채운다. */
   fit?: "scale-down" | "cover";
+  /**
+   * true 면 사이트와 같은 오리진의 상대 URL(`/cdn-cgi/image/<옵션>/<R2 절대 URL>`)을 만든다.
+   * 브라우저가 이미지를 HTML 과 같은 연결로 받아, R2 도메인에 새 연결(DNS·TCP·TLS)을 열지 않는다.
+   * 서버가 직접 받는 URL(OG 이미지)은 절대 URL 이어야 하므로 쓰지 않는다.
+   */
+  sameOrigin?: boolean;
 };
+
+/**
+ * 운영 빌드에서만 "true" 다. 사이트 도메인(Cloudflare 존)의 Image Transformations 가 R2 커스텀
+ * 도메인의 원본을 변환한다. 로컬 dev·e2e 에는 /cdn-cgi/image 가 없어 R2 도메인으로 직접 간다.
+ */
+const IMAGE_TRANSFORM_SAME_ORIGIN =
+  process.env.NEXT_PUBLIC_IMAGE_TRANSFORM_SAME_ORIGIN === "true";
 
 const trimTrailingSlash = (value: string): string => value.replace(/\/+$/, "");
 
@@ -135,7 +148,9 @@ export const buildCloudflareTransformUrl = (
     `quality=${options.quality ?? DEFAULT_QUALITY}`,
   ].join(",");
 
-  return `${normalizedBaseUrl}/cdn-cgi/image/${transformOptions}/${objectPath}`;
+  return options.sameOrigin
+    ? `/cdn-cgi/image/${transformOptions}/${normalizedBaseUrl}/${objectPath}`
+    : `${normalizedBaseUrl}/cdn-cgi/image/${transformOptions}/${objectPath}`;
 };
 
 /**
@@ -199,6 +214,7 @@ const nearestConfiguredWidth = (target: number): number =>
 export const resolveCdnImageAttributes = (
   input: CdnImageInput,
   cdnBaseUrl: string | null | undefined,
+  sameOrigin: boolean = IMAGE_TRANSFORM_SAME_ORIGIN,
 ): CdnImageAttributes | null => {
   const sizes = input.sizes ?? (input.fill ? "100vw" : undefined);
   const candidates: Array<[width: number, descriptor: string]> =
@@ -215,6 +231,7 @@ export const resolveCdnImageAttributes = (
     const url = buildCloudflareTransformUrl(input.src, cdnBaseUrl, {
       width,
       quality: input.quality,
+      sameOrigin,
     });
     if (!url) {
       return null;
