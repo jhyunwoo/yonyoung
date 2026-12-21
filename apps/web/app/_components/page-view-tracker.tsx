@@ -86,7 +86,12 @@ export default function PageViewTracker({ pageType, resourceId }: PageViewTracke
         },
         body: JSON.stringify(body),
         keepalive: true,
-      }).catch(() => {});
+      })
+        // 응답 본문을 끝까지 읽는다. 읽지 않으면 Chrome 이 요청을 끝난 것으로 보지 않아
+        // (DevTools 에 계속 pending) Lighthouse 가 네트워크가 조용해지기를 측정 한도(45초)까지
+        // 기다리고, 그동안 넘어가는 홈 히어로 장을 Speed Index 에 넣는다.
+        .then((response) => response.arrayBuffer())
+        .catch(() => {});
     };
 
     const identity = getVisitIdentity();
