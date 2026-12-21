@@ -33,6 +33,11 @@ const IMAGE_CDN_BASE_URL =
     ? null
     : process.env.NEXT_PUBLIC_IMAGE_CDN_BASE_URL?.trim() || null;
 
+// Cloudflare Web Analytics 비콘. 토큰은 공개 값이다. 스크립트·전송 주소는 next.config.ts 의 CSP 가 허용한다.
+const CLOUDFLARE_WEB_ANALYTICS_BEACON = JSON.stringify({
+  token: "b0a7565f7bfc4d88b21cae24e0ad5c48",
+});
+
 export const metadata: Metadata = createPageMetadata(PAGE_SEO.home);
 
 export const viewport: Viewport = {
@@ -88,6 +93,12 @@ export default function RootLayout({
         <Suspense fallback={null}>
           <SiteFooter />
         </Suspense>
+        <script
+          async
+          type="module"
+          src="https://static.cloudflareinsights.com/beacon.min.js"
+          data-cf-beacon={CLOUDFLARE_WEB_ANALYTICS_BEACON}
+        />
       </body>
     </html>
   );
