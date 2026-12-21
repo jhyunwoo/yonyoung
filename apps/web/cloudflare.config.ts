@@ -1,4 +1,10 @@
 import { bindings, defineConfig, defineWorker, triggers } from "cf/config";
+import { createWorkersCacheConfig } from "@vinext/cloudflare/cache/config";
+
+// 페이지 응답(HTML·RSC)을 콜로마다 Workers Cache 에 둔다(vite.config.ts 의 workersCacheCdnAdapter).
+// 기본 진입점은 캐시하지 않고 미들웨어·라우팅만 하고, 캐시가 켜진 응답 단계
+// (VinextCachedResponse)로 넘긴다. revalidateTag/revalidatePath 는 엣지 사본도 태그로 지운다.
+const workersCache = await createWorkersCacheConfig();
 
 // 운영 API Worker. 웹 서버가 부르는 API 요청은 이 서비스 바인딩으로 같은 Cloudflare 안에서 바로 간다
 // (server/http/api-fetch.ts). 로컬 dev·e2e(mode가 production이 아님)에는 바인딩을 두지 않고
@@ -16,19 +22,26 @@ export default defineConfig(({ mode }) => ({
     name: "yonyoung-web",
     entrypoint: "vinext/server/fetch-handler",
     compatibilityDate: "2026-12-20",
+    // 원격 이미지 크기 측정은 리다이렉트를 따라가지 않으려고 fetch 에 redirect: "error" 를 쓴다
+    // (features/media/server/remote-image-dimensions.ts). Workers 는 이 플래그 없이는 그 값을
+    // 거부해 측정이 늘 실패했고, 실패 캐시 수명(minutes) 때문에 홈·전시 목록이 1분마다 다시 렌더됐다.
+    compatibilityFlags: ["fetch_redirect_error"],
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",
       runWorkerFirst: ["/*", "!/_next/static/*", "!/*/_next/static/*"],
     },
     observability: { enabled: true },
+    ...workersCache,
     triggers:
       mode === "production"
         ? PRODUCTION_ROUTES.map((pattern) =>
             triggers.fetch({ pattern, zone: "moveto.kr" }),
           )
         : [],
+    exports: workersCache.exports,
     env: {
+      ...workersCache.env,
       ASSETS: bindings.assets(),
       // KV 네임스페이스 yonyoung-web-cache: "use cache" 데이터 캐시와 태그 무효화(kvDataAdapter).
       VINEXT_KV_CACHE: bindings.kv({ id: "6e17e66b9c004b3483977ee2de5b2ad4" }),

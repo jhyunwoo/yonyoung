@@ -2,6 +2,7 @@ import { defineConfig, type UserConfig } from "vite";
 import vinext from "vinext";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import { kvDataAdapter } from "@vinext/cloudflare/cache/kv-data-adapter";
+import { workersCacheCdnAdapter } from "@vinext/cloudflare/cache/workers-cache-cdn-adapter";
 import { readDashboardBuildMeta } from "./scripts/dashboard-build-meta";
 
 export default defineConfig(async (): Promise<UserConfig> => ({
@@ -18,7 +19,9 @@ export default defineConfig(async (): Promise<UserConfig> => ({
   },
   plugins: [
     vinext({
-      cache: { data: kvDataAdapter() },
+      // cdn: 페이지 응답을 콜로의 Workers Cache 에서 바로 돌려준다(cloudflare.config.ts).
+      // data: "use cache" 데이터와 태그는 KV 에 둔다.
+      cache: { cdn: workersCacheCdnAdapter(), data: kvDataAdapter() },
     }),
     cloudflare({
       viteEnvironment: {

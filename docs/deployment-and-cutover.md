@@ -90,15 +90,25 @@ Bindings: `ASSETS`, `VINEXT_KV_CACHE` (data cache), `API` (service binding to
 Build values are inlined at build time, so export them before building, with
 the same values Dokploy uses: `API_BASE_URL`, `NEXT_PUBLIC_SITE_URL`
 (`https://yonyoung.yonsei.ac.kr`), `NEXT_PUBLIC_IMAGE_CDN_BASE_URL`,
+`NEXT_PUBLIC_IMAGE_TRANSFORM_SAME_ORIGIN=true` (images are transformed through
+the site's own `/cdn-cgi/image`, so the browser opens no second connection;
+leave it unset for local dev and e2e),
 `NEXT_PUBLIC_SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_ENVIRONMENT`,
 `SENTRY_ENVIRONMENT`, `SENTRY_ORG`, `SENTRY_PROJECT`, and `SENTRY_AUTH_TOKEN`
 when source maps should be uploaded. Then, in `apps/web`:
 
 ```bash
 rm -rf .cloudflare/output .cloudflare/state dist
-pnpm build                       # vite build + Sentry source map upload
-pnpm exec cf deploy --prebuilt   # uploads .cloudflare/output
+npx vinext-cloudflare deploy --warm-cache --warm-cache-target https://yonyoung.yonsei.ac.kr
 ```
+
+Pages are served from Workers Cache (`workersCacheCdnAdapter` in
+`vite.config.ts`, the `VinextCachedResponse` export in `cloudflare.config.ts`).
+`--warm-cache` uploads the version, fills the edge cache through the production
+URL and only then promotes it. This command builds with plain `vite build`, so it
+does not upload Sentry source maps; to upload them, run `pnpm build` first and add
+`--skip-build` (this combination was not yet tried on 2026-12-21). The old
+`pnpm build && pnpm exec cf deploy --prebuilt` still deploys, but without warming.
 
 - The first deploy of a new Worker fails with "required secrets have not been
   set": pass them once with `cf deploy --prebuilt --secrets-file <json>`.
