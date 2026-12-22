@@ -86,15 +86,15 @@ export async function generateMetadata({
  */
 async function RecordDetailContent({ params }: RecordDetailPageProps) {
   const { id } = await params;
-  // 활동 정보와 첨부 자료는 독립적이므로 병렬로 조회한다
-  const [activity, attachments] = await Promise.all([
-    getActivity(id),
-    getPublicAttachments("activity", id),
-  ]);
+  const activity = await getActivity(id);
 
   if (!activity) {
     notFound();
   }
+
+  // 활동이 있는지 본 뒤에 읽는다. 첨부 목록은 없는 활동에도 빈 배열로 성공하므로, 함께 읽으면 지어낸
+  // id 마다 며칠짜리 캐시 항목이 쌓인다.
+  const attachments = await getPublicAttachments("activity", id);
 
   const siteUrl = resolveSiteUrl();
   const pageUrl = `${siteUrl}/archive/records/${activity.id}`;
