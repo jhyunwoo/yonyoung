@@ -93,7 +93,7 @@ const toAdminReadError = (error: HonoApiError): AdminReadError => {
   if (error.code === "API_UNAVAILABLE") {
     return {
       reason: "request_failed",
-      message: error.cause instanceof Error ? error.cause.message : error.message,
+      message: error.message,
       status: null,
     };
   }
