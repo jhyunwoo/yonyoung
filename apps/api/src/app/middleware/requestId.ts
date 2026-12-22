@@ -1,25 +1,12 @@
 import type { MiddlewareHandler } from "hono";
 import type { HonoAppEnv } from "../../shared/env/bindings";
-
-const readIncomingRequestId = (request: Request): string | null => {
-  const fromHeader = request.headers.get("x-request-id")?.trim();
-  if (fromHeader) {
-    return fromHeader;
-  }
-
-  const fromCloudflareRay = request.headers.get("cf-ray")?.trim();
-  if (fromCloudflareRay) {
-    return fromCloudflareRay;
-  }
-
-  return null;
-};
+import { resolveRequestId } from "../../shared/http/request-id";
 
 export const requestIdMiddleware: MiddlewareHandler<HonoAppEnv> = async (
   c,
   next,
 ) => {
-  const requestId = readIncomingRequestId(c.req.raw) ?? crypto.randomUUID();
+  const requestId = resolveRequestId(c.req.raw);
 
   c.set("requestId", requestId);
   c.set("correlationId", requestId);

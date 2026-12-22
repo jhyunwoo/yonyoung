@@ -70,6 +70,8 @@ const registerMiddleware = (
   app.use("*", requestIdMiddleware);
   app.use("*", loggerMiddleware);
   app.use("*", responseTimingMiddleware);
+  // /health, /mcp, /.well-known 처럼 /api 밖에 있는 응답과 본문 한도·CSRF 거절 응답에도 싣는다.
+  app.use("*", apiSecurityHeadersMiddleware);
 
   app.use("/users", legacyApiRedirectMiddleware);
   app.use("/users/*", legacyApiRedirectMiddleware);
@@ -88,8 +90,6 @@ const registerMiddleware = (
   app.options("/api/*", apiCorsMiddleware);
 
   app.use("/api/*", apiCsrfProtectionMiddleware);
-  app.use("/api/*", apiSecurityHeadersMiddleware);
-  app.use("/ui", apiSecurityHeadersMiddleware);
 
   app.use("/api/*", sessionMiddleware(dependencies));
 
