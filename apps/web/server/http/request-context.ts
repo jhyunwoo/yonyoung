@@ -1,5 +1,6 @@
 import "server-only";
 import { headers as readHeaders } from "next/headers";
+import { resolveCorrelationId } from "@/shared/http/correlation-id";
 import {
   resolveForwardedRequestContext,
   type ForwardedRequestContext,
@@ -23,8 +24,8 @@ export const readCorrelationHeaders = async (): Promise<{
   traceId: string;
 }> => {
   const requestHeaders = await readHeaders();
-  const requestId = requestHeaders.get("x-request-id")?.trim() || crypto.randomUUID();
-  const traceId = requestHeaders.get("x-trace-id")?.trim() || crypto.randomUUID();
+  const requestId = resolveCorrelationId(requestHeaders.get("x-request-id"));
+  const traceId = resolveCorrelationId(requestHeaders.get("x-trace-id"));
 
   return {
     requestId,
