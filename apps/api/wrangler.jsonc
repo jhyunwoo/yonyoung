@@ -240,9 +240,9 @@
       ],
     },
     "demo": {
-      // demo는 dev.yonyoung.moveto.kr 데모용이다. 운영 D1을 복사한 yonyoung-db-dev와 비어 있는
-      // yonyoung-storage-dev를 써서 운영 데이터·파일을 바꾸거나 지우지 않는다. 기존 사진은 웹이
-      // 운영 CDN(storage.yonyoung.moveto.kr)에서 읽는다. 정리 cron은 돌리지 않는다.
+      // demo는 dev.yonyoung.moveto.kr 데모용이다. yonyoung-db-dev와 yonyoung-storage-dev에는
+      // scripts/demo-seed 가 만든 가짜 데이터와 사진만 넣는다. 운영 데이터·파일을 바꾸거나 지우지
+      // 않는다. 정리 cron은 돌리지 않는다.
       "triggers": {
         "crons": [],
       },
