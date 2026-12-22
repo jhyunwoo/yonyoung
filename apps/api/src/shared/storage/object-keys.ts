@@ -9,6 +9,9 @@ export const UPLOAD_LIMITS = {
   // 프로필·대표 사진은 임원이 아닌 일반 회원도 올린다. 1GiB를 그대로 허용하면 회원 한 명이
   // 10번의 업로드로 공용 버킷(10GiB)을 채워 모든 업로드를 막을 수 있다.
   maxProfileImageBytes: 50 * 1024 * 1024,
+  // 회원 한 명이 users/ 아래에 둘 수 있는 총량. 프로필 1장과 대표 사진 10장을 모두 최대 크기로
+  // 올려도 550MiB라 정상 사용은 닿지 않는다.
+  maxProfileStorageBytesPerActor: 1024 * 1024 * 1024,
   multipartPartSizeBytes: 8 * 1024 * 1024,
   multipartMaxParts: 10_000,
 } as const;

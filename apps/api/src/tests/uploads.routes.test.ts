@@ -2791,4 +2791,32 @@ describe("profile upload rate limit", () => {
     expect(unbound.status).toBe(201);
     expect(failing.status).toBe(201);
   });
+
+  it.each([
+    ["/api/users/presign/profile"],
+    ["/api/users/multipart/profile/init"],
+  ])("회원이 올려 둔 파일이 1GB를 넘으면 %s가 413을 돌려준다", async (path) => {
+    const readUploadedBytes = fn(async () => 1024 * 1024 * 1024);
+    const app = createTestApp({
+      actor: createActor("regular_member", IDs.member),
+      presignService: profilePresignService(),
+      overrides: { readUploadedBytes },
+    });
+
+    const response = await app.request(path, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        fileName: "profile.png",
+        contentType: "image/png",
+        fileSize: 1024,
+      }),
+    });
+
+    expect(response.status).toBe(413);
+    expect(readUploadedBytes).toHaveBeenCalledWith(
+      expect.anything(),
+      `users/${IDs.member}/profile/`,
+    );
+  });
 });

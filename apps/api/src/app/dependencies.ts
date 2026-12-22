@@ -79,6 +79,11 @@ export type AppDependencies = {
     c: Context<HonoAppEnv>,
     keyPrefix: string,
   ) => Promise<number | null>;
+  /** 키가 keyPrefix로 시작하는 업로드 객체 크기의 합. */
+  readUploadedBytes: (
+    c: Context<HonoAppEnv>,
+    keyPrefix: string,
+  ) => Promise<number>;
   /** 주어진 객체 키 가운데 살아 있는 행이 더는 가리키지 않는 것을 R2에서 지운다. */
   deleteUnreferencedUploads: (
     c: Context<HonoAppEnv>,
@@ -170,6 +175,19 @@ export const createDefaultDependencies = (): AppDependencies => ({
       limit: 1,
     });
     return listing.objects[0]?.size ?? null;
+  },
+  readUploadedBytes: async (c, keyPrefix) => {
+    const bucket = resolveR2Bucket(c.env);
+    let total = 0;
+    let cursor: string | undefined;
+    do {
+      const listing = await bucket.list({ prefix: keyPrefix, cursor });
+      for (const object of listing.objects) {
+        total += object.size;
+      }
+      cursor = listing.truncated ? listing.cursor : undefined;
+    } while (cursor);
+    return total;
   },
   deleteUnreferencedUploads: async (c, keys) => {
     const deleted = await deleteUnreferencedObjects({

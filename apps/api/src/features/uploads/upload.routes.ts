@@ -70,6 +70,10 @@ export type UploadRouteDependencies = ActorDependencies & {
     c: Context<HonoAppEnv>,
     keyPrefix: string,
   ) => Promise<number | null>;
+  readUploadedBytes: (
+    c: Context<HonoAppEnv>,
+    keyPrefix: string,
+  ) => Promise<number>;
 };
 
 const resolveWaitUntil = (
@@ -255,6 +259,26 @@ const enforceProfileUploadRateLimit = async (
   if (!allowed) {
     throw AppError.tooManyRequests(
       "프로필 업로드 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+    );
+  }
+};
+
+/**
+ * 발급 횟수 제한은 버킷이 차는 속도만 늦춘다. 정산한 파일은 예약에서 빠지므로, 이미 올려 둔
+ * 파일의 총량도 회원별로 묶어 한 명이 공용 버킷을 채워 모두의 업로드를 막지 못하게 한다.
+ */
+const enforceProfileStorageQuota = async (
+  c: Context<HonoAppEnv>,
+  dependencies: UploadRouteDependencies,
+  actorId: string,
+): Promise<void> => {
+  const uploadedBytes = await dependencies.readUploadedBytes(
+    c,
+    `users/${actorId}/profile/`,
+  );
+  if (uploadedBytes >= UPLOAD_LIMITS.maxProfileStorageBytesPerActor) {
+    throw AppError.payloadTooLarge(
+      "프로필에 올릴 수 있는 전체 용량을 넘었습니다. 쓰지 않는 파일은 며칠 안에 자동으로 지워지니 나중에 다시 시도해 주세요.",
     );
   }
 };
@@ -475,7 +499,10 @@ export const registerUploadRoutes = (
     const data = await issueSingleUpload(createUploadPorts(c, dependencies), {
       actor,
       authorize: assertUserProfileUploadAllowed,
-      enforceRateLimit: () => enforceProfileUploadRateLimit(c, actor.id),
+      enforceRateLimit: async () => {
+        await enforceProfileUploadRateLimit(c, actor.id);
+        await enforceProfileStorageQuota(c, dependencies, actor.id);
+      },
       request: readValidated(c, "json", ApiPresignRequestSchema),
       maxFileSizeBytes: UPLOAD_LIMITS.maxProfileImageBytes,
       resource: "users",
@@ -489,7 +516,10 @@ export const registerUploadRoutes = (
     const data = await initMultipartUpload(createUploadPorts(c, dependencies), {
       actor,
       authorize: assertUserProfileUploadAllowed,
-      enforceRateLimit: () => enforceProfileUploadRateLimit(c, actor.id),
+      enforceRateLimit: async () => {
+        await enforceProfileUploadRateLimit(c, actor.id);
+        await enforceProfileStorageQuota(c, dependencies, actor.id);
+      },
       request: readValidated(c, "json", ApiMultipartUploadInitRequestSchema),
       maxFileSizeBytes: UPLOAD_LIMITS.maxProfileImageBytes,
       resource: "users",
