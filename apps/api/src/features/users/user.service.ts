@@ -27,6 +27,7 @@ import {
   canReadAllUsers,
   readActorGenerationIdSet,
   readTargetGenerationIds,
+  addsForeignUploadKey,
   readOwnUploadKeys,
   readUserUploadValues,
   sanitizeUserUrlFields,
@@ -273,9 +274,16 @@ export const updateOwnProfile = async (
 
   const dataService = ports.getData();
   const before =
-    input.image !== undefined || input.showcaseImageUrls !== undefined
+    input.image !== undefined ||
+    input.showcaseImageUrls !== undefined ||
+    input.personalLink !== undefined
       ? await readBeforeUploadCleanup(() => dataService.getUserById(id))
       : null;
+  if (addsForeignUploadKey(id, before, input)) {
+    throw AppError.badRequest(
+      "프로필에는 본인이 올린 파일의 주소만 넣을 수 있습니다.",
+    );
+  }
   const data = await dataService.updateUser(id, input);
   if (!data) {
     throw AppError.notFound();

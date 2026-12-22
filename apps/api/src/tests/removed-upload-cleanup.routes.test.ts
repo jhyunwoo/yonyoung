@@ -245,6 +245,34 @@ describe("삭제·교체된 업로드 파일의 즉시 정리", () => {
       );
     });
 
+    // 회원 행에 적힌 키는 "쓰는 중"으로 세므로, 남의 키를 적어 두면 관리자가 지운 파일이 남는다.
+    it("남이 올린 파일 주소는 새로 넣을 수 없고, 이미 쓰던 것은 그대로 둘 수 있다", async () => {
+      const member = {
+        ...createUser({ id: IDs.member, role: "unverified" }),
+        image: signedUrl(KEYS.profile),
+        showcaseImageUrls: [],
+      };
+      const { app } = createCleanupApp("unverified", IDs.member, {
+        getUserById: async () => member as never,
+        updateUser: async () => member as never,
+      });
+      const patch = async (body: Record<string, unknown>) =>
+        (
+          await app.request(`/api/users/${IDs.member}`, {
+            method: "PATCH",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(body),
+          })
+        ).status;
+
+      expect(await patch({ image: signedUrl(KEYS.cover) })).toBe(400);
+      expect(await patch({ showcaseImageUrls: [signedUrl(KEYS.cover)] })).toBe(400);
+      expect(await patch({ personalLink: signedUrl(KEYS.cover) })).toBe(400);
+      expect(await patch({ image: signedUrl(KEYS.profile) })).toBe(200);
+      expect(await patch({ image: signedUrl(ownKey("aaaa-me.jpg")) })).toBe(200);
+      expect(await patch({ personalLink: "https://example.com/me" })).toBe(200);
+    });
+
     it("한도를 넘으면 수정은 저장하고 정리만 건너뛴다", async () => {
       const limit = vi.fn(async () => ({ success: false }));
 
