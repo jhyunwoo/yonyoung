@@ -19,13 +19,18 @@ overrides:
   # @cloudflare/vitest-pool-workers의 zod: 큰 컬렉션 검증 시 메모리 고갈(GHSA-mrhx-c7xc-m3w5).
   "zod@>=4.0.0 <4.6.6": "^4.6.6"
   # Sentry 번들러 플러그인의 minimatch 11.x: 공유 매처 캐시 키 우회(GHSA-3924-r96c-gp9w).
-  "minimatch@>=11.0.0 <11.0.10": "^11.0.10"
+  # eslint의 minimatch 10.x: globparts 증폭 서비스 거부(GHSA-g3hv-75wg-m249 외 1건). 10.x에는 패치가 없다.
+  "minimatch@>=10.0.0 <11.0.10": "^11.0.10"
   # Sentry가 선택적 peer로 받는 vite(vitest와 공유): 노출된 개발 서버의 원격 코드 실행(GHSA-p4f5-76q4-ffq7). 같은 8.3.x 안에서만 올린다.
   "vite@>=8.3.0 <8.3.7": "~8.3.7"
   # better-auth>next>sharp의 semver 7.x: 범위 파싱 ReDoS(GHSA-rfgr-cjwv-66j6). 같은 7.x 안에서만 올린다.
   "semver@>=7.0.0 <7.8.6": "^7.8.6"
   # better-auth>next>styled-jsx>@babel/core의 semver 6.x: 범위 파싱 ReDoS(GHSA-rfgr-cjwv-66j6). 같은 6.x 안에서만 올린다.
   "semver@>=6.0.0 <6.3.2": "^6.3.2"
+  # vinext>@vercel/og의 fflate: 깨진 ZIP64에서 무한 루프(GHSA-px8p-9vwx-vf98). 같은 0.7.x 안에서만 올린다.
+  "fflate@>=0.7.0 <0.7.5": "~0.7.5"
+  # jsdom의 parse5: 잘못된 서로게이트 처리로 서비스 거부(GHSA-wp8c-jm64-5g84). 같은 8.x 안에서만 올린다.
+  "parse5@>=8.0.0 <8.1.1": "^8.1.1"
 
 allowBuilds:
   # IBM Plex 폰트 패키지의 postinstall은 IBM 사용 통계(telemetry) 전송뿐이라 막는다. woff2만 쓴다.
