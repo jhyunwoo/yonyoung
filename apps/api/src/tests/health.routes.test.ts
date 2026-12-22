@@ -50,7 +50,7 @@ describe("health routes", () => {
     runInfrastructureHealthChecksMock.mockClear();
   });
 
-  it("공개 liveness는 실제 shallow 점검을 실행하고 상세 정보는 감춘다", async () => {
+  it("공개 liveness는 실제 shallow 점검을 실행하고 전체 상태만 준다", async () => {
     const app = createTestApp({ actor: null });
 
     const response = await app.request("/health");
@@ -59,24 +59,15 @@ describe("health routes", () => {
     expect(response.headers.get("cache-control")).toBe(
       "no-store, no-cache, must-revalidate",
     );
-    const body = await readJson<{
-      status: string;
-      summary: Record<string, number>;
-      checks: Array<Record<string, unknown>>;
-    }>(response);
-    expect(body.status).toBe("healthy");
-    expect(body.summary.total).toBeGreaterThan(0);
-    expect(body.checks).toEqual([
-      { service: "d1", status: "healthy", latencyMs: 1 },
-    ]);
-    // 인프라 구성이 공개 응답으로 새지 않아야 한다.
-    expect(JSON.stringify(body)).not.toContain('"binding"');
-    expect(JSON.stringify(body)).not.toContain('"detail"');
-    expect(JSON.stringify(body)).not.toContain('"error"');
+    // 어떤 인프라를 쓰고 무엇이 얼마나 걸렸는지는 공개하지 않는다.
+    expect(await readJson(response)).toEqual({
+      status: "healthy",
+      checkedAt: expect.any(String),
+    });
     expect(readCheckDepth()).toEqual({ depth: "shallow" });
   });
 
-  it("공개 liveness는 점검 실패 시 503과 축약된 결과를 반환한다", async () => {
+  it("공개 liveness는 점검 실패 시 503과 전체 상태만 반환한다", async () => {
     runInfrastructureHealthChecksMock.mockResolvedValueOnce({
       status: "unhealthy" as const,
       checkedAt: "2030-01-01T00:00:00.000Z",
@@ -98,15 +89,10 @@ describe("health routes", () => {
     const response = await app.request("/health");
 
     expect(response.status).toBe(503);
-    const body = await readJson<{
-      status: string;
-      checks: Array<Record<string, unknown>>;
-    }>(response);
-    expect(body.status).toBe("unhealthy");
-    expect(body.checks).toEqual([
-      { service: "r2", status: "unhealthy", latencyMs: 4 },
-    ]);
-    expect(JSON.stringify(body)).not.toContain("R2 unavailable");
+    expect(await readJson(response)).toEqual({
+      status: "unhealthy",
+      checkedAt: "2030-01-01T00:00:00.000Z",
+    });
   });
 
   it("인증되지 않은 요청은 401이며 인프라 점검을 실행하지 않는다", async () => {

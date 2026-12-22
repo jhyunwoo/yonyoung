@@ -868,12 +868,12 @@ const internalOperationSpecs: Record<string, OperationDocSpec> = {
   getHealth: mkSpec({
     summary: "공개 인프라 헬스 체크",
     overview:
-      "D1, R2, 인증 설정, rate limit 등 필수 의존성을 부작용 없이 점검한 요약 결과를 반환합니다.",
+      "D1, R2, 인증 설정, rate limit 등 필수 의존성을 부작용 없이 점검하고 전체 상태만 반환합니다.",
     parameters: ["파라미터를 사용하지 않습니다."],
     requestBody: ["요청 본문은 사용하지 않습니다."],
     internalFlow: [
       "쓰기 없는 shallow 점검만 수행합니다: D1 `SELECT 1`, R2 `list` 읽기, R2 presign 서명 생성, 인증 환경 변수 검증, rate limit/Analytics Engine 바인딩 확인, ASSETS/Service binding fetch.",
-      "공개 응답에서는 binding 이름, 점검 상세, 에러 문자열을 제거하고 서비스명/상태/지연시간만 노출합니다.",
+      "공개 응답에는 전체 상태(`status`)와 점검 시각(`checkedAt`)만 담습니다.",
       "공개 엔드포인트 남용을 막기 위해 결과를 isolate 단위로 최대 10초 재사용합니다.",
     ],
     responseGuide: [
@@ -881,7 +881,7 @@ const internalOperationSpecs: Record<string, OperationDocSpec> = {
       "`503`: 하나 이상의 체크가 `unhealthy`인 경우 동일한 형식의 JSON을 반환합니다.",
     ],
     errorGuide: [
-      "실패 원인 상세는 노출하지 않습니다. 원인 확인은 `/api/health/readiness`를 사용하세요.",
+      "어떤 항목이 실패했는지는 노출하지 않습니다. 확인은 `/api/health/readiness`를 사용하세요.",
     ],
     permission: ["공개 엔드포인트입니다."],
   }),

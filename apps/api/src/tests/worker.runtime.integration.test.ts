@@ -39,23 +39,11 @@ describe("worker runtime integration", () => {
       const response = await worker!.fetch("/health");
 
       expect(response.status).toBe(200);
-      const body = (await response.json()) as {
-        status: string;
-        checks: Array<{ service: string; status: string }>;
-      };
-      expect(body.status).toBe("healthy");
-      // 실제 런타임에서는 얕은 점검이 서비스별 결과를 채워야 한다.
-      expect(body.checks.length).toBeGreaterThan(0);
-      for (const service of ["d1", "r2", "r2_presign", "auth_config"]) {
-        expect(
-          body.checks.some(
-            (check) => check.service === service && check.status === "healthy",
-          ),
-        ).toBe(true);
-      }
-      // 공개 응답에는 바인딩 이름/상세가 포함되지 않아야 한다.
-      expect(JSON.stringify(body)).not.toContain('"binding"');
-      expect(JSON.stringify(body)).not.toContain('"detail"');
+      // 공개 응답에는 어떤 인프라를 쓰는지가 없어야 한다.
+      expect(await response.json()).toEqual({
+        status: "healthy",
+        checkedAt: expect.any(String),
+      });
       expect(response.headers.get("x-request-id")).toBeTruthy();
       expect(response.headers.get("server-timing")).toContain("total;dur=");
     },

@@ -634,35 +634,13 @@ const summarizeChecks = (
   );
 };
 
-/**
- * 공개 응답에서 binding 이름/점검 상세/에러 문자열을 제거한 형태.
- * 인프라 구성을 외부에 노출하지 않으면서 서비스별 상태만 전달한다.
- */
-export type PublicHealthCheckResult = {
-  service: HealthCheckService;
-  status: HealthCheckStatus;
-  latencyMs?: number;
-};
+/** 공개 응답. 어떤 인프라를 쓰고 무엇이 실패했는지는 관리자용 readiness에서만 보인다. */
+export type PublicHealthReport = Pick<HealthReport, "status" | "checkedAt">;
 
-export type PublicHealthReport = Omit<HealthReport, "checks"> & {
-  checks: PublicHealthCheckResult[];
-};
-
-export const toPublicHealthReport = (
-  report: HealthReport,
-): PublicHealthReport => {
-  return {
-    status: report.status,
-    checkedAt: report.checkedAt,
-    durationMs: report.durationMs,
-    summary: report.summary,
-    checks: report.checks.map((check) => ({
-      service: check.service,
-      status: check.status,
-      ...(check.latencyMs === undefined ? {} : { latencyMs: check.latencyMs }),
-    })),
-  };
-};
+export const toPublicHealthReport = ({
+  status,
+  checkedAt,
+}: HealthReport): PublicHealthReport => ({ status, checkedAt });
 
 export const runInfrastructureHealthChecks = async (
   env: Partial<AppBindings> | undefined,

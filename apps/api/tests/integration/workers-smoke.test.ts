@@ -11,12 +11,8 @@ describe("workers integration smoke", () => {
     const response = await app.request("/health", {}, createHealthyBindings());
 
     expect(response.status).toBe(200);
-    const body = (await response.json()) as {
-      status: string;
-      summary: { unhealthy: number };
-    };
+    const body = (await response.json()) as { status: string };
     expect(body.status).toBe("healthy");
-    expect(body.summary.unhealthy).toBe(0);
   });
 
   it("can pass cloudflare:test env into app.request for env-bound routes", async () => {

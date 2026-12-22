@@ -17,7 +17,7 @@ describe("docs and system routes",() => {
     await expectErrorCode(response, "INTERNAL_ERROR");
   });
 
-  it("/health는 실제 얕은 점검 결과를 서비스 단위로만 공개한다",async () => {
+  it("/health는 실제 얕은 점검의 전체 상태만 공개한다",async () => {
     const app = createTestApp({ actor: null, isDocsEnabled: true });
 
     const response = await app.request("/health");
@@ -28,31 +28,10 @@ describe("docs and system routes",() => {
     expect(response.headers.get("cache-control")).toBe(
       "no-store, no-cache, must-revalidate",
     );
-    const body = await readJson<{
-      status: string;
-      checkedAt: string;
-      durationMs: number;
-      checks: Array<Record<string, unknown>>;
-      summary: {
-        total: number;
-        healthy: number;
-        unhealthy: number;
-        skipped: number;
-      };
-    }>(response);
+    const body = await readJson<{ status: string; checkedAt: string }>(response);
+    expect(Object.keys(body).sort()).toEqual(["checkedAt", "status"]);
     expect(body.status).toBe("unhealthy");
     expect(Number.isNaN(Date.parse(body.checkedAt))).toBe(false);
-    expect(body.summary.total).toBeGreaterThan(0);
-    expect(body.summary.unhealthy).toBeGreaterThan(0);
-    expect(body.checks.length).toBe(body.summary.total);
-    for (const check of body.checks) {
-      expect(Object.keys(check).sort()).toEqual(
-        expect.arrayContaining(["service", "status"]),
-      );
-    }
-    expect(JSON.stringify(body)).not.toContain('"binding"');
-    expect(JSON.stringify(body)).not.toContain('"detail"');
-    expect(JSON.stringify(body)).not.toContain('"error"');
   });
 
   it("/api/status는 API 메타 정보를 JSON으로 반환한다", async () => {
