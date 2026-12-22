@@ -71,7 +71,3 @@ jobs:
       - name: Cloudflare production dry run
         if: ${{ steps.affected.outputs.api == 'true' }}
         run: pnpm turbo run deploy:dry-run --affected
-
-      - name: Production dependency audit
-        if: ${{ steps.affected.outputs.api == 'true' }}
-        run: pnpm turbo run security:audit --affected

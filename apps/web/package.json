@@ -22,7 +22,8 @@
     "test:e2e:full:repeat": "./scripts/run-playwright.sh test --repeat-each=2",
     "test": "pnpm test:unit && pnpm test:e2e:full",
     "test:ci": "pnpm fonts:check && pnpm lint && pnpm typecheck && pnpm test:unit:coverage && pnpm test:e2e:full",
-    "deploy": "vinext-cloudflare deploy"
+    "deploy": "vinext-cloudflare deploy",
+    "security:audit": "node ../../tooling/audit-production.mjs @yonyoung/web"
   },
   "dependencies": {
     "@better-auth/oauth-provider": "1.7.31",

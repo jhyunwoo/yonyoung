@@ -64,6 +64,9 @@ jobs:
       - name: Run affected quality checks
         run: pnpm turbo run format:check lint typecheck test:coverage --affected
 
+      - name: Audit production dependencies of affected packages
+        run: pnpm turbo run security:audit --affected
+
       - name: Build affected packages with deterministic Web API
         if: ${{ steps.affected.outputs.web == 'true' }}
         env:
