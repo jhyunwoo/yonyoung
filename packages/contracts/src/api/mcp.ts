@@ -690,6 +690,26 @@ export const apiMcpConnectionSchema = z.object({
 });
 export type ApiMcpConnection = z.infer<typeof apiMcpConnectionSchema>;
 
+/** clientDeleted가 false면 다른 부원도 쓰고 있어 내 연결만 해제한 것이다. */
+export const apiMcpRegistrationRemovalSchema = z.object({
+  clientDeleted: z.boolean(),
+});
+export type ApiMcpRegistrationRemoval = z.infer<
+  typeof apiMcpRegistrationRemovalSchema
+>;
+
+export const apiMcpClientSchema = z.object({
+  clientId: z.string(),
+  clientName: z.string().nullable(),
+  clientUri: z.string().nullable(),
+  /** 앱 이름은 등록한 쪽이 정하므로 이 값으로 구별한다. */
+  redirectHosts: z.array(z.string()),
+  createdAt: z.string().nullable(),
+  connectedUserCount: z.number().int(),
+  lastUsedAt: z.string().nullable(),
+});
+export type ApiMcpClient = z.infer<typeof apiMcpClientSchema>;
+
 export const apiMcpConsentContextSchema = z.object({
   client: z.object({
     clientId: z.string(),

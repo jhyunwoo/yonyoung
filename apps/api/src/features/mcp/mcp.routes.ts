@@ -63,6 +63,13 @@ const readExecutionContext = (
   }
 };
 
+/** 등록된 앱 전체를 보고 지우는 일은 회장만 한다. */
+const assertPresident = (actor: Actor): void => {
+  if (actor.role !== "president") {
+    throw AppError.forbidden();
+  }
+};
+
 /**
  * 동의 화면이 실제로 돌아갈 주소를 보여주도록 redirect_uri의 호스트를 꺼낸다.
  * 네이티브 클라이언트는 `x-app://claude.ai/cb` 같은 사설 스킴을 등록할 수 있어, https가
@@ -207,6 +214,51 @@ export const registerMcpRoutes = (
       .revoke(actor.id, c.req.param("clientId"), Date.now());
     if (!revoked) {
       throw AppError.notFound("연결을 찾을 수 없습니다.");
+    }
+    return c.body(null, 204);
+  });
+
+  app.delete("/api/mcp/connections/:clientId/registration", async (c) => {
+    const actor = await requireAuthenticatedActor(c, dependencies);
+    const removed = await dependencies
+      .getMcpConnectionStore(c)
+      .removeRegistration(actor.id, c.req.param("clientId"), Date.now());
+    if (!removed) {
+      throw AppError.notFound("연결을 찾을 수 없습니다.");
+    }
+    return c.json({ data: removed });
+  });
+
+  app.get("/api/mcp/clients", async (c) => {
+    assertPresident(await requireAuthenticatedActor(c, dependencies));
+    const clients = await dependencies.getMcpConnectionStore(c).listClients();
+    return c.json({
+      data: clients.map(
+        ({ redirectUris, createdAt, lastUsedAt, ...client }) => ({
+          ...client,
+          redirectHosts: [
+            ...new Set(
+              redirectUris
+                .map(readRedirectHost)
+                .filter((host) => host !== null),
+            ),
+          ],
+          createdAt:
+            createdAt === null ? null : new Date(createdAt).toISOString(),
+          lastUsedAt:
+            lastUsedAt === null ? null : new Date(lastUsedAt).toISOString(),
+        }),
+      ),
+    });
+  });
+
+  app.delete("/api/mcp/clients/:clientId", async (c) => {
+    assertPresident(await requireAuthenticatedActor(c, dependencies));
+    const deleted = await dependencies
+      .getMcpConnectionStore(c)
+      .deleteClient(c.req.param("clientId"));
+    if (!deleted) {
+      throw AppError.notFound("등록된 앱을 찾을 수 없습니다.");
     }
     return c.body(null, 204);
   });

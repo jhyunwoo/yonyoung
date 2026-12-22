@@ -7,6 +7,20 @@ export type McpConnection = {
   updatedAt: number;
 };
 
+/** 등록된 앱 하나. client_secret 같은 비밀 값은 읽지 않는다. */
+export type McpClientRegistration = {
+  clientId: string;
+  clientName: string | null;
+  clientUri: string | null;
+  redirectUris: string[];
+  createdAt: number | null;
+  connectedUserCount: number;
+  lastUsedAt: number | null;
+};
+
+/** 등록은 로그인 없이 열려 있어 수가 정해져 있지 않다. 목록은 최근 것부터 이만큼만 준다. */
+const MAX_LISTED_CLIENTS = 500;
+
 /**
  * 액세스 토큰은 서명만으로 검증되는 JWT라 연결 해제로 지워지지 않는다. 해제 후 같은
  * 클라이언트를 다시 연결하면 동의 행이 새로 생겨, 해제 전에 발급된 토큰이 만료 전까지
@@ -39,6 +53,19 @@ export interface McpConnectionStore {
   list(userId: string): Promise<McpConnection[]>;
   /** 동의를 지우고 그 클라이언트의 토큰을 폐기한다. 지운 동의가 있었으면 true. */
   revoke(userId: string, clientId: string, now: number): Promise<boolean>;
+  /**
+   * 내 연결을 해제하고, 다른 사람의 동의가 없으면 앱 등록까지 지운다.
+   * 내 동의가 없으면 아무것도 지우지 않고 null.
+   */
+  removeRegistration(
+    userId: string,
+    clientId: string,
+    now: number,
+  ): Promise<{ clientDeleted: boolean } | null>;
+  /** 등록된 앱 전체를 최근 등록 순으로 준다. 한 번도 안 쓰인 것도 포함한다. */
+  listClients(): Promise<McpClientRegistration[]>;
+  /** 앱 등록과 모든 사람의 동의·토큰을 지운다. 지운 등록이 있었으면 true. */
+  deleteClient(clientId: string): Promise<boolean>;
   getClient(clientId: string): Promise<{
     clientId: string;
     name: string | null;
@@ -57,7 +84,17 @@ type ConnectionRow = {
   updated_at: number | null;
 };
 
-const parseScopes = (value: string | null): string[] => {
+type ClientRow = {
+  client_id: string;
+  name: string | null;
+  uri: string | null;
+  redirect_uris: string | null;
+  created_at: number | null;
+  connected_user_count: number;
+  last_used_at: number | null;
+};
+
+const parseStringArray = (value: string | null): string[] => {
   if (!value) {
     return [];
   }
@@ -70,6 +107,28 @@ const parseScopes = (value: string | null): string[] => {
     return [];
   }
 };
+
+/** 내 동의를 지우고 내 토큰을 폐기하는 문장들. 첫 문장이 지운 동의 수를 센다. */
+const prepareRevocation = (
+  database: ConnectionDatabase,
+  userId: string,
+  clientId: string,
+  now: number,
+): D1PreparedStatement[] => [
+  database
+    .prepare("DELETE FROM oauth_consent WHERE user_id = ? AND client_id = ?")
+    .bind(userId, clientId),
+  database
+    .prepare(
+      "UPDATE oauth_refresh_token SET revoked = ? WHERE user_id = ? AND client_id = ? AND revoked IS NULL",
+    )
+    .bind(now, userId, clientId),
+  database
+    .prepare(
+      "UPDATE oauth_access_token SET revoked = ? WHERE user_id = ? AND client_id = ? AND revoked IS NULL",
+    )
+    .bind(now, userId, clientId),
+];
 
 /**
  * Better Auth oauth-provider 테이블을 직접 읽고 쓴다. delete-consent 엔드포인트는
@@ -114,31 +173,95 @@ export const createD1McpConnectionStore = (
       clientId: row.client_id,
       clientName: row.name,
       clientUri: row.uri,
-      scopes: parseScopes(row.scopes),
+      scopes: parseStringArray(row.scopes),
       connectedAt: Number(row.created_at ?? 0),
       updatedAt: Number(row.updated_at ?? row.created_at ?? 0),
     }));
   },
 
   async revoke(userId, clientId, now) {
-    const [deleted] = await database.batch([
-      database
-        .prepare(
-          "DELETE FROM oauth_consent WHERE user_id = ? AND client_id = ?",
-        )
-        .bind(userId, clientId),
-      database
-        .prepare(
-          "UPDATE oauth_refresh_token SET revoked = ? WHERE user_id = ? AND client_id = ? AND revoked IS NULL",
-        )
-        .bind(now, userId, clientId),
-      database
-        .prepare(
-          "UPDATE oauth_access_token SET revoked = ? WHERE user_id = ? AND client_id = ? AND revoked IS NULL",
-        )
-        .bind(now, userId, clientId),
-    ]);
+    const [deleted] = await database.batch(
+      prepareRevocation(database, userId, clientId, now),
+    );
     return Number(deleted?.meta.changes ?? 0) > 0;
+  },
+
+  async removeRegistration(userId, clientId, now) {
+    // 등록을 먼저 지운다. 동의를 먼저 지우면 "원래 내 동의가 있었는지"를 조건으로 쓸 수 없어,
+    // 아무도 안 쓰는 등록을 연결한 적 없는 부원이 지우게 된다. 동의와 토큰은 FK로 함께 지워진다.
+    const [client, consent] = await database.batch([
+      database
+        .prepare(
+          `
+          DELETE FROM oauth_client
+          WHERE client_id = ?1
+            AND EXISTS (
+              SELECT 1 FROM oauth_consent WHERE client_id = ?1 AND user_id = ?2
+            )
+            AND NOT EXISTS (
+              SELECT 1 FROM oauth_consent WHERE client_id = ?1 AND user_id IS NOT ?2
+            )
+          `,
+        )
+        .bind(clientId, userId),
+      ...prepareRevocation(database, userId, clientId, now),
+    ]);
+    if (Number(client?.meta.changes ?? 0) > 0) {
+      return { clientDeleted: true };
+    }
+    return Number(consent?.meta.changes ?? 0) > 0
+      ? { clientDeleted: false }
+      : null;
+  },
+
+  async listClients() {
+    // 액세스 토큰(JWT)은 저장되지 않아 호출마다의 시각은 모른다. 동의하거나 토큰을 새로 받은
+    // 시각 중 가장 늦은 것을 마지막 사용일로 본다(토큰 수명이 1시간이라 그만큼만 어긋난다).
+    const result = await database
+      .prepare(
+        `
+        SELECT c.*,
+          (
+            SELECT COUNT(DISTINCT user_id) FROM oauth_consent WHERE client_id = c.client_id
+          ) AS connected_user_count,
+          (
+            SELECT MAX(used_at) FROM (
+              SELECT updated_at AS used_at FROM oauth_consent WHERE client_id = c.client_id
+              UNION ALL
+              SELECT created_at FROM oauth_refresh_token WHERE client_id = c.client_id
+              UNION ALL
+              SELECT created_at FROM oauth_access_token WHERE client_id = c.client_id
+            )
+          ) AS last_used_at
+        FROM (
+          SELECT client_id, name, uri, redirect_uris, created_at
+          FROM oauth_client
+          ORDER BY created_at DESC
+          LIMIT ?
+        ) c
+        ORDER BY c.created_at DESC
+        `,
+      )
+      .bind(MAX_LISTED_CLIENTS)
+      .all<ClientRow>();
+    return result.results.map((row) => ({
+      clientId: row.client_id,
+      clientName: row.name,
+      clientUri: row.uri,
+      redirectUris: parseStringArray(row.redirect_uris),
+      createdAt: row.created_at === null ? null : Number(row.created_at),
+      connectedUserCount: Number(row.connected_user_count),
+      lastUsedAt: row.last_used_at === null ? null : Number(row.last_used_at),
+    }));
+  },
+
+  async deleteClient(clientId) {
+    // 동의·리프레시 토큰·액세스 토큰은 oauth_client를 가리키는 FK(ON DELETE CASCADE)로 지워진다.
+    const result = await database
+      .prepare("DELETE FROM oauth_client WHERE client_id = ?")
+      .bind(clientId)
+      .run();
+    return Number(result.meta.changes ?? 0) > 0;
   },
 
   async getClient(clientId) {
@@ -161,11 +284,32 @@ export const createMemoryMcpConnectionStore = (
     clientName?: string;
     connectedAt?: number;
   }> = [],
+  /** 아무도 연결하지 않은 등록. seed의 앱은 따로 적지 않아도 등록된 것으로 본다. */
+  unusedClients: Array<{
+    clientId: string;
+    clientName: string;
+    redirectUris: string[];
+    createdAt: number;
+  }> = [],
 ): McpConnectionStore => {
+  const clients = new Map<
+    string,
+    Omit<McpClientRegistration, "connectedUserCount" | "lastUsedAt">
+  >();
+  for (const client of unusedClients) {
+    clients.set(client.clientId, { ...client, clientUri: null });
+  }
   const consents = new Map<string, McpConnection & { userId: string }>();
   const key = (userId: string, clientId: string) =>
     `${userId}\u0000${clientId}`;
   for (const entry of seed) {
+    clients.set(entry.clientId, {
+      clientId: entry.clientId,
+      clientName: entry.clientName ?? null,
+      clientUri: null,
+      redirectUris: [],
+      createdAt: null,
+    });
     consents.set(key(entry.userId, entry.clientId), {
       userId: entry.userId,
       clientId: entry.clientId,
@@ -176,6 +320,9 @@ export const createMemoryMcpConnectionStore = (
       updatedAt: entry.connectedAt ?? 0,
     });
   }
+
+  const consentsOf = (clientId: string) =>
+    [...consents.values()].filter((entry) => entry.clientId === clientId);
 
   return {
     async hasConsent(userId, clientId, tokenIssuedAtSeconds) {
@@ -196,12 +343,40 @@ export const createMemoryMcpConnectionStore = (
     async revoke(userId, clientId) {
       return consents.delete(key(userId, clientId));
     },
+    async removeRegistration(userId, clientId) {
+      if (!consents.delete(key(userId, clientId))) {
+        return null;
+      }
+      return {
+        clientDeleted:
+          consentsOf(clientId).length === 0 && clients.delete(clientId),
+      };
+    },
+    async listClients() {
+      return [...clients.values()]
+        .sort((left, right) => (right.createdAt ?? 0) - (left.createdAt ?? 0))
+        .map((client) => {
+          const used = consentsOf(client.clientId);
+          return {
+            ...client,
+            connectedUserCount: used.length,
+            lastUsedAt:
+              used.length === 0
+                ? null
+                : Math.max(...used.map((entry) => entry.updatedAt)),
+          };
+        });
+    },
+    async deleteClient(clientId) {
+      for (const consent of consentsOf(clientId)) {
+        consents.delete(key(consent.userId, clientId));
+      }
+      return clients.delete(clientId);
+    },
     async getClient(clientId) {
-      const consent = [...consents.values()].find(
-        (entry) => entry.clientId === clientId,
-      );
-      return consent
-        ? { clientId, name: consent.clientName, uri: consent.clientUri }
+      const client = clients.get(clientId);
+      return client
+        ? { clientId, name: client.clientName, uri: client.clientUri }
         : null;
     },
   };
