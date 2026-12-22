@@ -35,10 +35,7 @@ const DEFAULT_ALLOWED_REQUEST_HEADERS = [
   "x-trace-id",
 ] as const;
 
-const CORRELATION_HEADERS: ReadonlySet<string> = new Set([
-  "x-request-id",
-  "x-trace-id",
-]);
+const CORRELATION_HEADERS: ReadonlySet<string> = new Set(["x-request-id", "x-trace-id"]);
 
 const createJsonErrorResponse = (
   status: number,

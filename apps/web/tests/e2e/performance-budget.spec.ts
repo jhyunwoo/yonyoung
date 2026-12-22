@@ -75,11 +75,13 @@ test("공개 라우트에 콘솔 에러와 런타임 예외가 없다", async ({
 
   /*
     이미지 호스트(images.mock.local)는 e2e 에서 존재하지 않으므로 로드 실패 로그는
+    걸러낸다. Cloudflare 방문 통계도 테스트 주소(127.0.0.1)에서 보낸 것은 CORS 로 거절하므로
     걸러낸다. 하이드레이션 불일치나 클라이언트 예외를 잡는 것이 목적이다.
   */
   const realProblems = problems.filter(
     (problem) =>
       !problem.includes("images.mock.local") &&
+      !problem.includes("https://cloudflareinsights.com/cdn-cgi/rum") &&
       !problem.includes("Failed to load resource") &&
       !problem.includes("ERR_NAME_NOT_RESOLVED"),
   );
