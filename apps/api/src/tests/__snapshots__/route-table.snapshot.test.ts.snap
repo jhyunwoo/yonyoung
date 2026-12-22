@@ -11,6 +11,7 @@ exports[`route table > keeps the registration order of routes and middleware 1`]
   "ALL /api/auth/oauth2/register",
   "ALL /api/auth/*",
   "ALL /api/*",
+  "ALL /mcp",
   "ALL /api/*",
   "OPTIONS /api/*",
   "ALL /api/*",

@@ -84,6 +84,7 @@ const registerMiddleware = (
   );
   app.use("/api/auth/*", createMaxBodySizeMiddleware(AUTH_MAX_BODY_BYTES));
   app.use("/api/*", maxBodySizeMiddleware);
+  app.use("/mcp", maxBodySizeMiddleware);
 
   // Better Auth requires CORS to be configured before route registration.
   app.use("/api/*", apiCorsMiddleware);

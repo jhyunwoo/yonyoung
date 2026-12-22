@@ -24,3 +24,15 @@ describe("보안 헤더", () => {
     );
   });
 });
+
+describe("본문 크기 한도", () => {
+  it("/mcp도 5MB가 넘는 본문을 거절한다", async () => {
+    const response = await createTestApp({ actor: null }).request("/mcp", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "a".repeat(5 * 1024 * 1024 + 1),
+    });
+
+    expect(response.status).toBe(413);
+  });
+});
