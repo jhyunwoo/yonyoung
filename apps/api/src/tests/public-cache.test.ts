@@ -492,6 +492,41 @@ describe("public cache helpers", () => {
     expect(kv.put).not.toHaveBeenCalled();
   });
 
+  it.each(["edge", "kv"])(
+    "낡은 캐시(%s)를 뒤에서 갱신할 때도 shouldStore가 거절한 응답은 저장하지 않는다",
+    async (tier) => {
+      const edgeCache = createCacheMock();
+      vi.stubGlobal("caches", { default: edgeCache });
+      const kv = createKvMock();
+      const read = async (shouldStore: () => boolean) => {
+        const collector = createWaitUntilCollector();
+        const response = await respondWithPublicCache(
+          createContext({ waitUntil: collector.waitUntil, kv: kv.binding }),
+          async () => Response.json({ data: [] }),
+          { shouldStore },
+        );
+        await collector.flush();
+        return response.headers.get("x-public-cache-status");
+      };
+      vi.useFakeTimers();
+      try {
+        expect(await read(() => true)).toBe("miss");
+        vi.setSystemTime(Date.now() + 200_000);
+        if (tier === "kv") {
+          edgeCache.match.mockResolvedValue(undefined);
+        }
+        edgeCache.put.mockClear();
+        kv.put.mockClear();
+
+        expect(await read(() => false)).toBe("stale");
+        expect(edgeCache.put).not.toHaveBeenCalled();
+        expect(kv.put).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+
   // 뒤에서 도는 재조회의 c.json은 먼저 나간 응답(c.res)의 헤더를 물려받는다. 그 no-store를 저장 거절로
   // 읽으면 캐시가 갱신되지 않아 fresh=1 요청마다 D1을 읽는다.
   it("비밀 없이 온 fresh=1 요청이 낡은 캐시의 갱신을 막지 못한다", async () => {

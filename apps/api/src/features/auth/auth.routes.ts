@@ -27,8 +27,9 @@ const restoreSecFetchMode = (request: Request): Request => {
   return new Request(request, { headers });
 };
 
+// Better Auth는 이름 앞뒤의 공백을 잘라 내고, 쪼갠 쿠키의 번호(`.0`)는 느슨하게 읽는다.
 const SESSION_CACHE_COOKIE_PATTERN =
-  /^(?:__Secure-)?better-auth\.session_data(?:\.\d+)?=/;
+  /^\s*(?:__Secure-)?better-auth\.session_data[^=]*=/;
 
 /**
  * 세션 캐시 쿠키(서명 쿠키, 5분)는 로그아웃한 뒤에도 남은 시간 동안 통한다. 쓰기와 OAuth 인가에서는
@@ -47,8 +48,9 @@ const requireStoredSession = (request: Request): Request => {
   headers.set(
     "cookie",
     cookie
-      .split(/;\s*/)
+      .split(";")
       .filter((pair) => !SESSION_CACHE_COOKIE_PATTERN.test(pair))
+      .map((pair) => pair.trim())
       .join("; "),
   );
   return new Request(request, { headers });
@@ -145,8 +147,6 @@ export function registerAuthRoutes(app: App) {
       ...c.env,
       BETTER_AUTH_URL: requestOrigin,
     });
-    return auth.handler(
-      requireStoredSession(restoreSecFetchMode(c.req.raw)),
-    );
+    return auth.handler(requireStoredSession(restoreSecFetchMode(c.req.raw)));
   });
 }

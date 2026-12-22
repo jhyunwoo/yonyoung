@@ -471,7 +471,10 @@ describe("user routes additional coverage",() => {
     );
     const app = createTestApp({
       actor: createActor("regular_member", IDs.member),
-      dataService: createDataServiceMock({ updateUser }),
+      dataService: createDataServiceMock({
+        getUserById: async () => null,
+        updateUser,
+      }),
     });
 
     const response = await app.request(`/api/users/${IDs.member}`, {
@@ -503,7 +506,10 @@ describe("user routes additional coverage",() => {
     );
     const app = createTestApp({
       actor: createActor("regular_member", IDs.member),
-      dataService: createDataServiceMock({ updateUser }),
+      dataService: createDataServiceMock({
+        getUserById: async () => null,
+        updateUser,
+      }),
     });
 
     const response = await app.request(`/api/users/${IDs.member}`, {

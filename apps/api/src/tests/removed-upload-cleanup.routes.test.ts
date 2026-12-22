@@ -256,6 +256,11 @@ describe("삭제·교체된 업로드 파일의 즉시 정리", () => {
         getUserById: async () => member as never,
         updateUser: async () => member as never,
       });
+      const FOREIGN_KEYS = [
+        "activities/user-1/cover/3f6c8a2e-5b1d-4c7e-9a4f-2d8e6b1c0a71-cover.jpg",
+        // 옛 업로드의 파일명은 밀리초 시각으로 시작한다.
+        "exhibitions/user-1/detail/1757900000000-1.jpg",
+      ];
       const patch = async (body: Record<string, unknown>) =>
         (
           await app.request(`/api/users/${IDs.member}`, {
@@ -265,16 +270,108 @@ describe("삭제·교체된 업로드 파일의 즉시 정리", () => {
           })
         ).status;
 
-      expect(await patch({ image: signedUrl(KEYS.cover) })).toBe(400);
-      expect(await patch({ showcaseImageUrls: [signedUrl(KEYS.cover)] })).toBe(
-        400,
-      );
-      expect(await patch({ personalLink: signedUrl(KEYS.cover) })).toBe(400);
+      for (const key of FOREIGN_KEYS) {
+        expect(await patch({ image: signedUrl(key) })).toBe(400);
+        expect(await patch({ showcaseImageUrls: [signedUrl(key)] })).toBe(400);
+        expect(await patch({ personalLink: signedUrl(key) })).toBe(400);
+        expect(
+          await patch({ personalLink: `https://example.com/?k=${encodeURIComponent(key)}` }),
+        ).toBe(400);
+        // 정리는 부분 문자열로 참조를 찾으므로, 내 키 모양 안에 겹쳐 넣은 키도 참조가 된다.
+        expect(
+          await patch({ image: `https://example.com/users/${IDs.member}/profile/${key}` }),
+        ).toBe(400);
+      }
       expect(await patch({ image: signedUrl(KEYS.profile) })).toBe(200);
       expect(await patch({ image: signedUrl(ownKey("aaaa-me.jpg")) })).toBe(
         200,
       );
       expect(await patch({ personalLink: "https://example.com/me" })).toBe(200);
+    });
+
+    it.each([
+      "https://www.example-museum.kr/exhibitions/2026/detail/spring",
+      "https://sites.google.com/site/kimphoto/home/gallery",
+      "https://www.strava.com/activities/123/photos/1",
+      "https://photo.example/website/kim/works/2026",
+    ])("주소 모양이 파일 키와 비슷한 개인 링크도 저장한다: %s", async (personalLink) => {
+      const member = createUser({ id: IDs.member, role: "regular_member" });
+      const { app } = createCleanupApp("regular_member", IDs.member, {
+        getUserById: async () => member as never,
+        updateUser: async () => member as never,
+      });
+
+      const response = await app.request(`/api/users/${IDs.member}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ personalLink }),
+      });
+      expect(response.status).toBe(200);
+    });
+
+    // 수정 전 값을 모르면 회장단이 올려 준 사진을 남의 파일로 잘못 거절한다.
+    it("수정 전 값을 읽지 못하면 저장하지 않고 서버 오류를 돌려준다", async () => {
+      const updateUser = vi.fn(async () => null);
+      const { app } = createCleanupApp("regular_member", IDs.member, {
+        getUserById: async () => {
+          throw new Error("D1 unavailable");
+        },
+        updateUser,
+      });
+
+      const response = await app.request(`/api/users/${IDs.member}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ image: signedUrl(KEYS.profile) }),
+      });
+      expect(response.status).toBe(500);
+      expect(updateUser).not.toHaveBeenCalled();
+    });
+
+    it("이미 쓰던 남의 파일 주소는 개인 링크만 보내도 다시 저장된다", async () => {
+      const personalLink = signedUrl(
+        "users/user-2/profile/3f6c8a2e-5b1d-4c7e-9a4f-2d8e6b1c0a71-me.jpg",
+      );
+      const member = {
+        ...createUser({ id: IDs.member, role: "regular_member" }),
+        personalLink,
+      };
+      const { app } = createCleanupApp("regular_member", IDs.member, {
+        getUserById: async () => member as never,
+        updateUser: async () => member as never,
+      });
+
+      const response = await app.request(`/api/users/${IDs.member}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ personalLink }),
+      });
+      expect(response.status).toBe(200);
+    });
+
+    it("수정 한도를 확인하지 못하면 저장을 막지 않는다", async () => {
+      const member = createUser({ id: IDs.member, role: "regular_member" });
+      const { app } = createCleanupApp("regular_member", IDs.member, {
+        getUserById: async () => member as never,
+        updateUser: async () => member as never,
+      });
+
+      const response = await app.request(
+        `/api/users/${IDs.member}`,
+        {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ personalLink: null }),
+        },
+        {
+          PROFILE_UPLOAD_RATE_LIMITER: {
+            limit: async () => {
+              throw new Error("limiter unavailable");
+            },
+          } as never,
+        },
+      );
+      expect(response.status).toBe(200);
     });
 
     // 수정 한 번마다 감사 기록 한 줄이 영구히 남고, 파일 정리는 참조 테이블을 모두 읽는다.

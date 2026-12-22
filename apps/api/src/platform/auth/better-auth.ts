@@ -29,17 +29,27 @@ const MCP_REFRESH_TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60;
 /**
  * 서명 키로 인증하는 클라이언트(private_key_jwt)는 토큰 요청마다 재사용 방지용 행을 D1에 남기고, 그
  * 행을 지우는 곳이 없다. 등록은 로그인 없이 열려 있어 누구나 한 번 등록한 뒤 D1에 무제한으로 쓸 수
- * 있으므로 받지 않는다. Claude·ChatGPT는 none이나 client_secret_post로 등록한다.
+ * 있으므로 받지 않는다. Claude·ChatGPT는 none이나 client_secret_post로 등록한다. 등록 스키마가 나중에
+ * 값을 다듬으므로(앞뒤 공백 제거) 막을 값이 아니라 받을 값을 정해 둔다.
  */
+const CLIENT_AUTH_METHODS = [
+  "none",
+  "client_secret_basic",
+  "client_secret_post",
+] as const;
+
 const rejectKeySignedClientRegistration = createAuthMiddleware(async (ctx) => {
+  const method = (
+    ctx.body as { token_endpoint_auth_method?: unknown } | undefined
+  )?.token_endpoint_auth_method;
   if (
     ctx.path === "/oauth2/register" &&
-    (ctx.body as { token_endpoint_auth_method?: unknown } | undefined)
-      ?.token_endpoint_auth_method === "private_key_jwt"
+    method !== undefined &&
+    !(CLIENT_AUTH_METHODS as readonly unknown[]).includes(method)
   ) {
     throw new APIError("BAD_REQUEST", {
       error: "invalid_client_metadata",
-      error_description: "private_key_jwt is not supported",
+      error_description: `token_endpoint_auth_method must be one of ${CLIENT_AUTH_METHODS.join(", ")}`,
     });
   }
 });
@@ -332,11 +342,7 @@ export const createAuthWithEnv = (
         allowDynamicClientRegistration: true,
         allowUnauthenticatedClientRegistration: true,
         advertisedMetadata: {
-          token_endpoint_auth_methods_supported: [
-            "none",
-            "client_secret_basic",
-            "client_secret_post",
-          ],
+          token_endpoint_auth_methods_supported: [...CLIENT_AUTH_METHODS],
         },
         // 등록은 열려 있으므로 돌아갈 주소는 인가 시점에 허용 목록으로 제한한다.
         validateRedirectUri: (uri, _registeredUris, defaultResult) =>

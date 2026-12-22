@@ -156,6 +156,22 @@ export const extractManagedObjectKeys = (value: unknown): string[] => {
   return [...keys];
 };
 
+// 파일명은 발급할 때 `<UUID>-`로 시작하게 한다. 옛 업로드는 `<밀리초 시각>-`이다.
+const ISSUED_KEY_PATTERN = new RegExp(
+  `(?=((?:${MANAGED_UPLOAD_RESOURCE_PATHS.join("|")})/[A-Za-z0-9_-]{1,120}/[a-z]+/(?:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}|\\d{13})-[A-Za-z0-9._-]{0,123}))`,
+  "g",
+);
+
+/**
+ * 문자열 안의, 실제로 발급된 형식의 객체 키. 경로 모양만 비슷한 남의 사이트 주소
+ * (`/exhibitions/2026/detail/spring`)는 세지 않고, 다른 키 안에 겹쳐 쓴 키도 찾는다
+ * (삭제 전 참조 확인이 부분 문자열로 찾으므로 겹친 키도 참조가 된다).
+ */
+export const extractIssuedObjectKeys = (value: string): string[] =>
+  [value, safeDecode(value)].flatMap((candidate) =>
+    [...candidate.matchAll(ISSUED_KEY_PATTERN)].map((match) => match[1] ?? ""),
+  );
+
 const collectKeys = (values: readonly unknown[]): Set<string> => {
   const keys = new Set<string>();
   for (const value of values.flat()) {

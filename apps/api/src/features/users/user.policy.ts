@@ -5,6 +5,7 @@ import {
 import type { Actor, Role } from "../../shared/authorization/types";
 import { AppError } from "../../shared/errors/AppError";
 import {
+  extractIssuedObjectKeys,
   extractManagedObjectKeys,
   parseManagedObjectKey,
 } from "../../shared/storage/object-keys";
@@ -29,7 +30,7 @@ export const readOwnUploadKeys = (
     .filter((key) => parseManagedObjectKey(key)?.actorId === target?.id);
 
 /**
- * 본인 수정에서 새로 넣은, 남이 올린 파일의 키가 있는지. 회원 행에 적힌 키는 쓰는 중인 파일로 세므로
+ * 본인 수정에서 남이 올린 파일의 주소를 새로 넣었는지. 회원 행에 적힌 키는 쓰는 중인 파일로 세므로
  * 남의 키를 적어 두면 관리자가 지운 파일이 계속 공개된다. 회장단이 대신 올려 준 기존 사진은 허용한다.
  */
 export const addsForeignUploadKey = (
@@ -45,11 +46,10 @@ export const addsForeignUploadKey = (
   const readKeys = (value: typeof input | null): string[] =>
     [value?.image, value?.showcaseImageUrls, value?.personalLink]
       .flat()
-      .flatMap(extractManagedObjectKeys);
+      .flatMap((url) => extractIssuedObjectKeys(url ?? ""));
   const existing = new Set(readKeys(before));
   return readKeys(input).some(
-    (key) =>
-      !existing.has(key) && parseManagedObjectKey(key)?.actorId !== actorId,
+    (key) => !existing.has(key) && key.split("/")[1] !== actorId,
   );
 };
 

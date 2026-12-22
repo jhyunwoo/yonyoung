@@ -7,7 +7,6 @@ import {
 } from "../../shared/authorization/policy";
 import type { Actor } from "../../shared/authorization/types";
 import { AppError } from "../../shared/errors/AppError";
-import { readBeforeUploadCleanup } from "../../shared/storage/upload-cleanup";
 import type { AuditRepository } from "../audit/audit.model";
 import {
   readChangedFields,
@@ -275,7 +274,7 @@ export const updateOwnProfile = async (
     input.image !== undefined ||
     input.showcaseImageUrls !== undefined ||
     input.personalLink !== undefined
-      ? await readBeforeUploadCleanup(() => dataService.getUserById(id))
+      ? await dataService.getUserById(id)
       : null;
   if (addsForeignUploadKey(id, before, input)) {
     throw AppError.badRequest(

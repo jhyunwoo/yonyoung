@@ -332,6 +332,7 @@ describe("RBAC routes",() => {
     const app = createTestApp({
       actor: createActor("regular_member", IDs.member),
       dataService: createDataServiceMock({
+        getUserById: async () => null,
         updateUser,
       }),
     });
@@ -589,6 +590,7 @@ describe("RBAC routes",() => {
     const app = createTestApp({
       actor: createActor("manager", IDs.manager),
       dataService: createDataServiceMock({
+        getUserById: async () => null,
         updateUser,
       }),
     });
