@@ -113,7 +113,9 @@ Issues are on at 100% sampling for both Workers.
 `--warm-cache` uploads the version, fills the edge cache through the production
 URL and only then promotes it. This command builds with plain `vite build`, so it
 does not upload Sentry source maps; to upload them, run `pnpm build` first and add
-`--skip-build` (this combination was not yet tried on 2026-12-21). The old
+`--skip-build` (this combination was not yet tried on 2026-12-21). If
+`SENTRY_AUTH_TOKEN` is exported anyway, the build writes `.map` files, but
+`apps/web/public/.assetsignore` keeps them out of the uploaded assets. The old
 `pnpm build && pnpm exec cf deploy --prebuilt` still deploys, but without warming.
 
 - The first deploy of a new Worker fails with "required secrets have not been
