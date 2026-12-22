@@ -51,9 +51,10 @@ export const ANALYTICS_EVENT_RETENTION_MS = 731 * DAY_MS;
 export const MAX_INSIGHT_EVENTS = 200_000;
 /**
  * 페이지뷰를 기다리는 체류 시간 행의 상한. 평소에는 두 요청의 순서가 뒤바뀐 잠깐만 남는데, 공개
- * 엔드포인트라 지어낸 pageviewId마다 행이 생긴다. 넘으면 새 행을 만들지 않는다.
+ * 엔드포인트라 지어낸 pageviewId마다 행이 생긴다. 넘으면 새 행을 만들지 않는다. 가득 차면 체류
+ * 전송마다 이만큼 행을 읽으므로 작게 둔다.
  */
-const MAX_PENDING_ENGAGEMENTS = 5_000;
+const MAX_PENDING_ENGAGEMENTS = 500;
 const CONTENT_LIMIT = 50;
 // D1은 쿼리당 바인딩 변수가 100개까지다.
 const TITLE_LOOKUP_CHUNK = 90;
