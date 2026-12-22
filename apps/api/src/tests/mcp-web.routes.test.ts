@@ -24,6 +24,7 @@ const createWebApp = (input: {
           "https://evil.example/cb",
           "https://evil.example/other",
           "http://localhost:3334/cb",
+          "com.evil.app:/cb",
           "not-a-url",
         ],
         createdAt: Date.parse("2030-01-02T00:00:00.000Z"),
@@ -165,11 +166,11 @@ describe("/api/mcp/clients", () => {
         clientId: "unused-client",
         clientName: "Claude",
         clientUri: null,
-        // 같은 호스트는 한 번만, https가 아니면 스킴까지, 읽을 수 없는 주소는 뺀다.
-        redirectHosts: ["evil.example", "http://localhost:3334"],
+        // 같은 호스트는 한 번만, https가 아니면 스킴까지, 호스트가 없으면 스킴만 준다.
+        redirectHosts: ["evil.example", "http://localhost:3334", "com.evil.app:"],
         createdAt: "2030-01-02T00:00:00.000Z",
         connectedUserCount: 0,
-        lastUsedAt: null,
+        lastAuthorizedAt: null,
       },
       {
         clientId: "claude-client",
@@ -178,7 +179,7 @@ describe("/api/mcp/clients", () => {
         redirectHosts: [],
         createdAt: null,
         connectedUserCount: 1,
-        lastUsedAt: "2030-01-01T00:00:00.000Z",
+        lastAuthorizedAt: "2030-01-01T00:00:00.000Z",
       },
     ]);
   });
@@ -225,6 +226,7 @@ describe("GET /api/mcp/consent-context", () => {
       ),
     ).toBe("x-evil://claude.ai");
     expect(await redirectHostOf("&redirect_uri=not-a-url")).toBeNull();
+    expect(await redirectHostOf("&redirect_uri=com.evil.app%3A%2Fcb")).toBeNull();
     expect(await redirectHostOf("")).toBeNull();
   });
 

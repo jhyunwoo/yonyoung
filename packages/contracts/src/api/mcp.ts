@@ -698,15 +698,25 @@ export type ApiMcpRegistrationRemoval = z.infer<
   typeof apiMcpRegistrationRemovalSchema
 >;
 
+/**
+ * 등록된 앱 목록의 상한. 등록은 로그인 없이 열려 있어 수가 정해져 있지 않다. 넘치면 연결된 앱을
+ * 먼저 담고 나머지를 최근 등록된 것으로 채운다.
+ */
+export const MCP_CLIENT_LIST_LIMIT = 500;
+
 export const apiMcpClientSchema = z.object({
   clientId: z.string(),
   clientName: z.string().nullable(),
   clientUri: z.string().nullable(),
-  /** 앱 이름은 등록한 쪽이 정하므로 이 값으로 구별한다. */
+  /**
+   * 앱 이름은 등록한 쪽이 정하므로 이 값으로 구별한다. 호스트가 없는 주소는 스킴
+   * (`com.example.app:`)을 담는다.
+   */
   redirectHosts: z.array(z.string()),
   createdAt: z.string().nullable(),
   connectedUserCount: z.number().int(),
-  lastUsedAt: z.string().nullable(),
+  /** 마지막으로 동의하거나 토큰을 새로 받은 시각. 마지막으로 쓴 시각이 아니다. */
+  lastAuthorizedAt: z.string().nullable(),
 });
 export type ApiMcpClient = z.infer<typeof apiMcpClientSchema>;
 

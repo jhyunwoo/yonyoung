@@ -92,6 +92,14 @@ const readRedirectHost = (redirectUri: string | null): string | null => {
   }
 };
 
+/**
+ * 등록된 앱 목록에 보일 주소. 호스트가 없는 사설 스킴(`com.evil.app:/cb`)을 빼면 나머지 주소만
+ * 가진 앱처럼 보이므로 스킴을 대신 준다.
+ */
+const readRedirectHostOrScheme = (redirectUri: string): string | null =>
+  readRedirectHost(redirectUri) ??
+  (URL.canParse(redirectUri) ? new URL(redirectUri).protocol : null);
+
 const createMcpToolContext = (
   c: Context<HonoAppEnv>,
   input: {
@@ -234,19 +242,21 @@ export const registerMcpRoutes = (
     const clients = await dependencies.getMcpConnectionStore(c).listClients();
     return c.json({
       data: clients.map(
-        ({ redirectUris, createdAt, lastUsedAt, ...client }) => ({
+        ({ redirectUris, createdAt, lastAuthorizedAt, ...client }) => ({
           ...client,
           redirectHosts: [
             ...new Set(
               redirectUris
-                .map(readRedirectHost)
+                .map(readRedirectHostOrScheme)
                 .filter((host) => host !== null),
             ),
           ],
           createdAt:
             createdAt === null ? null : new Date(createdAt).toISOString(),
-          lastUsedAt:
-            lastUsedAt === null ? null : new Date(lastUsedAt).toISOString(),
+          lastAuthorizedAt:
+            lastAuthorizedAt === null
+              ? null
+              : new Date(lastAuthorizedAt).toISOString(),
         }),
       ),
     });

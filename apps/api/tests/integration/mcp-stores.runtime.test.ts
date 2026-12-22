@@ -1,4 +1,5 @@
 import { applyD1Migrations, env, type D1Migration } from "cloudflare:test";
+import { MCP_CLIENT_LIST_LIMIT } from "@yonyoung/contracts/mcp";
 import { beforeAll, describe, expect, it } from "vitest";
 import { createD1McpConnectionStore } from "../../src/platform/auth/mcp-connection-store";
 
@@ -192,7 +193,7 @@ describe("D1 MCP 등록된 앱 목록", () => {
         redirectUris: [REDIRECT_URI],
         createdAt: 9_000_000_000_002,
         connectedUserCount: 0,
-        lastUsedAt: null,
+        lastAuthorizedAt: null,
       },
       {
         clientId: "list-old",
@@ -201,18 +202,42 @@ describe("D1 MCP 등록된 앱 목록", () => {
         redirectUris: [REDIRECT_URI],
         createdAt: 9_000_000_000_001,
         connectedUserCount: 2,
-        lastUsedAt: 3000,
+        lastAuthorizedAt: 3000,
       },
     ]);
     expect(JSON.stringify(clients)).not.toContain("top-secret");
 
-    // 연결을 해제해도 마지막 사용일은 남는다.
+    // 연결을 해제해도 마지막 인증 시각은 남는다.
     await store.revoke("list-a", "list-old", 5000);
     await store.revoke("list-b", "list-old", 5000);
     expect((await store.listClients())[1]).toMatchObject({
       clientId: "list-old",
       connectedUserCount: 0,
-      lastUsedAt: 3000,
+      lastAuthorizedAt: 3000,
     });
+  });
+
+  it("새 등록이 상한만큼 쌓여도 연결된 앱은 목록에 남는다", async () => {
+    const store = createD1McpConnectionStore(db);
+    await seedClient("kept-old", ["kept-user"], 1);
+    await db
+      .prepare(
+        `
+        WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?)
+        INSERT INTO oauth_client (id, client_id, redirect_uris, name, created_at)
+        SELECT 'id-flood-' || i, 'flood-' || i, '[]', 'Claude', 8000000000000 + i FROM n
+        `,
+      )
+      .bind(MCP_CLIENT_LIST_LIMIT)
+      .run();
+
+    const clients = await store.listClients();
+    expect(clients).toHaveLength(MCP_CLIENT_LIST_LIMIT);
+    expect(clients.find((client) => client.clientId === "kept-old")).toMatchObject({
+      connectedUserCount: 1,
+    });
+    // 상한 안에서 고르는 순서와 달리 응답은 최근 등록 순이다.
+    const createdAts = clients.map((client) => client.createdAt ?? 0);
+    expect(createdAts).toEqual([...createdAts].sort((left, right) => right - left));
   });
 });

@@ -1,3 +1,5 @@
+import { MCP_CLIENT_LIST_LIMIT } from "@yonyoung/contracts/mcp";
+
 export type McpConnection = {
   clientId: string;
   clientName: string | null;
@@ -15,11 +17,8 @@ export type McpClientRegistration = {
   redirectUris: string[];
   createdAt: number | null;
   connectedUserCount: number;
-  lastUsedAt: number | null;
+  lastAuthorizedAt: number | null;
 };
-
-/** 등록은 로그인 없이 열려 있어 수가 정해져 있지 않다. 목록은 최근 것부터 이만큼만 준다. */
-const MAX_LISTED_CLIENTS = 500;
 
 /**
  * 액세스 토큰은 서명만으로 검증되는 JWT라 연결 해제로 지워지지 않는다. 해제 후 같은
@@ -62,7 +61,10 @@ export interface McpConnectionStore {
     clientId: string,
     now: number,
   ): Promise<{ clientDeleted: boolean } | null>;
-  /** 등록된 앱 전체를 최근 등록 순으로 준다. 한 번도 안 쓰인 것도 포함한다. */
+  /**
+   * 등록된 앱을 한 번도 안 쓰인 것까지 최근 등록 순으로 준다. MCP_CLIENT_LIST_LIMIT을 넘으면
+   * 연결된 앱을 먼저 담고 나머지를 최근 등록된 것으로 채운다.
+   */
   listClients(): Promise<McpClientRegistration[]>;
   /** 앱 등록과 모든 사람의 동의·토큰을 지운다. 지운 등록이 있었으면 true. */
   deleteClient(clientId: string): Promise<boolean>;
@@ -91,7 +93,7 @@ type ClientRow = {
   redirect_uris: string | null;
   created_at: number | null;
   connected_user_count: number;
-  last_used_at: number | null;
+  last_authorized_at: number | null;
 };
 
 const parseStringArray = (value: string | null): string[] => {
@@ -215,8 +217,11 @@ export const createD1McpConnectionStore = (
   },
 
   async listClients() {
-    // 액세스 토큰(JWT)은 저장되지 않아 호출마다의 시각은 모른다. 동의하거나 토큰을 새로 받은
-    // 시각 중 가장 늦은 것을 마지막 사용일로 본다(토큰 수명이 1시간이라 그만큼만 어긋난다).
+    // 마지막 인증은 동의하거나 토큰을 새로 받은 시각 중 가장 늦은 것이다. 마지막으로 쓴 시각은
+    // 알 수 없다: 액세스 토큰(JWT)은 저장되지 않고, offline_access 없이 인가한 앱은 리프레시
+    // 토큰도 없어 매일 써도 이 값이 동의한 때에 머문다.
+    // 상한은 연결된 앱부터 채운다. 등록이 로그인 없이 열려 있어, 최근 순으로만 자르면 새 등록이
+    // 쌓였을 때 실제로 쓰는 앱이 목록에서 밀려난다.
     const result = await database
       .prepare(
         `
@@ -225,24 +230,28 @@ export const createD1McpConnectionStore = (
             SELECT COUNT(DISTINCT user_id) FROM oauth_consent WHERE client_id = c.client_id
           ) AS connected_user_count,
           (
-            SELECT MAX(used_at) FROM (
-              SELECT updated_at AS used_at FROM oauth_consent WHERE client_id = c.client_id
+            SELECT MAX(authorized_at) FROM (
+              SELECT updated_at AS authorized_at FROM oauth_consent WHERE client_id = c.client_id
               UNION ALL
               SELECT created_at FROM oauth_refresh_token WHERE client_id = c.client_id
               UNION ALL
               SELECT created_at FROM oauth_access_token WHERE client_id = c.client_id
             )
-          ) AS last_used_at
+          ) AS last_authorized_at
         FROM (
           SELECT client_id, name, uri, redirect_uris, created_at
           FROM oauth_client
-          ORDER BY created_at DESC
+          ORDER BY
+            EXISTS (
+              SELECT 1 FROM oauth_consent WHERE client_id = oauth_client.client_id
+            ) DESC,
+            created_at DESC
           LIMIT ?
         ) c
         ORDER BY c.created_at DESC
         `,
       )
-      .bind(MAX_LISTED_CLIENTS)
+      .bind(MCP_CLIENT_LIST_LIMIT)
       .all<ClientRow>();
     return result.results.map((row) => ({
       clientId: row.client_id,
@@ -251,7 +260,8 @@ export const createD1McpConnectionStore = (
       redirectUris: parseStringArray(row.redirect_uris),
       createdAt: row.created_at === null ? null : Number(row.created_at),
       connectedUserCount: Number(row.connected_user_count),
-      lastUsedAt: row.last_used_at === null ? null : Number(row.last_used_at),
+      lastAuthorizedAt:
+        row.last_authorized_at === null ? null : Number(row.last_authorized_at),
     }));
   },
 
@@ -294,7 +304,7 @@ export const createMemoryMcpConnectionStore = (
 ): McpConnectionStore => {
   const clients = new Map<
     string,
-    Omit<McpClientRegistration, "connectedUserCount" | "lastUsedAt">
+    Omit<McpClientRegistration, "connectedUserCount" | "lastAuthorizedAt">
   >();
   for (const client of unusedClients) {
     clients.set(client.clientId, { ...client, clientUri: null });
@@ -360,7 +370,7 @@ export const createMemoryMcpConnectionStore = (
           return {
             ...client,
             connectedUserCount: used.length,
-            lastUsedAt:
+            lastAuthorizedAt:
               used.length === 0
                 ? null
                 : Math.max(...used.map((entry) => entry.updatedAt)),

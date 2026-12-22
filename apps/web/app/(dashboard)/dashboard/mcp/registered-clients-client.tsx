@@ -1,14 +1,13 @@
 "use client";
 
 import { Bot } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
 import type { ApiMcpClient } from "@yonyoung/contracts/mcp";
 import { Button } from "@/app/(dashboard)/_components/ui/button";
 import { EmptyState } from "@/app/(dashboard)/_components/ui/empty-state";
 import { useConfirm } from "@/app/(dashboard)/_components/ui/confirm-provider";
 import { useToast } from "@/app/(dashboard)/_components/ui/toast-provider";
 import { deleteMcpClientAction } from "@/features/dashboard/actions/mcp";
+import { useMcpAppActions } from "@/app/(dashboard)/dashboard/mcp/app-actions-provider";
 import { formatKoreanDate } from "@/shared/utils/date-formatters";
 
 const formatDate = (value: string) => formatKoreanDate(Date.parse(value));
@@ -17,16 +16,13 @@ const RECONNECT_NOTICE =
   "지우면 Claude·ChatGPT에서 커넥터를 지우고 새로 추가해야 다시 쓸 수 있습니다.";
 
 export default function McpRegisteredClientsClient({
-  initialClients,
+  clients,
 }: {
-  initialClients: ApiMcpClient[];
+  clients: ApiMcpClient[];
 }) {
-  const [clients, setClients] = useState(initialClients);
-  const [pendingClientId, setPendingClientId] = useState<string | null>(null);
-  const pendingRef = useRef(false);
+  const { isBusy, run } = useMcpAppActions();
   const confirm = useConfirm();
   const toast = useToast();
-  const router = useRouter();
 
   if (clients.length === 0) {
     return (
@@ -38,13 +34,8 @@ export default function McpRegisteredClientsClient({
     );
   }
 
-  const remove = async (client: ApiMcpClient) => {
-    if (pendingRef.current) {
-      return;
-    }
-    pendingRef.current = true;
-    setPendingClientId(client.clientId);
-    try {
+  const remove = (client: ApiMcpClient) =>
+    run(async () => {
       const name = client.clientName ?? client.clientId;
       const confirmed = await confirm({
         title: `${name} 등록을 삭제할까요?`,
@@ -56,7 +47,7 @@ export default function McpRegisteredClientsClient({
         tone: "danger",
       });
       if (!confirmed) {
-        return;
+        return false;
       }
       const result = await deleteMcpClientAction(client.clientId);
       if (!result.ok) {
@@ -65,19 +56,12 @@ export default function McpRegisteredClientsClient({
           title: "등록을 삭제하지 못했습니다",
           description: result.errorMessage,
         });
-        return;
+        // 이미 지워진 등록이면 목록이 오래된 것이다.
+        return result.status === 404;
       }
-      setClients((current) =>
-        current.filter((item) => item.clientId !== client.clientId),
-      );
-      // 회장 자신이 연결한 앱이면 "연결된 앱" 카드에서도 사라져야 하므로 다시 읽는다.
-      router.refresh();
       toast({ tone: "success", title: `${name} 등록을 삭제했습니다` });
-    } finally {
-      pendingRef.current = false;
-      setPendingClientId(null);
-    }
-  };
+      return true;
+    });
 
   return (
     <ul className="flex flex-col divide-y divide-hairline">
@@ -96,15 +80,15 @@ export default function McpRegisteredClientsClient({
             <span className="block text-caption text-ink-muted">
               등록 {client.createdAt ? formatDate(client.createdAt) : "알 수 없음"} ·
               연결된 부원 {client.connectedUserCount}명 ·{" "}
-              {client.lastUsedAt
-                ? `마지막 사용 ${formatDate(client.lastUsedAt)}`
-                : "사용한 적 없음"}
+              {client.lastAuthorizedAt
+                ? `마지막 인증 ${formatDate(client.lastAuthorizedAt)}`
+                : "인증 기록 없음"}
             </span>
           </span>
           <span className="shrink-0">
             <Button
               variant="danger-ghost"
-              disabled={pendingClientId === client.clientId}
+              disabled={isBusy}
               onClick={() => void remove(client)}
             >
               삭제

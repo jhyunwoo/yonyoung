@@ -88,10 +88,10 @@ test.describe("AI 연결", () => {
     const used = card.getByRole("listitem").filter({ hasText: "claude.ai" });
     const unused = card.getByRole("listitem").filter({ hasText: "evil.example" });
     await expect(used).toContainText("연결된 부원 1명");
-    await expect(used).toContainText("마지막 사용 2030년 1월 2일");
+    await expect(used).toContainText("마지막 인증 2030년 1월 2일");
     await expect(unused).toContainText("등록 2030년 1월 1일");
     await expect(unused).toContainText("연결된 부원 0명");
-    await expect(unused).toContainText("사용한 적 없음");
+    await expect(unused).toContainText("인증 기록 없음");
 
     const dialog = page.getByRole("dialog");
     await waitForHydration(page, unused.getByRole("button", { name: "삭제" }));
@@ -106,6 +106,72 @@ test.describe("AI 연결", () => {
     await expect(page.getByText("등록된 앱이 없습니다")).toBeVisible();
     // 회장 자신이 연결한 앱이면 위쪽 "연결된 앱"에서도 사라진다.
     await expect(page.getByText("연결된 앱이 없습니다")).toBeVisible();
+  });
+
+  test("삭제한 뒤 새 목록이 올 때까지 두 카드의 버튼을 막는다", async ({
+    context,
+    page,
+  }) => {
+    await setMockSession(context, {
+      role: "president",
+      namespace: uniqueNamespace("mcp-refresh"),
+    });
+    await page.goto("/dashboard/mcp");
+
+    const buttons = page.getByRole("button", { name: /^(연결 해제|앱 삭제|삭제)$/ });
+    await waitForHydration(page, buttons.first());
+    await expect(buttons).toHaveCount(4);
+
+    // 다시 읽는 페이지 응답만 붙잡아 둔다. 서버 액션은 POST라 그대로 지나간다.
+    let release = () => {};
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route("**/dashboard/mcp**", async (route) => {
+      if (route.request().method() === "GET") {
+        await released;
+      }
+      await route.continue();
+    });
+
+    await buttons.last().click();
+    await page.getByRole("dialog").getByRole("button", { name: "삭제" }).click();
+    await expect(page.getByText("Claude 등록을 삭제했습니다")).toBeVisible();
+    await expect(buttons).toHaveCount(4);
+    for (const button of await buttons.all()) {
+      await expect(button).toBeDisabled();
+    }
+
+    release();
+    await expect(buttons).toHaveCount(3);
+    for (const button of await buttons.all()) {
+      await expect(button).toBeEnabled();
+    }
+  });
+
+  test("이미 지워진 앱을 지우면 알리고 목록을 다시 읽는다", async ({ context, page }) => {
+    await setMockSession(context, {
+      role: "president",
+      namespace: uniqueNamespace("mcp-stale"),
+    });
+    await page.goto("/dashboard/mcp");
+    const deleteButtons = page.getByRole("button", { name: "삭제", exact: true });
+    await waitForHydration(page, deleteButtons.first());
+    await expect(deleteButtons).toHaveCount(2);
+
+    // 다른 창에서 먼저 지운 상황. 세션 쿠키가 같아 모의 API의 같은 상태를 고친다.
+    const removed = await context.request.delete(
+      "http://127.0.0.1:4010/api/mcp/clients/unused-client",
+    );
+    expect(removed.status()).toBe(204);
+
+    await deleteButtons.last().click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "삭제", exact: true })
+      .click();
+    await expect(page.getByText("등록을 삭제하지 못했습니다")).toBeVisible();
+    await expect(deleteButtons).toHaveCount(1);
   });
 
   test("회장이 아니면 등록된 앱을 요청하지도 보여주지도 않는다", async ({
@@ -177,7 +243,7 @@ test.describe("AI 연결", () => {
     });
     await page.setViewportSize({ width: 375, height: 800 });
     await page.goto("/dashboard/mcp");
-    await expect(page.getByText("사용한 적 없음")).toBeVisible();
+    await expect(page.getByText("인증 기록 없음")).toBeVisible();
     await expect(page.getByRole("button", { name: "앱 삭제" })).toBeVisible();
     await assertNoHorizontalOverflow(page, "회장 AI 연결 375px");
   });

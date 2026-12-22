@@ -61,7 +61,7 @@ type MockMcpClient = {
   redirectHosts: string[];
   /** 나 말고 이 앱을 연결한 부원 수. mcp-shared 네임스페이스에서만 0이 아니다. */
   otherUserCount: number;
-  lastUsedAt: string | null;
+  lastAuthorizedAt: string | null;
 };
 
 const clientsByNamespace = new Map<string, Map<string, MockMcpClient>>();
@@ -79,7 +79,7 @@ const clientsOf = (namespace: string) => {
           clientName: "Claude",
           redirectHosts: ["claude.ai"],
           otherUserCount: namespace.startsWith("mcp-shared") ? 1 : 0,
-          lastUsedAt: "2030-01-02T00:00:00.000Z",
+          lastAuthorizedAt: "2030-01-02T00:00:00.000Z",
         },
       ],
       [
@@ -88,7 +88,7 @@ const clientsOf = (namespace: string) => {
           clientName: `Claude${long}`,
           redirectHosts: [`${long}evil.example`],
           otherUserCount: 0,
-          lastUsedAt: null,
+          lastAuthorizedAt: null,
         },
       ],
     ]);
