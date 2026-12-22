@@ -305,13 +305,18 @@ data:
   index before any row and inserts parents before children (the raw export
   creates some tables after rows that reference them, which D1 rejects), then
   `wrangler d1 migrations apply yonyoung-db-dev --remote --env demo`.
+  `prod.sql` holds every member's contact details: delete it and the converted
+  dump as soon as the import is done.
 - R2 `yonyoung-storage-dev` is its own bucket, so deleting or replacing a photo
   in the demo never deletes a production file. Existing photos still load,
   because the web rewrites media URLs to the production CDN
   (`NEXT_PUBLIC_IMAGE_CDN_BASE_URL`).
 - KV `PUBLIC_API_CACHE` uses its own namespace; cache keys have no host part.
 - Secrets `BETTER_AUTH_SECRET` and `R2_PUBLIC_URL_SIGNING_SECRET` are the
-  demo's own. Google sign-in and photo uploads need `GOOGLE_CLIENT_ID`,
+  demo's own, and so is `PROXY_CLIENT_IP_SECRET` (the same value on the demo web
+  application): without it anyone can skip the public cache with `?fresh=1` and
+  start sign-ins without a limit.
+  Google sign-in and photo uploads need `GOOGLE_CLIENT_ID`,
   `GOOGLE_CLIENT_SECRET` (with the redirect URI
   `https://dev.yonyoung.moveto.kr/api/auth/callback/google`) and R2 S3
   credentials for `yonyoung-storage-dev`, set with
@@ -330,9 +335,11 @@ data:
 
 These are off by default; the service behaves as before until they are set.
 
-- **Visitor IP for page-view rate limiting.** Browsers reach the API through
-  the web BFF, so without this every visitor shares the web server's IP and
-  one 30/min page-view bucket. Generate one random value (32+ characters) and
+- **Visitor IP for rate limiting (required on every public deployment).**
+  Browsers reach the API through the web BFF, so without this every visitor
+  shares the web server's IP and one page-view and client-registration bucket,
+  the sign-in limit is off, and anyone can skip the public cache with
+  `?fresh=1`. Generate one random value (32+ characters) and
   set it as the Worker secret `PROXY_CLIENT_IP_SECRET`
   (`wrangler secret put PROXY_CLIENT_IP_SECRET`) and as the Dokploy web
   environment variable of the same name. The API only trusts the forwarded
