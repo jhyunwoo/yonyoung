@@ -433,6 +433,7 @@ describe("public cache helpers", () => {
       const response = await respondWithPublicCache(
         createContext({ url, waitUntil: collector.waitUntil, kv: kv.binding }),
         build,
+        { keyQueryParams: ["scope", "resourceId"] },
       );
       await collector.flush();
       return response.headers.get("x-public-cache-status");
@@ -451,6 +452,46 @@ describe("public cache helpers", () => {
     expect(await read(`${base}?scope=activity&resourceId=r-2`)).toBe("miss");
     expect(build).toHaveBeenCalledTimes(3);
   });
+  it("쿼리를 선언하지 않은 라우트는 scope·resourceId를 바꿔도 같은 캐시를 쓴다", async () => {
+    vi.stubGlobal("caches", { default: createCacheMock() });
+    const kv = createKvMock();
+    const build = vi.fn(async () => Response.json({ data: [] }));
+
+    for (const query of ["", "?scope=a", "?scope=b&resourceId=c"]) {
+      const collector = createWaitUntilCollector();
+      await respondWithPublicCache(
+        createContext({
+          url: `https://example.com/api/public/photographers${query}`,
+          waitUntil: collector.waitUntil,
+          kv: kv.binding,
+        }),
+        build,
+      );
+      await collector.flush();
+    }
+
+    expect(build).toHaveBeenCalledTimes(1);
+    expect(kv.put).toHaveBeenCalledTimes(1);
+  });
+
+  it("no-store로 표시한 응답은 저장하지 않는다", async () => {
+    const edgeCache = createCacheMock();
+    vi.stubGlobal("caches", { default: edgeCache });
+    const kv = createKvMock();
+    const collector = createWaitUntilCollector();
+
+    const response = await respondWithPublicCache(
+      createContext({ waitUntil: collector.waitUntil, kv: kv.binding }),
+      async () =>
+        Response.json({ data: [] }, { headers: { "Cache-Control": "no-store" } }),
+    );
+    await collector.flush();
+
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(edgeCache.put).not.toHaveBeenCalled();
+    expect(kv.put).not.toHaveBeenCalled();
+  });
+
   // fresh=1은 웹 서버의 재조회용이다. 누구나 쓸 수 있으면 요청마다 D1을 읽게 만들 수 있으므로,
   // 공유 비밀이 설정된 구성에서는 비밀을 보낸 요청만 캐시를 건너뛴다.
   describe("공유 비밀이 설정된 구성의 fresh=1", () => {

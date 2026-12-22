@@ -261,10 +261,19 @@ export const registerAttachmentRoutes = (
   });
 
   app.openapi(listPublicAttachmentsRoute, async (c) =>
-    respondWithPublicCache(c, async () => {
-      const query = readValidated(c, "query", ApiAttachmentListQuerySchema);
+    respondWithPublicCache(
+      c,
+      async () => {
+        const query = readValidated(c, "query", ApiAttachmentListQuerySchema);
+        const data = await listPublicAttachments(buildServicePorts(c), query);
+        // 없는 활동의 UUID를 지어내 부르는 요청마다 캐시 항목이 생기지 않게 빈 목록은 남기지 않는다.
+        if (data.length === 0) {
+          c.header("Cache-Control", "no-store");
+        }
 
-      return ok(c, await listPublicAttachments(buildServicePorts(c), query));
-    }),
+        return ok(c, data);
+      },
+      { keyQueryParams: ["scope", "resourceId"] },
+    ),
   );
 };

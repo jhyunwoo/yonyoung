@@ -678,6 +678,23 @@ describe("attachments routes", () => {
   });
 
   describe("GET /api/public/attachments", () => {
+    it("없는 활동의 빈 목록은 캐시에 남기지 않는다", async () => {
+      const app = createTestApp({
+        actor: null,
+        dataService: createDataServiceMock({
+          getActivityById: async () => null,
+        }),
+      });
+
+      const response = await app.request(
+        `/api/public/attachments?scope=activity&resourceId=${IDs.activity}`,
+      );
+
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ data: [] });
+      expect(response.headers.get("cache-control")).toBe("no-store");
+    });
+
     it("비로그인 사용자도 공개 첨부 목록을 조회할 수 있다", async () => {
       const listAttachments = fn(async () => [createAttachment()]);
       const app = createTestApp({

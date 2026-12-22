@@ -80,7 +80,10 @@ const isFreshReadRequest = (request: Request): boolean =>
 const PUBLIC_FRESH_CACHE_CONTROL = "private, no-store, max-age=0";
 
 const isCacheableResponse = (response: Response): boolean => {
-  if (!response.ok) {
+  if (
+    !response.ok ||
+    response.headers.get("Cache-Control")?.includes("no-store")
+  ) {
     return false;
   }
 
@@ -151,17 +154,22 @@ const setCacheStatusVariable = (
   c.set("cacheStatus", status);
 };
 
-/**
- * 공개 캐시 라우트가 실제로 읽는 쿼리. 캐시 키에는 이것만 넣는다 — 요청 쿼리를 그대로 쓰면
- * `?x=<임의값>`만 바꿔도 매번 새 항목이 되어 요청마다 D1 조회와 KV 쓰기가 일어난다.
- * 쿼리를 읽는 공개 라우트를 추가하면 여기에도 추가해야 한다(빠뜨리면 서로 다른 쿼리가 한 항목을 공유한다).
- */
-const PUBLIC_CACHE_KEY_QUERY_PARAMS = ["scope", "resourceId"] as const;
+export type PublicCacheOptions = {
+  /**
+   * 라우트가 실제로 읽는(그리고 스키마로 검증한) 쿼리. 캐시 키에는 이것만 넣는다 — 라우트가
+   * 읽지 않는 쿼리까지 넣으면 `?scope=<임의값>`만 바꿔도 매번 새 항목이 되어 요청마다 D1 조회와
+   * KV 쓰기가 일어난다. 쿼리를 읽는 라우트가 빠뜨리면 서로 다른 쿼리가 한 항목을 공유한다.
+   */
+  keyQueryParams?: readonly string[];
+};
 
-const toCacheKeyUrl = (requestUrl: string): URL => {
+const toCacheKeyUrl = (
+  requestUrl: string,
+  keyQueryParams: readonly string[],
+): URL => {
   const requested = new URL(requestUrl);
   const keyUrl = new URL(requested.pathname, requested.origin);
-  for (const name of PUBLIC_CACHE_KEY_QUERY_PARAMS) {
+  for (const name of keyQueryParams) {
     const value = requested.searchParams.get(name);
     if (value !== null) {
       keyUrl.searchParams.set(name, value);
@@ -170,11 +178,10 @@ const toCacheKeyUrl = (requestUrl: string): URL => {
   return keyUrl;
 };
 
-const createEdgeCacheKey = (requestUrl: string): Request =>
-  new Request(toCacheKeyUrl(requestUrl), { method: "GET" });
+const createEdgeCacheKey = (keyUrl: URL): Request =>
+  new Request(keyUrl, { method: "GET" });
 
-const createKvCacheKey = (requestUrl: string): string | null => {
-  const url = toCacheKeyUrl(requestUrl);
+const createKvCacheKey = (url: URL): string | null => {
   const sortedSearch = new URLSearchParams(
     [...url.searchParams.entries()].sort(
       ([leftKey, leftValue], [rightKey, rightValue]) => {
@@ -340,6 +347,7 @@ export const withPublicCacheHeaders = (response: Response): Response => {
 const respondFromPublicCache = async (
   c: Context<HonoAppEnv>,
   buildResponse: () => Promise<Response>,
+  options: PublicCacheOptions,
 ): Promise<Response> => {
   const request = c.req.raw;
   // 공유 비밀이 설정된 구성에서는 웹 서버가 보낸 fresh 요청만 캐시를 건너뛴다. 그렇지 않으면
@@ -366,8 +374,9 @@ const respondFromPublicCache = async (
 
   const edgeCache = getDefaultCache();
   const kvCache = getKvCache(c);
-  const edgeKey = createEdgeCacheKey(c.req.url);
-  const kvKey = createKvCacheKey(c.req.url);
+  const keyUrl = toCacheKeyUrl(c.req.url, options.keyQueryParams ?? []);
+  const edgeKey = createEdgeCacheKey(keyUrl);
+  const kvKey = createKvCacheKey(keyUrl);
   const now = Date.now();
 
   if (edgeCache) {
@@ -488,8 +497,9 @@ const respondFromPublicCache = async (
 export const respondWithPublicCache = async <TResponse extends Response>(
   c: Context<HonoAppEnv>,
   buildResponse: () => Promise<TResponse>,
+  options: PublicCacheOptions = {},
 ): Promise<TResponse> => {
-  const response = await respondFromPublicCache(c, buildResponse);
+  const response = await respondFromPublicCache(c, buildResponse, options);
   if (!isFreshReadRequest(c.req.raw)) {
     return response as TResponse;
   }
