@@ -66,6 +66,29 @@ const SETTINGS_CACHE_PROFILE = "hours";
  */
 const FAILURE_CACHE_PROFILE = "minutes";
 
+/**
+ * 빌드 시점에 API가 닿지 않을 때 쓰는 자리표시자 id.
+ *
+ * cacheComponents는 `generateStaticParams`가 빈 배열을 돌려주면 빌드를 실패시킨다.
+ * API 장애나 환경 변수 누락 때문에 배포 전체가 막히면 안 되므로 자리표시자 하나를
+ * 돌려주고, 상세 페이지는 이 id에 대해 평소처럼 404를 렌더링한다
+ * (조회가 실패하면 `notFound()`로 떨어지는 기존 경로를 그대로 탄다).
+ */
+export const PLACEHOLDER_PARAM_ID = "__placeholder__";
+
+/**
+ * 없는 게시물이라는 결과의 캐시 수명. 수명이 0이면 저장하지 않고, 그 결과를 쓴 페이지도 저장하지
+ * 않는다. 캐시 저장소는 만료된 항목을 지우지 않으므로, 짧게라도 저장하면 누구나 지어낸 id로 R2와
+ * Durable Object를 끝없이 채울 수 있다. 빌드가 프리렌더하는 자리표시자만 저장한다.
+ */
+const cacheMissingDetail = (id: string): void => {
+  if (id === PLACEHOLDER_PARAM_ID) {
+    cacheLife(FAILURE_CACHE_PROFILE);
+  } else {
+    cacheLife({ stale: 0, revalidate: 0, expire: 0 });
+  }
+};
+
 type PublicLinkItem = ApiLinktreeItem & {
   groupName: string;
 };
@@ -121,7 +144,7 @@ const readPublicWithFallback = async <T>(input: {
 /**
  * 상세 하나를 읽는다. 형식이 틀린 id(400)나 없는·비공개 게시물(404)은 던지지 않고 `null`이다.
  * 던지면 페이지가 잡아도 id 자리에 `abc`가 온 상세 주소가 렌더 오류로 보고됐다(YONYOUNG-WEB-C).
- * 없다는 결과는 폴백처럼 짧게만 캐시한다. 그 밖의 실패는 던져서 캐시하지 않는다.
+ * 없다는 결과(`cacheMissingDetail`)와 그 밖의 실패(던진다)는 캐시하지 않는다.
  */
 const readPublicDetail = async <T>(
   path: string,
@@ -175,7 +198,7 @@ export const getPublicActivityById = async (id: string): Promise<ApiActivity | n
   if (activity) {
     cacheLife(ARCHIVE_CACHE_PROFILE);
   } else {
-    cacheLife(FAILURE_CACHE_PROFILE);
+    cacheMissingDetail(id);
   }
   return activity;
 };
@@ -224,7 +247,7 @@ export const getPublicExhibitionById = async (
   if (exhibition) {
     cacheLife(ARCHIVE_CACHE_PROFILE);
   } else {
-    cacheLife(FAILURE_CACHE_PROFILE);
+    cacheMissingDetail(id);
   }
   return exhibition;
 };
@@ -311,6 +334,33 @@ export const getPublicGraduationSnap = async (): Promise<ApiGraduationSnap> => {
 };
 
 /**
+ * 히어로로 고른 게시물 하나를 읽는다. 지워졌거나 읽지 못하면 `null`이다 — 히어로 하나 때문에 홈
+ * 전체가 깨지면 안 된다. 없는 게시물의 수명 0이 홈까지 번지면 홈이 캐시에서 빠지므로 수명을 여기서
+ * 다시 정한다(id는 관리자가 고른 것뿐이라 항목이 끝없이 늘지 않는다).
+ */
+const readHeroTarget = async <T>(read: () => Promise<T | null>): Promise<T | null> => {
+  const target = await read().catch(() => null);
+  if (target) {
+    cacheLife(ARCHIVE_CACHE_PROFILE);
+  } else {
+    cacheLife(FAILURE_CACHE_PROFILE);
+  }
+  return target;
+};
+
+const readHeroActivity = async (id: string): Promise<ApiActivity | null> => {
+  "use cache";
+
+  return readHeroTarget(() => getPublicActivityById(id));
+};
+
+const readHeroExhibition = async (id: string): Promise<ApiExhibition | null> => {
+  "use cache";
+
+  return readHeroTarget(() => getPublicExhibitionById(id));
+};
+
+/**
  * 홈 히어로에 그릴 것을 사이트 설정에 따라 고른다.
  *
  * 캐시된 읽기(사이트 설정·전시·활동·졸업스냅)를 조합만 하므로 자체 캐시를 두지 않는다.
@@ -321,19 +371,11 @@ export const getPublicHomeHero = async (): Promise<PublicHomeHero> => {
   const settings = await getPublicSiteSettings();
   const { homeHeroType, homeHeroTargetId, homeHeroExhibitionIds, homeHeroItems } =
     settings;
-  // 상세 읽기는 400/404 밖의 실패를 던진다. 히어로 하나 때문에 홈 전체가 깨지지 않게 대신한다.
-  const readTarget = async <T>(read: () => Promise<T | null>): Promise<T | null> => {
-    try {
-      return await read();
-    } catch {
-      return null;
-    }
-  };
   const readTargets = async <T>(
     ids: string[],
     read: (id: string) => Promise<T | null>,
   ): Promise<T[]> => {
-    const targets = await Promise.all(ids.map((id) => readTarget(() => read(id))));
+    const targets = await Promise.all(ids.map(read));
     return targets.filter((target) => target !== null);
   };
 
@@ -353,8 +395,8 @@ export const getPublicHomeHero = async (): Promise<PublicHomeHero> => {
   const [latestExhibition, targetExhibitions, targetActivities, graduationSnap] =
     await Promise.all([
       getFeaturedPublicExhibition(),
-      readTargets(exhibitionIds, getPublicExhibitionById),
-      readTargets(activityIds, getPublicActivityById),
+      readTargets(exhibitionIds, readHeroExhibition),
+      readTargets(activityIds, readHeroActivity),
       needsGraduationSnap ? getPublicGraduationSnap() : null,
     ]);
 

@@ -1,19 +1,10 @@
 import "server-only";
 import {
+  PLACEHOLDER_PARAM_ID,
   listPublicActivities,
   listPublicExhibitions,
   safeList,
 } from "@/features/public/server/public-read-service";
-
-/**
- * 빌드 시점에 API가 닿지 않을 때 쓰는 자리표시자 id.
- *
- * cacheComponents는 `generateStaticParams`가 빈 배열을 돌려주면 빌드를 실패시킨다.
- * API 장애나 환경 변수 누락 때문에 배포 전체가 막히면 안 되므로 자리표시자 하나를
- * 돌려주고, 상세 페이지는 이 id에 대해 평소처럼 404를 렌더링한다
- * (조회가 실패하면 `notFound()`로 떨어지는 기존 경로를 그대로 탄다).
- */
-const PLACEHOLDER_PARAM_ID = "__placeholder__";
 
 type IdParam = { id: string };
 

@@ -327,6 +327,40 @@ describe("public-read-service", () => {
       expect(cacheLife.mock.calls).toEqual([["days"]]);
     });
 
+    // 지워진 글의 수명 0이 홈까지 번지면 홈 전체가 캐시에서 빠진다.
+    it("keeps its own lifetime for hero targets, even when one is gone", async () => {
+      const { DEFAULT_SITE_SETTINGS } = await import("@yonyoung/contracts");
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (input: string) => {
+          if (input.includes("/site-settings")) {
+            return jsonResponse({
+              data: {
+                ...DEFAULT_SITE_SETTINGS,
+                homeHeroType: "activity",
+                homeHeroTargetId: "5b1f0c1e-8f3f-4c39-9d7c-1f1f0a0b0c0d",
+              },
+            });
+          }
+          return input.includes("/activities/")
+            ? new Response(
+                JSON.stringify({ error: { code: "NOT_FOUND", message: "없음" } }),
+                { status: 404, headers: { "content-type": "application/json" } },
+              )
+            : jsonResponse({ data: [] });
+        }),
+      );
+
+      const { getPublicHomeHero } =
+        await import("@/features/public/server/public-read-service");
+      await getPublicHomeHero();
+
+      const calls = cacheLife.mock.calls.map(([profile]) => profile as unknown);
+      const missing = calls.findIndex((profile) => typeof profile === "object");
+      expect(missing).toBeGreaterThanOrEqual(0);
+      expect(calls.slice(missing + 1)).toContain("minutes");
+    });
+
     // 회원 탈퇴 처리(MCP·API)는 웹 캐시를 비우지 못한다. 지운 회원이 하루 넘게 공개되지 않게 한다.
     it("refreshes the public member list within hours", async () => {
       vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse({ data: [] })));
