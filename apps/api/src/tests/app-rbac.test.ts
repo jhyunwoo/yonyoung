@@ -115,7 +115,11 @@ const createTestApp = (input: {
       observedAt: Date.now(),
     }),
     getUploadReservationStore: () => uploadReservationStore,
-    readUploadedBytes: async () => 0,
+    readUploadedUsage: async () => ({
+      bytes: 0,
+      objectCount: 0,
+      complete: true,
+    }),
   });
 };
 
