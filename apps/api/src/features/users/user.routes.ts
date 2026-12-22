@@ -54,6 +54,24 @@ export type UserRouteDependencies = ActorDependencies & {
   ) => Promise<void>;
 };
 
+/**
+ * 파일 정리는 참조를 확인하려고 콘텐츠 테이블을 모두 읽는다. 승인 전 회원도 자기 프로필을
+ * 되풀이해 고칠 수 있으므로 회원별로 횟수를 제한한다. 넘치면 정리만 건너뛰며, 남은 파일은
+ * 매일 도는 고아 정리가 지운다.
+ */
+const allowOwnUploadCleanup = async (
+  c: Context<HonoAppEnv>,
+): Promise<boolean> => {
+  const limiter = c.env?.PROFILE_UPLOAD_RATE_LIMITER;
+  if (!limiter) {
+    return true;
+  }
+  const { success } = await limiter.limit({
+    key: `profile-cleanup:${c.get("actor")?.id}`,
+  });
+  return success;
+};
+
 const updateUserRequestSchema = z
   .union([ApiAdminUpdateUserSchema, ApiMemberProfileUpdateSchema])
   .openapi("ApiUpdateUserRequest");
@@ -188,6 +206,19 @@ export const registerUserRoutes = (
     getData: () => dependencies.getDataService(c),
     scheduleUploadCleanup: (before, after) =>
       scheduleRemovedUploadCleanup(c, dependencies, before, after),
+    scheduleOwnUploadCleanup: (before, after) =>
+      scheduleRemovedUploadCleanup(
+        c,
+        {
+          deleteUnreferencedUploads: async (context, keys) => {
+            if (await allowOwnUploadCleanup(context)) {
+              await dependencies.deleteUnreferencedUploads(context, keys);
+            }
+          },
+        },
+        before,
+        after,
+      ),
   });
 
   app.openapi(listUsersRoute, async (c) => {

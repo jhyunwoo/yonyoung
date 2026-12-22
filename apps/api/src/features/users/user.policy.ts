@@ -4,6 +4,10 @@ import {
 } from "../../shared/authorization/policy";
 import type { Actor, Role } from "../../shared/authorization/types";
 import { AppError } from "../../shared/errors/AppError";
+import {
+  extractManagedObjectKeys,
+  parseManagedObjectKey,
+} from "../../shared/storage/object-keys";
 import { isHttpUrl } from "../../shared/validation/url";
 import type { UserEntity } from "./user.model";
 
@@ -11,6 +15,18 @@ import type { UserEntity } from "./user.model";
 export const readUserUploadValues = (
   target: Pick<UserEntity, "image" | "showcaseImageUrls"> | null,
 ): unknown[] => (target ? [target.image, target.showcaseImageUrls] : []);
+
+/**
+ * 본인 수정에서 정리할 파일. 승인 전 회원도 이미지 주소에 아무 문자열이나 넣을 수 있으므로,
+ * 주소 하나에 객체 키 하나, 그리고 본인이 올린 키만 인정한다.
+ */
+export const readOwnUploadKeys = (
+  target: Pick<UserEntity, "id" | "image" | "showcaseImageUrls"> | null,
+): string[] =>
+  readUserUploadValues(target)
+    .flat()
+    .flatMap((value) => extractManagedObjectKeys(value).slice(0, 1))
+    .filter((key) => parseManagedObjectKey(key)?.actorId === target?.id);
 
 export const canReadAllUsers = (role: string): boolean =>
   role === "president" || role === "vice_president";

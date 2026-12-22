@@ -4,6 +4,7 @@ import {
   createDataServiceMock,
   createGraduationSnap,
   createTestApp,
+  createUser,
   IDs,
 } from "./test-helpers";
 
@@ -17,8 +18,8 @@ const KEYS = {
   inline: "activities/user-1/detail/dddd-inline.jpg",
   attachment: "site/user-1/file/eeee-doc.pdf",
   profile: "users/user-2/profile/ffff-me.jpg",
-  showcaseKept: "users/user-2/profile/gggg-kept.jpg",
-  showcaseRemoved: "users/user-2/profile/hhhh-removed.jpg",
+  showcaseKept: `users/${IDs.member}/profile/gggg-kept.jpg`,
+  showcaseRemoved: `users/${IDs.member}/profile/hhhh-removed.jpg`,
 };
 
 const ACTIVITY_ID = "20000000-0000-4000-8000-000000000001";
@@ -196,6 +197,66 @@ describe("삭제·교체된 업로드 파일의 즉시 정리", () => {
 
     expect(response.status).toBe(200);
     expect(cleanedKeys()).toEqual([KEYS.showcaseRemoved]);
+  });
+
+  describe("본인 프로필 수정", () => {
+    const ownKey = (token: string) => `users/${IDs.member}/profile/${token}`;
+    const patchOwnImage = async (
+      currentImage: string,
+      env: Record<string, unknown> = {},
+    ) => {
+      const member = {
+        ...createUser({ id: IDs.member, role: "unverified" }),
+        image: currentImage,
+        showcaseImageUrls: [],
+      };
+      const { app, cleanedKeys } = createCleanupApp("unverified", IDs.member, {
+        getUserById: async () => member as never,
+        updateUser: async () => ({ ...member, image: null }) as never,
+      });
+      const response = await app.request(
+        `/api/users/${IDs.member}`,
+        {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ image: null }),
+        },
+        env,
+      );
+      expect(response.status).toBe(200);
+      return cleanedKeys();
+    };
+
+    it("본인이 올린 파일만 정리 대상으로 넘긴다", async () => {
+      expect(await patchOwnImage(signedUrl(ownKey("aaaa-me.jpg")))).toEqual([
+        ownKey("aaaa-me.jpg"),
+      ]);
+      expect(await patchOwnImage(signedUrl(KEYS.cover))).toEqual([]);
+      expect(await patchOwnImage(signedUrl(KEYS.profile))).toEqual([]);
+    });
+
+    it("주소 하나에 키를 여러 개 넣어도 하나만 넘긴다", async () => {
+      const packed = Array.from({ length: 50 }, (_, index) =>
+        ownKey(`${index}`),
+      ).join(",");
+
+      expect(await patchOwnImage(`https://x.example/${packed}`)).toHaveLength(
+        1,
+      );
+    });
+
+    it("한도를 넘으면 수정은 저장하고 정리만 건너뛴다", async () => {
+      const limit = vi.fn(async () => ({ success: false }));
+
+      expect(
+        await patchOwnImage(signedUrl(ownKey("aaaa-me.jpg")), {
+          PROFILE_UPLOAD_RATE_LIMITER: { limit },
+        }),
+      ).toEqual([]);
+      expect(limit).toHaveBeenCalledWith({
+        key: `profile-cleanup:${IDs.member}`,
+      });
+    });
   });
 
   it("정리가 실패해도 삭제 요청은 성공한다", async () => {
