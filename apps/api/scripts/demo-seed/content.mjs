@@ -211,9 +211,9 @@ export const MEMBERS = {
     ["haeun.lee", "이", "하은", "문과대학", "사학과", "manager"],
     ["dohoon.kim", "김", "도훈", "공과대학", "기계공학부", "manager"],
     [
-      "seoyeon.park",
+      "sohee.park",
       "박",
-      "서연",
+      "소희",
       "상경대학",
       "응용통계학과",
       "associate_member",
