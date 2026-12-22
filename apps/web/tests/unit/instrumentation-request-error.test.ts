@@ -96,4 +96,24 @@ describe("onRequestError", () => {
       "user-agent": "Mozilla/5.0",
     });
   });
+
+  it("drops malformed correlation ids from the log", () => {
+    void onRequestError(
+      new Error("boom"),
+      {
+        method: "GET",
+        path: "/",
+        headers: { "x-request-id": "bad value", "x-trace-id": "t".repeat(500) },
+      },
+      {
+        routerKind: "App Router",
+        routePath: "/(home)/page",
+        routeType: "render",
+        renderSource: "react-server-components",
+        revalidateReason: undefined,
+      },
+    );
+
+    expect(logError.mock.calls[0]?.[0].request.headers).toEqual({});
+  });
 });

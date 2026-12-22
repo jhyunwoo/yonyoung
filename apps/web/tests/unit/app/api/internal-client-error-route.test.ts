@@ -282,7 +282,7 @@ describe("app/api/internal/client-error/route", () => {
     expect(logger.warn).toHaveBeenCalledTimes(61);
   });
 
-  it("추적 헤더는 길이를 잘라 기록한다", async () => {
+  it("형식이 다른 추적 헤더는 기록하지 않는다", async () => {
     const { POST } = await import("@/app/api/internal/client-error/route");
     const request = new NextRequest("https://app.example.com/api/internal/client-error", {
       method: "POST",
@@ -297,8 +297,8 @@ describe("app/api/internal/client-error/route", () => {
 
     await POST(request);
 
-    const [payload] = logger.warn.mock.calls[0] as [{ requestId: string }];
-    expect(payload.requestId).toHaveLength(128);
+    const [payload] = logger.warn.mock.calls[0] as [{ requestId?: string }];
+    expect(payload.requestId).toBeUndefined();
   });
 });
 

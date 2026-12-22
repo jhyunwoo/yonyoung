@@ -1,6 +1,6 @@
 import { toRateLimitKey } from "@yonyoung/contracts/client-ip";
 import { type NextRequest, NextResponse } from "next/server";
-import { truncateForLog } from "@/server/observability/client-telemetry";
+import { readCorrelationId } from "@/shared/http/correlation-id";
 import { readClientIp } from "@/server/http/client-ip-headers";
 
 /** 내부 텔레메트리 수집 라우트(client-error, web-vitals)가 함께 쓰는 본문 해석과 수락 응답. */
@@ -40,7 +40,6 @@ const INGEST_LOG_MAX_PER_WINDOW = 600;
 const INGEST_LOG_MAX_PER_CLIENT = 60;
 const MAX_CLIENT_KEY_LENGTH = 64;
 const UNKNOWN_CLIENT_KEY = "unknown";
-const MAX_CORRELATION_ID_LENGTH = 128;
 
 /**
  * 수집 라우트 하나의 프로세스 단위 상한(분당 600건)과 그 안의 클라이언트별 상한(분당 60건).
@@ -84,11 +83,8 @@ export const createIngestLogBudget = (): ((
   };
 };
 
-/** 추적 헤더도 요청이 정하는 값이라 길이를 묶어 로그에 싣는다. */
+/** 추적 헤더도 요청이 정하는 값이라 형식에 맞는 것만 로그에 싣는다. */
 export const readCorrelationHeader = (
   request: NextRequest,
   name: string,
-): string | undefined => {
-  const value = request.headers.get(name)?.trim();
-  return value ? truncateForLog(value, MAX_CORRELATION_ID_LENGTH) : undefined;
-};
+): string | undefined => readCorrelationId(request.headers.get(name));

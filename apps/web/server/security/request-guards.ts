@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { readCorrelationId } from "@/shared/http/correlation-id";
 import { CSRF_HEADER_NAME, CSRF_HEADER_VALUE } from "@/shared/security/csrf";
 
 export { CSRF_HEADER_NAME, CSRF_HEADER_VALUE } from "@/shared/security/csrf";
@@ -33,6 +34,11 @@ const DEFAULT_ALLOWED_REQUEST_HEADERS = [
   "x-request-id",
   "x-trace-id",
 ] as const;
+
+const CORRELATION_HEADERS: ReadonlySet<string> = new Set([
+  "x-request-id",
+  "x-trace-id",
+]);
 
 const createJsonErrorResponse = (
   status: number,
@@ -211,7 +217,10 @@ export const buildUpstreamProxyHeaders = (
   const allowedHeaders = options?.allowedHeaders ?? DEFAULT_ALLOWED_REQUEST_HEADERS;
 
   for (const headerName of allowedHeaders) {
-    const value = request.headers.get(headerName);
+    const rawValue = request.headers.get(headerName);
+    const value = CORRELATION_HEADERS.has(headerName)
+      ? readCorrelationId(rawValue)
+      : rawValue;
     if (value) {
       headers.set(headerName, value);
     }
