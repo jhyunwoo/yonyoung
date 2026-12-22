@@ -71,7 +71,8 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 ## 브랜치 관리
 
-- 모든 작업은 항상 `dev` 브랜치에서 진행한다.
+- 모든 개발 과정(구현, 수정, 테스트, 문서)은 항상 `dev` 브랜치에서 진행한다. `main`에서 직접 작업하거나 커밋하지 않는다.
+- 브랜치는 로컬과 원격 모두 `main`과 `dev` 두 개만 유지한다.
 - 작업 완료 및 검증이 끝나면 `dev`에서 `main`으로 PR을 생성한 뒤 merge한다.
 
 ## 커밋과 푸시
