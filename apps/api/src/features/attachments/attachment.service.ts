@@ -157,7 +157,10 @@ export const deleteAttachment = async (
   });
 };
 
-/** 공개 목록: 살아 있는 활동의 첨부 중 링크이거나 검증된 관리 파일 URL인 것만 준다. */
+/**
+ * 공개 목록: 살아 있는 활동의 첨부 중 링크이거나 검증된 관리 파일 URL인 것만 준다.
+ * 활동이 없으면 `null`이다.
+ */
 export const listPublicAttachments = async (
   ports: AttachmentServicePorts,
   query: z.output<typeof ApiAttachmentListQuerySchema>,
@@ -165,12 +168,12 @@ export const listPublicAttachments = async (
   const dataService = ports.getData();
   if (query.scope === "activity") {
     if (!query.resourceId) {
-      return [];
+      return null;
     }
 
     const activity = await dataService.getActivityById(query.resourceId);
     if (!activity) {
-      return [];
+      return null;
     }
   }
 

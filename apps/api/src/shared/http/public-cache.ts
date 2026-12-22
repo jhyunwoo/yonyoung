@@ -80,10 +80,7 @@ const isFreshReadRequest = (request: Request): boolean =>
 const PUBLIC_FRESH_CACHE_CONTROL = "private, no-store, max-age=0";
 
 const isCacheableResponse = (response: Response): boolean => {
-  if (
-    !response.ok ||
-    response.headers.get("Cache-Control")?.includes("no-store")
-  ) {
+  if (!response.ok) {
     return false;
   }
 
@@ -161,6 +158,11 @@ export type PublicCacheOptions = {
    * KV 쓰기가 일어난다. 쿼리를 읽는 라우트가 빠뜨리면 서로 다른 쿼리가 한 항목을 공유한다.
    */
   keyQueryParams?: readonly string[];
+  /**
+   * `buildResponse`가 끝난 뒤 불러 결과를 저장할지 정한다. 응답 헤더로 알리지 않는다 — 뒤에서 도는
+   * 재조회의 `c.json`은 먼저 나간 응답의 헤더(`no-store` 포함)를 물려받는다.
+   */
+  shouldStore?: () => boolean;
 };
 
 const toCacheKeyUrl = (
@@ -378,6 +380,8 @@ const respondFromPublicCache = async (
   const edgeKey = createEdgeCacheKey(keyUrl);
   const kvKey = createKvCacheKey(keyUrl);
   const now = Date.now();
+  const isStorable = (response: Response): boolean =>
+    isCacheableResponse(response) && (options.shouldStore?.() ?? true);
 
   if (edgeCache) {
     try {
@@ -399,7 +403,7 @@ const respondFromPublicCache = async (
                   await buildResponse(),
                   Date.now(),
                 );
-                if (!isCacheableResponse(refreshed)) {
+                if (!isStorable(refreshed)) {
                   return;
                 }
                 await storeInAvailableCaches({
@@ -442,7 +446,7 @@ const respondFromPublicCache = async (
                 await buildResponse(),
                 Date.now(),
               );
-              if (!isCacheableResponse(refreshed)) {
+              if (!isStorable(refreshed)) {
                 return;
               }
               await storeInAvailableCaches({
@@ -461,7 +465,7 @@ const respondFromPublicCache = async (
   }
 
   const response = annotateCacheMetadata(await buildResponse(), now);
-  if (!isCacheableResponse(response)) {
+  if (!isStorable(response)) {
     setCacheStatusVariable(c, "skip-store");
     return addCacheResultHeaders(response, "skip-store", "origin");
   }

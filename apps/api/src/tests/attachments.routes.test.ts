@@ -678,21 +678,64 @@ describe("attachments routes", () => {
   });
 
   describe("GET /api/public/attachments", () => {
-    it("없는 활동의 빈 목록은 캐시에 남기지 않는다", async () => {
-      const app = createTestApp({
-        actor: null,
-        dataService: createDataServiceMock({
-          getActivityById: async () => null,
-        }),
+    describe("캐시", () => {
+      const createCachedApp = () => {
+        const stored = new Map<string, string>();
+        const listAttachments = fn(async (_scope: string, resourceId?: string | null) =>
+          resourceId === IDs.activity
+            ? [
+                createAttachment({
+                  scope: "activity",
+                  resourceId,
+                  fileUrl: null,
+                  linkUrl: "https://docs.example.com/report",
+                }),
+              ]
+            : [],
+        );
+        const app = createTestApp({
+          actor: null,
+          dataService: createDataServiceMock({
+            getActivityById: async (id: string) =>
+              id === IDs.attachment ? null : ({ id } as never),
+            listAttachments: listAttachments as never,
+          }),
+        });
+        const read = async (resourceId: string) => {
+          const response = await app.request(
+            `/api/public/attachments?scope=activity&resourceId=${resourceId}`,
+            undefined,
+            {
+              PUBLIC_API_CACHE: {
+                get: async (key: string) => JSON.parse(stored.get(key) ?? "null"),
+                put: async (key: string, value: string) => {
+                  stored.set(key, value);
+                },
+              } as never,
+            },
+          );
+          expect(response.status).toBe(200);
+          return (await readJson<{ data: unknown[] }>(response)).data.length;
+        };
+        return { read, stored, listAttachments };
+      };
+
+      it("활동마다 따로 저장해 다른 활동의 첨부가 나오지 않는다", async () => {
+        const { read, stored, listAttachments } = createCachedApp();
+
+        expect(await read(IDs.activity)).toBe(1);
+        expect(await read(IDs.otherUuid)).toBe(0);
+        expect(await read(IDs.activity)).toBe(1);
+        expect(stored.size).toBe(2);
+        expect(listAttachments).toHaveBeenCalledTimes(2);
       });
 
-      const response = await app.request(
-        `/api/public/attachments?scope=activity&resourceId=${IDs.activity}`,
-      );
+      it("없는 활동의 빈 목록은 저장하지 않는다", async () => {
+        const { read, stored } = createCachedApp();
 
-      expect(response.status).toBe(200);
-      expect(await response.json()).toEqual({ data: [] });
-      expect(response.headers.get("cache-control")).toBe("no-store");
+        expect(await read(IDs.attachment)).toBe(0);
+        expect(stored.size).toBe(0);
+      });
     });
 
     it("비로그인 사용자도 공개 첨부 목록을 조회할 수 있다", async () => {

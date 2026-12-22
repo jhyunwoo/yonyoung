@@ -5,7 +5,7 @@ import {
   withPublicCacheHeaders,
 } from "../shared/http/public-cache";
 import type { HonoAppEnv } from "../shared/env/bindings";
-import type { Context } from "hono";
+import { Hono, type Context } from "hono";
 
 type WaitUntilCollector = {
   waitUntil: (promise: Promise<unknown>) => void;
@@ -474,7 +474,7 @@ describe("public cache helpers", () => {
     expect(kv.put).toHaveBeenCalledTimes(1);
   });
 
-  it("no-store로 표시한 응답은 저장하지 않는다", async () => {
+  it("shouldStore가 거절한 응답은 저장하지 않는다", async () => {
     const edgeCache = createCacheMock();
     vi.stubGlobal("caches", { default: edgeCache });
     const kv = createKvMock();
@@ -482,14 +482,53 @@ describe("public cache helpers", () => {
 
     const response = await respondWithPublicCache(
       createContext({ waitUntil: collector.waitUntil, kv: kv.binding }),
-      async () =>
-        Response.json({ data: [] }, { headers: { "Cache-Control": "no-store" } }),
+      async () => Response.json({ data: [] }),
+      { shouldStore: () => false },
     );
     await collector.flush();
 
-    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.status).toBe(200);
     expect(edgeCache.put).not.toHaveBeenCalled();
     expect(kv.put).not.toHaveBeenCalled();
+  });
+
+  // 뒤에서 도는 재조회의 c.json은 먼저 나간 응답(c.res)의 헤더를 물려받는다. 그 no-store를 저장 거절로
+  // 읽으면 캐시가 갱신되지 않아 fresh=1 요청마다 D1을 읽는다.
+  it("비밀 없이 온 fresh=1 요청이 낡은 캐시의 갱신을 막지 못한다", async () => {
+    vi.stubGlobal("caches", undefined);
+    const kv = createKvMock();
+    const read = vi.fn(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      return [];
+    });
+    const app = new Hono<HonoAppEnv>();
+    // 미들웨어가 있어야 Hono가 먼저 나간 응답을 c.res에 둔다(실제 앱과 같은 조건).
+    app.use(async (_c, next) => next());
+    app.get("/api/public/generations", (c) =>
+      respondWithPublicCache(c, async () => c.json({ data: await read() })),
+    );
+    const request = async () => {
+      const collector = createWaitUntilCollector();
+      await app.request(
+        "/api/public/generations?fresh=1",
+        undefined,
+        { PUBLIC_API_CACHE: kv.binding, PROXY_CLIENT_IP_SECRET: "s".repeat(32) },
+        { waitUntil: collector.waitUntil, passThroughOnException() {} } as never,
+      );
+      await collector.flush();
+    };
+
+    const startedAt = Date.now();
+    const now = vi.spyOn(Date, "now").mockReturnValue(startedAt);
+    await request();
+    now.mockReturnValue(startedAt + 150_000);
+    await request();
+    await request();
+    await request();
+
+    // 첫 저장 1번 + 낡은 뒤 갱신 1번
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(kv.put).toHaveBeenCalledTimes(2);
   });
 
   // fresh=1은 웹 서버의 재조회용이다. 누구나 쓸 수 있으면 요청마다 D1을 읽게 만들 수 있으므로,
