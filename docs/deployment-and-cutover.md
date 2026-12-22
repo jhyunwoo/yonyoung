@@ -299,18 +299,13 @@ The `demo` environment in `apps/api/wrangler.jsonc` deploys the Worker
 client demo at https://dev.yonyoung.moveto.kr. It never touches production
 data:
 
-- D1 `yonyoung-db-dev` is a copy of production `yonyoung-db`, refreshed by hand.
-  To refresh: `wrangler d1 export yonyoung-db --remote --output=prod.sql`, then
-  re-create `yonyoung-db-dev` and import a dump that creates every table and
-  index before any row and inserts parents before children (the raw export
-  creates some tables after rows that reference them, which D1 rejects), then
-  `wrangler d1 migrations apply yonyoung-db-dev --remote --env demo`.
-  `prod.sql` holds every member's contact details: delete it and the converted
-  dump as soon as the import is done.
-- R2 `yonyoung-storage-dev` is its own bucket, so deleting or replacing a photo
-  in the demo never deletes a production file. Existing photos still load,
-  because the web rewrites media URLs to the production CDN
-  (`NEXT_PUBLIC_IMAGE_CDN_BASE_URL`).
+- D1 `yonyoung-db-dev` and R2 `yonyoung-storage-dev` hold only generated data:
+  made-up members, posts and statistics, with Unsplash photos. Never copy
+  production rows into them. To refresh the data, see "Refresh the demo data"
+  below.
+- The demo web must be built without `NEXT_PUBLIC_IMAGE_CDN_BASE_URL`, or with a
+  custom domain bound to `yonyoung-storage-dev`. With the production CDN there,
+  every demo photo is a 404, because the files exist only in the demo bucket.
 - KV `PUBLIC_API_CACHE` uses its own namespace; cache keys have no host part.
 - Secrets `BETTER_AUTH_SECRET` and `R2_PUBLIC_URL_SIGNING_SECRET` are the
   demo's own, and so is `PROXY_CLIENT_IP_SECRET` (the same value on the demo web
@@ -330,6 +325,40 @@ data:
   Let's Encrypt certificate from Dokploy serves it directly.
 
 `env.dev` stays the local development configuration (`pnpm dev`).
+
+#### Refresh the demo data
+
+`apps/api/scripts/demo-seed` writes `seed.sql`, `images/` and `manifest.json`
+to a new folder outside the repository. It sends nothing to Cloudflare. From
+`apps/api`:
+
+1. Generate. `DEMO_SIGNING_SECRET` must equal the demo Worker's
+   `R2_PUBLIC_URL_SIGNING_SECRET`; otherwise every image is a 404. Photos are
+   downloaded once and reused from `--photos`.
+
+   ```bash
+   DEMO_SIGNING_SECRET=... node scripts/demo-seed/index.mjs \
+     --out <new folder> --photos <cache folder>
+   ```
+
+2. Upload every file in `images/` to `yonyoung-storage-dev`. The path below
+   `images/` is the object key; `manifest.json` lists each key with its content
+   type.
+3. Import. The file empties every data table first, so it can be applied again.
+
+   ```bash
+   wrangler d1 migrations apply yonyoung-db-dev --remote --env demo
+   wrangler d1 execute yonyoung-db-dev --remote --env demo --file <new folder>/seed.sql
+   ```
+
+4. Rebuild the demo web, which otherwise keeps serving cached pages with the old
+   data.
+5. Sign in again. The import removes every session and account, and a new
+   account starts as `unverified`, so set its `role` in D1 by hand.
+
+Dates end at `--now` (default: the current time), so run it again when the
+visitor statistics look old. When a migration adds a data table, add the table to
+`scripts/demo-seed/build.mjs`; `demo-seed.runtime.test.ts` fails until then.
 
 ### Optional operational settings
 
