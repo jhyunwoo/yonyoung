@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import nextConfig from "@/next.config";
 
 describe("next.config security headers", () => {
@@ -69,4 +69,35 @@ describe("next.config security headers", () => {
     expect(pattern.test("/android-chrome-512x512.png")).toBe(true);
     expect(pattern.test("/about")).toBe(false);
   });
+});
+
+describe("검색 노출", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  const loadRobotsHeaders = async (siteUrl: string | undefined) => {
+    vi.resetModules();
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", siteUrl);
+    const { default: config } = await import("@/next.config");
+    return ((await config.headers?.()) ?? []).flatMap(({ source, headers }) =>
+      headers
+        .filter((header) => header.key === "X-Robots-Tag")
+        .map((header) => ({ source, value: header.value })),
+    );
+  };
+
+  it("데모 주소로 빌드하면 모든 경로를 검색에서 뺀다", async () => {
+    expect(await loadRobotsHeaders("https://dev.yonyoung.moveto.kr")).toEqual([
+      { source: "/:path*", value: "noindex, nofollow" },
+    ]);
+  });
+
+  it.each(["https://yonyoung.yonsei.ac.kr", "https://yonyoung.moveto.kr", "", undefined])(
+    "데모가 아니면(%s) 검색을 막지 않는다",
+    async (siteUrl) => {
+      expect(await loadRobotsHeaders(siteUrl)).toEqual([]);
+    },
+  );
 });

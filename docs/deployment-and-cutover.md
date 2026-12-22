@@ -333,6 +333,10 @@ data:
   npx vinext-cloudflare deploy --env demo
   ```
 
+- Search engines: a build with `NEXT_PUBLIC_SITE_URL=https://dev.yonyoung.moveto.kr`
+  answers every path with `X-Robots-Tag: noindex, nofollow` (`next.config.ts`).
+  `robots.txt` still allows crawling on purpose: a blocked crawler never sees the
+  header.
 - DNS: `dev.yonyoung.moveto.kr` is a custom domain of `yonyoung-web-demo`.
   Cloudflare manages its DNS record and its certificate, which the zone's
   universal certificate does not cover (second-level subdomain).
