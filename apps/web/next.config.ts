@@ -6,6 +6,10 @@ import {
 } from "./features/media/model/cloudflare-image-loader";
 
 const isProduction = process.env.NODE_ENV === "production";
+// 데모 사이트는 가짜 부원과 전시를 보여 주므로 검색에 나오지 않게 한다. robots.txt 로 막으면 로봇이
+// 이 헤더를 읽지 못해 주소만 검색에 남을 수 있으니, 크롤링은 두고 헤더로 알린다.
+const isDemoSite =
+  process.env.NEXT_PUBLIC_SITE_URL?.trim() === "https://dev.yonyoung.moveto.kr";
 const DEFAULT_PUBLIC_MEDIA_IMAGE_ORIGINS = [
   "https://yonyoung.yonsei.ac.kr",
   "http://localhost:3000",
@@ -200,6 +204,14 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      ...(isDemoSite
+        ? [
+            {
+              source: "/:path*",
+              headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+            },
+          ]
+        : []),
       {
         source:
           "/:path((?!api|_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml).*)",
