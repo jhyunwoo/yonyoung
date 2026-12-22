@@ -344,6 +344,15 @@ These are off by default; the service behaves as before until they are set.
   (`wrangler secret put PROXY_CLIENT_IP_SECRET`) and as the Dokploy web
   environment variable of the same name. The API only trusts the forwarded
   IP when the values match.
+- **Cloudflare rate limiting rule.** The `moveto.kr` zone has one rule,
+  `yonyoung API flood guard (per IP, generous)`, under Security > Security rules:
+  more than 2,000 requests in 10 seconds from one IP to `/api/auth/` or
+  `/api/public/` on `yonyoung.yonsei.ac.kr`, `yonyoung.moveto.kr` or
+  `api.yonyoung.moveto.kr` blocks that IP for 10 seconds. It is only a guard
+  against floods and must stay generous: the whole campus network can share one
+  IP. It lives in the dashboard, not in this repository. The Free plan allows a
+  single rule per zone and the zone serves other projects too, so keep the host
+  condition when changing it.
 - **R2 cleanup.** Deleting an item or replacing/removing a photo deletes the
   files that no live row references any more right after the request
   (`r2.removed_upload_cleanup.completed`). A daily cron (`17 18 * * *` UTC,
