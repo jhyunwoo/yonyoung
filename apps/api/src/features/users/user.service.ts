@@ -51,8 +51,6 @@ export type UserServicePorts = {
   > &
     Pick<AuditRepository, "createAuditLog">;
   scheduleUploadCleanup: ScheduleUploadCleanup;
-  /** 본인 수정용. 정리는 테이블 전체를 읽으므로 회원별로 횟수를 제한한다. */
-  scheduleOwnUploadCleanup: ScheduleUploadCleanup;
 };
 
 export const listVisibleUsers = async (
@@ -288,7 +286,7 @@ export const updateOwnProfile = async (
   if (!data) {
     throw AppError.notFound();
   }
-  await ports.scheduleOwnUploadCleanup(
+  await ports.scheduleUploadCleanup(
     readOwnUploadKeys(before),
     readOwnUploadKeys(data),
   );

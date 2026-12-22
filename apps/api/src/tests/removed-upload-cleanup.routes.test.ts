@@ -266,23 +266,39 @@ describe("삭제·교체된 업로드 파일의 즉시 정리", () => {
         ).status;
 
       expect(await patch({ image: signedUrl(KEYS.cover) })).toBe(400);
-      expect(await patch({ showcaseImageUrls: [signedUrl(KEYS.cover)] })).toBe(400);
+      expect(await patch({ showcaseImageUrls: [signedUrl(KEYS.cover)] })).toBe(
+        400,
+      );
       expect(await patch({ personalLink: signedUrl(KEYS.cover) })).toBe(400);
       expect(await patch({ image: signedUrl(KEYS.profile) })).toBe(200);
-      expect(await patch({ image: signedUrl(ownKey("aaaa-me.jpg")) })).toBe(200);
+      expect(await patch({ image: signedUrl(ownKey("aaaa-me.jpg")) })).toBe(
+        200,
+      );
       expect(await patch({ personalLink: "https://example.com/me" })).toBe(200);
     });
 
-    it("한도를 넘으면 수정은 저장하고 정리만 건너뛴다", async () => {
+    // 수정 한 번마다 감사 기록 한 줄이 영구히 남고, 파일 정리는 참조 테이블을 모두 읽는다.
+    it("본인 수정이 한도를 넘으면 저장하지 않고 429를 돌려준다", async () => {
       const limit = vi.fn(async () => ({ success: false }));
+      const updateUser = vi.fn(async () => null);
+      const { app } = createCleanupApp("unverified", IDs.member, {
+        updateUser,
+      });
 
-      expect(
-        await patchOwnImage(signedUrl(ownKey("aaaa-me.jpg")), {
-          PROFILE_UPLOAD_RATE_LIMITER: { limit },
-        }),
-      ).toEqual([]);
+      const response = await app.request(
+        `/api/users/${IDs.member}`,
+        {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ personalLink: null }),
+        },
+        { PROFILE_UPLOAD_RATE_LIMITER: { limit } as never },
+      );
+
+      expect(response.status).toBe(429);
+      expect(updateUser).not.toHaveBeenCalled();
       expect(limit).toHaveBeenCalledWith({
-        key: `profile-cleanup:${IDs.member}`,
+        key: `profile-update:${IDs.member}`,
       });
     });
   });
@@ -383,7 +399,10 @@ describe("삭제·교체된 업로드 파일의 즉시 정리", () => {
     const response = await app.request("/api/graduation-snap", {
       method: "PATCH",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ expectedVersion: content.version, title: "새 제목" }),
+      body: JSON.stringify({
+        expectedVersion: content.version,
+        title: "새 제목",
+      }),
     });
 
     expect(response.status).toBe(200);

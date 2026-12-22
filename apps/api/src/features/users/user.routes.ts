@@ -55,21 +55,22 @@ export type UserRouteDependencies = ActorDependencies & {
 };
 
 /**
- * 파일 정리는 참조를 확인하려고 콘텐츠 테이블을 모두 읽는다. 승인 전 회원도 자기 프로필을
- * 되풀이해 고칠 수 있으므로 회원별로 횟수를 제한한다. 넘치면 정리만 건너뛰며, 남은 파일은
- * 매일 도는 고아 정리가 지운다.
+ * 본인 수정은 승인 전 회원에게도 열려 있고, 한 번마다 감사 기록이 영구히 남으며 파일 정리는 콘텐츠
+ * 테이블을 모두 읽는다. 회원별로 횟수를 제한한다. 바인딩이 없는 환경(로컬·테스트)과 한도 조회
+ * 실패는 통과시킨다 — 프로필 수정 자체를 막지 않기 위해서다.
  */
-const allowOwnUploadCleanup = async (
+const enforceOwnProfileUpdateRateLimit = async (
   c: Context<HonoAppEnv>,
-): Promise<boolean> => {
-  const limiter = c.env?.PROFILE_UPLOAD_RATE_LIMITER;
-  if (!limiter) {
-    return true;
+  actorId: string,
+): Promise<void> => {
+  const result = await c.env?.PROFILE_UPLOAD_RATE_LIMITER?.limit({
+    key: `profile-update:${actorId}`,
+  }).catch(() => undefined);
+  if (result?.success === false) {
+    throw AppError.tooManyRequests(
+      "프로필 수정 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+    );
   }
-  const { success } = await limiter.limit({
-    key: `profile-cleanup:${c.get("actor")?.id}`,
-  });
-  return success;
 };
 
 const updateUserRequestSchema = z
@@ -159,6 +160,7 @@ const updateUserRoute = createRoute({
     401: errorResponses[401],
     403: errorResponses[403],
     404: errorResponses[404],
+    429: errorResponses[429],
   },
 });
 
@@ -206,19 +208,6 @@ export const registerUserRoutes = (
     getData: () => dependencies.getDataService(c),
     scheduleUploadCleanup: (before, after) =>
       scheduleRemovedUploadCleanup(c, dependencies, before, after),
-    scheduleOwnUploadCleanup: (before, after) =>
-      scheduleRemovedUploadCleanup(
-        c,
-        {
-          deleteUnreferencedUploads: async (context, keys) => {
-            if (await allowOwnUploadCleanup(context)) {
-              await dependencies.deleteUnreferencedUploads(context, keys);
-            }
-          },
-        },
-        before,
-        after,
-      ),
   });
 
   app.openapi(listUsersRoute, async (c) => {
@@ -305,6 +294,7 @@ export const registerUserRoutes = (
     // 사용자 관리 권한이 없는 역할(부장·회원 계열·미인증)은 본인 프로필 필드만 수정할 수 있다.
     // 부장도 대시보드 프로필 화면을 쓰므로 여기서 막으면 저장이 403으로 실패한다.
     if (isSelf) {
+      await enforceOwnProfileUpdateRateLimit(c, actor.id);
       const body = await parseBody(c, ApiMemberProfileUpdateSchema);
       if (!body.success) {
         throw AppError.badRequest(body.message);
