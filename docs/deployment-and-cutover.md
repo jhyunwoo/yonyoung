@@ -68,18 +68,17 @@ package name must never be confused with changing Worker identity.
 
 ### Web / Cloudflare Workers (vinext)
 
-On the `feat/cloudflare-vinext` branch the web app builds with vinext and runs
-as the Worker `yonyoung-web` (`apps/web/cloudflare.config.ts`). Dokploy keeps
-serving production until the school domain's DNS moves (see "School domain
-cutover" below).
+The web app builds with vinext and runs as the Worker `yonyoung-web`
+(`apps/web/cloudflare.config.ts`). It has served production since the school
+domain moved on 2026-12-21 (see "School domain cutover" below), and the branch
+that held this work was merged into `dev` and `main` on 2026-12-22. Merging into
+`main` deploys nothing by itself: deploy the API and the web by hand.
 
-**Do not merge this branch into `dev` or `main` before the school domain has
-moved.** Dokploy builds the root `Dockerfile` from those branches, and after this
-change `turbo run build` produces a vinext build instead of `.next`, so
-`next start` in the image fails: the demo and the production site (still on
-Dokploy until the DNS change) go down, and so does the rollback target. If the
-merge cannot wait, turn off auto-deploy for both Dokploy web applications first
-and keep the containers on their current images.
+The root `Dockerfile` no longer works: `turbo run build` produces a vinext build
+instead of `.next`, so `next start` in the image fails. On 2026-12-22 the Dokploy
+applications were already gone, so Dokploy is not a rollback target any more. To
+roll back, put the previous version of the Worker back
+(`wrangler rollback <version id> --name yonyoung-web`).
 
 Bindings: `ASSETS`, `CACHE_BODIES` (R2 bucket `yonyoung-web-response-store`) and
 `CACHE_METADATA` (SQLite Durable Object `CacheMetadata`) for the Workers Response
