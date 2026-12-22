@@ -75,9 +75,9 @@ test.describe("AI 연결", () => {
     await expect(page.getByText("연결된 앱이 없습니다")).toBeVisible();
   });
 
-  test("회장은 등록된 앱을 보고 지운다", async ({ context, page }) => {
+  test("부회장도 등록된 앱을 보고 지운다", async ({ context, page }) => {
     await setMockSession(context, {
-      role: "president",
+      role: "vice_president",
       namespace: uniqueNamespace("mcp-clients"),
     });
     await page.goto("/dashboard/mcp");
@@ -174,13 +174,13 @@ test.describe("AI 연결", () => {
     await expect(deleteButtons).toHaveCount(1);
   });
 
-  test("회장이 아니면 등록된 앱을 요청하지도 보여주지도 않는다", async ({
+  test("회장·부회장이 아니면 등록된 앱을 요청하지도 보여주지도 않는다", async ({
     context,
     page,
     request,
   }) => {
-    const namespace = uniqueNamespace("mcp-not-president");
-    await setMockSession(context, { role: "vice_president", namespace });
+    const namespace = uniqueNamespace("mcp-not-leadership");
+    await setMockSession(context, { role: "manager", namespace });
     await page.goto("/dashboard/mcp");
 
     await expect(page.getByRole("heading", { name: "연결된 앱" })).toBeVisible();

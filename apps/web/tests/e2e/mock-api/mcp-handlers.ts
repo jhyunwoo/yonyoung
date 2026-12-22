@@ -144,7 +144,11 @@ export const handleMcpRoutes = (ctx: McpHandlerContext): boolean => {
     });
     return true;
   }
-  if (pathname.startsWith("/api/mcp/clients") && role !== "president") {
+  if (
+    pathname.startsWith("/api/mcp/clients") &&
+    role !== "president" &&
+    role !== "vice_president"
+  ) {
     sendError(response, 403, "FORBIDDEN", "권한이 없습니다.");
     return true;
   }

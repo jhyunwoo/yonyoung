@@ -10,6 +10,7 @@ import {
 import { renderWithDashboardProviders } from "@/tests/setup/dashboard-providers";
 
 const mocks = vi.hoisted(() => ({
+  role: "president",
   refresh: vi.fn(),
   getMcpClients: vi.fn(),
   getMcpConnections: vi.fn(),
@@ -21,7 +22,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mocks.refresh }) }));
 vi.mock("@/features/auth/server/auth-guard", () => ({
   serverAuthGuard: {
-    requireAdminPageAccess: async () => ({ user: { role: "president" } }),
+    requireAdminPageAccess: async () => ({ user: { role: mocks.role } }),
   },
 }));
 vi.mock("@/features/dashboard/server/admin-read-service", () => ({
@@ -115,10 +116,23 @@ const failure = (status: number) => ({
 
 beforeEach(() => {
   vi.resetAllMocks();
+  mocks.role = "president";
   serveLists(["앱1", "앱2"], [clientOf("앱1"), clientOf("앱2")]);
 });
 
 describe("AI 연결의 앱 목록", () => {
+  it.each([
+    ["president", true],
+    ["vice_president", true],
+    ["manager", false],
+    ["regular_member", false],
+  ])("%s에게 등록된 앱을 보여주는지: %s", async (role, isShown) => {
+    mocks.role = role;
+    await renderPage();
+    expect(screen.queryByRole("heading", { name: "등록된 앱" }) !== null).toBe(isShown);
+    expect(mocks.getMcpClients).toHaveBeenCalledTimes(isShown ? 1 : 0);
+  });
+
   it("삭제한 뒤 새 목록이 올 때까지 두 카드의 버튼을 모두 막는다", async () => {
     mocks.deleteClient.mockResolvedValue({ ok: true, data: undefined });
     await renderPage();
