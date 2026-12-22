@@ -23,10 +23,15 @@ type OpenGraphImageProps = {
 
 export default async function OpenGraphImage({ params }: OpenGraphImageProps) {
   const { id } = await params;
-  const exhibition = await getPublicExhibitionById(id).catch(() => null);
+  const exhibition = await getPublicExhibitionById(id).catch(() => undefined);
+
+  // 페이지도 404인 id다. 지어낸 id마다 PNG를 새로 그리면 CPU만 쓰므로 그리지 않는다.
+  if (exhibition === null) {
+    return new Response(null, { status: 404 });
+  }
 
   if (!exhibition) {
-    // 삭제되었거나 아직 없는 id — 전시 아카이브 기본 카드로 대체한다.
+    // API 장애로 읽지 못함 — 전시 아카이브 기본 카드로 대체한다.
     return renderOgCard({
       title: PAGE_SEO.archiveExhibitions.title,
       description: PAGE_SEO.archiveExhibitions.description,

@@ -24,10 +24,15 @@ type OpenGraphImageProps = {
 
 export default async function OpenGraphImage({ params }: OpenGraphImageProps) {
   const { id } = await params;
-  const activity = await getPublicActivityById(id).catch(() => null);
+  const activity = await getPublicActivityById(id).catch(() => undefined);
+
+  // 페이지도 404인 id다. 지어낸 id마다 PNG를 새로 그리면 CPU만 쓰므로 그리지 않는다.
+  if (activity === null) {
+    return new Response(null, { status: 404 });
+  }
 
   if (!activity) {
-    // 삭제되었거나 아직 없는 id — 사이트 기본 카드로 대체한다.
+    // API 장애로 읽지 못함 — 사이트 기본 카드로 대체한다.
     return renderOgCard({
       title: PAGE_SEO.archiveRecords.title,
       description: PAGE_SEO.archiveRecords.description,
