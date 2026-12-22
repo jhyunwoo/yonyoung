@@ -42,6 +42,34 @@ const createR2BucketMock = (object: R2ObjectBody | null): R2Bucket =>
   }) as unknown as R2Bucket;
 
 describe("public routes", () => {
+  // 캐시는 URL 전체로 구분한다. 서명은 객체 키만 덮으므로, 다른 철자를 그대로 받으면 요청마다 R2를 읽는다.
+  it("서명된 미디어 URL의 다른 철자는 R2를 읽지 않고 원래 주소로 보낸다", async () => {
+    const publicUrl = await buildSignedPublicObjectUrl({
+      baseUrl: "https://example.com",
+      objectKey: "activities/user-member-0001/cover/example-image.jpeg",
+      signingSecret: PUBLIC_MEDIA_SECRET,
+    });
+    const { pathname, search } = new URL(publicUrl);
+    const bucket = createR2BucketMock(null as never);
+    const app = createTestApp({ actor: null });
+    const request = (url: string) =>
+      app.request(url, {}, { BETTER_AUTH_SECRET: PUBLIC_MEDIA_SECRET, r2: bucket });
+
+    for (const url of [
+      `${publicUrl}&x=1`,
+      `https://example.com${pathname}?x=1&${search.slice(1)}`,
+      `https://example.com${pathname}${search}&${search.slice(1)}`,
+      `https://example.com${pathname.replace("/cover/", "%2Fcover%2F")}${search}`,
+    ]) {
+      const response = await request(url);
+      expect(response.status).toBe(302);
+      expect(response.headers.get("location")).toBe(`${pathname}${search}`);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+    }
+    expect(bucket.get).not.toHaveBeenCalled();
+    expect((await request(`https://example.com${pathname}?x=1&sig=bad`)).status).toBe(404);
+  });
+
   it("서명된 공개 미디어 URL로 이미지를 조회한다", async () => {
     const objectKey = "notices/user-member-0001/image/example-image.jpeg";
     const publicUrl = await buildSignedPublicObjectUrl({
@@ -1025,6 +1053,31 @@ describe("public routes", () => {
     expect(body.data[1]?.members[0]).not.toHaveProperty("studentNumber");
     expect(listGenerations).toHaveBeenCalledTimes(1);
     expect(listUsers).toHaveBeenCalledTimes(1);
+  });
+
+  it("승인이 취소된 회원은 기수가 남아 있어도 공개 사진가 목록에 나오지 않는다", async () => {
+    const app = createTestApp({
+      actor: null,
+      dataService: createDataServiceMock({
+        listGenerations: async () => [createGeneration()],
+        listUsers: async () => [
+          createUser({ id: IDs.member, generationId: IDs.generation }),
+          createUser({
+            id: IDs.otherUser,
+            generationId: IDs.generation,
+            role: "unverified",
+          }),
+        ],
+      }),
+    });
+
+    const body = await readJson<{
+      data: Array<{ members: Array<{ id: string }> }>;
+    }>(await app.request("/api/public/photographers"));
+
+    expect(body.data[0]?.members.map((member) => member.id)).toEqual([
+      IDs.member,
+    ]);
   });
 
   it("공개 사진가 응답에서 레거시 비-HTTP(S) 프로필 URL을 제거한다", async () => {

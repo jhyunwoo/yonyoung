@@ -13,6 +13,7 @@ import {
   sanitizeDescriptionField,
   sanitizeRichTextHtml,
 } from "../../shared/content/rich-text";
+import { normalizeRole } from "../../shared/authorization/policy";
 import { AppError } from "../../shared/errors/AppError";
 import {
   ALLOWED_ATTACHMENT_CONTENT_TYPES,
@@ -244,13 +245,16 @@ export const buildPhotographerDirectory = (
     .sort((a, b) => b.sortOrder - a.sortOrder)
     .map((generation) => {
       const members = users
-        .filter((user) =>
-          ((user.generationIds?.length ?? 0) > 0
-            ? (user.generationIds ?? [])
-            : user.generationId
-              ? [user.generationId]
-              : []
-          ).includes(generation.id),
+        .filter(
+          (user) =>
+            // 역할만 승인 대기로 되돌리면 기수 연결은 남는다. 승인이 취소된 회원은 공개하지 않는다.
+            normalizeRole(user.role) !== "unverified" &&
+            ((user.generationIds?.length ?? 0) > 0
+              ? (user.generationIds ?? [])
+              : user.generationId
+                ? [user.generationId]
+                : []
+            ).includes(generation.id),
         )
         .map((user) => ({
           id: user.id,

@@ -275,6 +275,15 @@ export const registerPublicRoutes = (
       throw AppError.notFound();
     }
 
+    // 서명은 객체 키만 덮는다. 쿼리를 덧붙이거나 경로를 다르게 인코딩한 주소는 매번 새 캐시 항목이
+    // 되어 요청마다 R2를 읽으므로, 발급한 형태의 주소로 돌려보낸다.
+    const requestUrl = new URL(c.req.url);
+    const canonicalUrl = `/api/public/media/${objectKey}?sig=${signature?.trim()}`;
+    if (`${requestUrl.pathname}${requestUrl.search}` !== canonicalUrl) {
+      c.header("Cache-Control", "no-store");
+      return c.redirect(canonicalUrl, 302);
+    }
+
     const bucket = resolveR2Bucket(c.env);
     const object = await createR2Client(bucket).getObject(objectKey);
     if (!object) {
