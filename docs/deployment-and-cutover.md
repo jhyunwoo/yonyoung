@@ -302,26 +302,40 @@ data:
   made-up members, posts and statistics, with Unsplash photos. Never copy
   production rows into them. To refresh the data, see "Refresh the demo data"
   below.
-- The demo web must be built without `NEXT_PUBLIC_IMAGE_CDN_BASE_URL`, or with a
-  custom domain bound to `yonyoung-storage-dev`. With the production CDN there,
+- The demo web must be built without `NEXT_PUBLIC_IMAGE_CDN_BASE_URL` and
+  `NEXT_PUBLIC_IMAGE_TRANSFORM_SAME_ORIGIN`, or with a custom domain bound to
+  `yonyoung-storage-dev`. With the production CDN there,
   every demo photo is a 404, because the files exist only in the demo bucket.
 - KV `PUBLIC_API_CACHE` uses its own namespace; cache keys have no host part.
 - Secrets `BETTER_AUTH_SECRET` and `R2_PUBLIC_URL_SIGNING_SECRET` are the
-  demo's own, and so is `PROXY_CLIENT_IP_SECRET` (the same value on the demo web
-  application): without it anyone can skip the public cache with `?fresh=1` and
+  demo's own, and so is `PROXY_CLIENT_IP_SECRET` (the same value on
+  `yonyoung-web-demo`): without it anyone can skip the public cache with `?fresh=1` and
   start sign-ins without a limit.
   Google sign-in and photo uploads need `GOOGLE_CLIENT_ID`,
   `GOOGLE_CLIENT_SECRET` (with the redirect URI
   `https://dev.yonyoung.moveto.kr/api/auth/callback/google`) and R2 S3
   credentials for `yonyoung-storage-dev`, set with
-  `wrangler secret put <NAME> --env demo`.
+  `wrangler secret put <NAME> --env demo`. They are not set, so nobody can sign
+  in to the demo and its `/health` answers `unhealthy` (the upload check).
 - Deploy: `pnpm --filter @yonyoung/api exec wrangler deploy --env demo --minify`.
-  The web is the Dokploy application "Next.js (demo)" in the Website
-  project's `development` environment, built from the `dev` branch with
-  `API_BASE_URL=https://yonyoung-api-demo.moveto.workers.dev`.
-- DNS: the `dev.yonyoung` A record is DNS only (not proxied). Cloudflare's
-  universal certificate does not cover a second-level subdomain, so the
-  Let's Encrypt certificate from Dokploy serves it directly.
+- Web: the Worker `yonyoung-web-demo`, the `demo` mode of
+  `apps/web/cloudflare.config.ts` (since 2026-12-22; Dokploy served it before).
+  It calls `yonyoung-api-demo` through the service binding and has its own cache
+  bucket `yonyoung-web-demo-response-store`. Deploy the API first, then in
+  `apps/web`:
+
+  ```bash
+  export NODE_ENV=production SENTRY_ENVIRONMENT=demo NEXT_PUBLIC_SENTRY_ENVIRONMENT=demo
+  export API_BASE_URL=https://yonyoung-api-demo.moveto.workers.dev
+  export NEXT_PUBLIC_SITE_URL=https://dev.yonyoung.moveto.kr
+  export NEXT_PUBLIC_SENTRY_DSN=...
+  rm -rf .cloudflare/output .cloudflare/state dist
+  npx vinext-cloudflare deploy --env demo
+  ```
+
+- DNS: `dev.yonyoung.moveto.kr` is a custom domain of `yonyoung-web-demo`.
+  Cloudflare manages its DNS record and its certificate, which the zone's
+  universal certificate does not cover (second-level subdomain).
 
 `env.dev` stays the local development configuration (`pnpm dev`).
 
