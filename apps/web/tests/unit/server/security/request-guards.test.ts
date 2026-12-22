@@ -190,4 +190,16 @@ describe("server/security/request-guards", () => {
     expect(headers.get("x-trace-id")).toBe("trace-1");
     expect(headers.get("authorization")).toBeNull();
   });
+
+  it("does not forward malformed correlation ids", () => {
+    const headers = buildUpstreamProxyHeaders(
+      createRequest({
+        method: "GET",
+        headers: { "x-request-id": "bad value", "x-trace-id": "t".repeat(500) },
+      }),
+    );
+
+    expect(headers.has("x-request-id")).toBe(false);
+    expect(headers.has("x-trace-id")).toBe(false);
+  });
 });

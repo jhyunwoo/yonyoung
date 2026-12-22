@@ -39,9 +39,18 @@ const WEIGHTS = [
 // tests/unit/app-shared/route-group-isolation.test.ts) 같은 선언을 그룹마다 한 벌씩 쓴다.
 const TARGET_DIR = path.join(PROJECT_ROOT, "public", "fonts", "ibm-plex-sans-kr");
 const TARGET_LICENSE_NAME = "LICENSE.txt";
+// 그룹마다 쓰는 굵기만 선언한다. 공개 사이트는 SemiBold(600)를 쓰지 않으므로 빼서, 첫 페인트를
+// 막는 공개 CSS 에서 @font-face 94개(전체의 약 1/4)를 덜어 낸다. 공개 쪽에서 600 을 쓰기
+// 시작하면 여기에 더한다(빠지면 브라우저가 500 으로 그린다).
 const TARGET_CSS_FILES = [
-  path.join(PROJECT_ROOT, "app", "(dashboard)", "font-faces.css"),
-  path.join(PROJECT_ROOT, "app", "(home)", "font-faces.css"),
+  {
+    file: path.join(PROJECT_ROOT, "app", "(dashboard)", "font-faces.css"),
+    weights: [400, 500, 600, 700],
+  },
+  {
+    file: path.join(PROJECT_ROOT, "app", "(home)", "font-faces.css"),
+    weights: [400, 500, 700],
+  },
 ];
 
 const PUBLIC_URL = "/fonts/ibm-plex-sans-kr/";
@@ -94,6 +103,7 @@ const buildFaces = (css, { name, weight }) => {
     }
     return {
       file,
+      weight,
       css: `@font-face {
 	font-family: "IBM Plex Sans KR";
 	font-style: normal;
@@ -139,14 +149,19 @@ const main = async () => {
   faces.sort((a, b) => subsetOf(a) - subsetOf(b));
 
   const copyright = license.split("\n")[0].trim();
-  const nextCss = `/* 생성된 파일 — 직접 수정하지 말고 \`pnpm fonts:sync\` 를 실행하세요. */
+  const cssFor = (
+    weights,
+  ) => `/* 생성된 파일 — 직접 수정하지 말고 \`pnpm fonts:sync\` 를 실행하세요. */
 /*
 IBM Plex Sans KR — ${copyright}
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 See ${PUBLIC_URL}${TARGET_LICENSE_NAME}
 */
 ${FALLBACK_CSS}
-${faces.map((face) => face.css).join("\n")}`;
+${faces
+  .filter((face) => weights.includes(face.weight))
+  .map((face) => face.css)
+  .join("\n")}`;
 
   // 복사할 파일: 청크 전부 + OG 용 woff + 라이선스(OFL 은 글꼴과 함께 배포하도록 요구한다).
   const expected = new Map([[TARGET_LICENSE_NAME, Buffer.from(license)]]);
@@ -159,7 +174,7 @@ ${faces.map((face) => face.css).join("\n")}`;
 
   if (isCheckMode) {
     const currentCssFiles = await Promise.all(
-      TARGET_CSS_FILES.map((file) => readFile(file, "utf8").catch(() => null)),
+      TARGET_CSS_FILES.map(({ file }) => readFile(file, "utf8").catch(() => null)),
     );
     const currentFiles = await readDirSafe(TARGET_DIR);
     const sameFiles =
@@ -173,7 +188,12 @@ ${faces.map((face) => face.css).join("\n")}`;
         )
       ).every(Boolean);
 
-    if (!sameFiles || currentCssFiles.some((css) => css !== nextCss)) {
+    if (
+      !sameFiles ||
+      currentCssFiles.some(
+        (css, index) => css !== cssFor(TARGET_CSS_FILES[index].weights),
+      )
+    ) {
       fail(
         "public/fonts/ibm-plex-sans-kr 또는 font-faces.css 가 node_modules 와 다릅니다. `pnpm fonts:sync` 를 실행하세요.",
       );
@@ -192,10 +212,12 @@ ${faces.map((face) => face.css).join("\n")}`;
     await writeFile(path.join(TARGET_DIR, name), buffer);
   }
 
-  await Promise.all(TARGET_CSS_FILES.map((file) => writeFile(file, nextCss, "utf8")));
+  await Promise.all(
+    TARGET_CSS_FILES.map(({ file, weights }) => writeFile(file, cssFor(weights), "utf8")),
+  );
 
   console.log(
-    `[sync-fonts] 청크 ${faces.length}개 + OG 용 woff ${OG_FONT_FILES.length}개 + 라이선스(${(totalBytes / 1024 / 1024).toFixed(1)}MB) → public/fonts/ibm-plex-sans-kr, @font-face CSS → ${TARGET_CSS_FILES.map((file) => path.relative(PROJECT_ROOT, file)).join(", ")}`,
+    `[sync-fonts] 청크 ${faces.length}개 + OG 용 woff ${OG_FONT_FILES.length}개 + 라이선스(${(totalBytes / 1024 / 1024).toFixed(1)}MB) → public/fonts/ibm-plex-sans-kr, @font-face CSS → ${TARGET_CSS_FILES.map(({ file }) => path.relative(PROJECT_ROOT, file)).join(", ")}`,
   );
 };
 

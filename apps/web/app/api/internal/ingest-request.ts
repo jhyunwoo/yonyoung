@@ -1,5 +1,7 @@
+import { toRateLimitKey } from "@yonyoung/contracts/client-ip";
 import { type NextRequest, NextResponse } from "next/server";
-import { truncateForLog } from "@/server/observability/client-telemetry";
+import { readCorrelationId } from "@/shared/http/correlation-id";
+import { readClientIp } from "@/server/http/client-ip-headers";
 
 /** 내부 텔레메트리 수집 라우트(client-error, web-vitals)가 함께 쓰는 본문 해석과 수락 응답. */
 
@@ -38,7 +40,6 @@ const INGEST_LOG_MAX_PER_WINDOW = 600;
 const INGEST_LOG_MAX_PER_CLIENT = 60;
 const MAX_CLIENT_KEY_LENGTH = 64;
 const UNKNOWN_CLIENT_KEY = "unknown";
-const MAX_CORRELATION_ID_LENGTH = 128;
 
 /**
  * 수집 라우트 하나의 프로세스 단위 상한(분당 600건)과 그 안의 클라이언트별 상한(분당 60건).
@@ -47,8 +48,8 @@ const MAX_CORRELATION_ID_LENGTH = 128;
  *
  * 검증을 통과한 요청에만 부른다. 검증 전에 세면 쓰레기 요청만으로 상한이 바닥난다.
  *
- * 클라이언트 키는 `x-real-ip`다. 운영에서는 앞단(Traefik)이 덮어써 방문자가 정할 수 없다.
- * 프록시 없이 띄우면 위조할 수 있지만 그래도 라우트 상한은 넘지 못한다. 헤더가 없는 요청은
+ * 클라이언트 키는 `readClientIp`(Cloudflare가 덮어쓰는 `cf-connecting-ip`)다. 방문자가 정할 수 없다.
+ * Cloudflare 없이 띄우면(로컬) 헤더가 없을 수 있지만 그래도 라우트 상한은 넘지 못한다. 헤더가 없는 요청은
  * 한 키로 묶는다. 키는 기록을 허용할 때만 늘고 창이 바뀌면 비우므로 맵은 600개를 넘지 않는다.
  */
 export const createIngestLogBudget = (): ((
@@ -69,9 +70,8 @@ export const createIngestLogBudget = (): ((
       return false;
     }
 
-    const clientKey =
-      request.headers.get("x-real-ip")?.trim().slice(0, MAX_CLIENT_KEY_LENGTH) ||
-      UNKNOWN_CLIENT_KEY;
+    const clientIp = readClientIp(request.headers)?.slice(0, MAX_CLIENT_KEY_LENGTH);
+    const clientKey = clientIp ? toRateLimitKey(clientIp) : UNKNOWN_CLIENT_KEY;
     const clientCount = clientCounts.get(clientKey) ?? 0;
     if (clientCount >= INGEST_LOG_MAX_PER_CLIENT) {
       return false;
@@ -83,11 +83,8 @@ export const createIngestLogBudget = (): ((
   };
 };
 
-/** 추적 헤더도 요청이 정하는 값이라 길이를 묶어 로그에 싣는다. */
+/** 추적 헤더도 요청이 정하는 값이라 형식에 맞는 것만 로그에 싣는다. */
 export const readCorrelationHeader = (
   request: NextRequest,
   name: string,
-): string | undefined => {
-  const value = request.headers.get(name)?.trim();
-  return value ? truncateForLog(value, MAX_CORRELATION_ID_LENGTH) : undefined;
-};
+): string | undefined => readCorrelationId(request.headers.get(name));

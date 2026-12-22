@@ -2791,4 +2791,73 @@ describe("profile upload rate limit", () => {
     expect(unbound.status).toBe(201);
     expect(failing.status).toBe(201);
   });
+
+  describe("회원별 프로필 저장 한도", () => {
+    const requestProfileUpload = (
+      path: string,
+      usage: { bytes: number; objectCount: number; complete: boolean },
+      role: "regular_member" | "president" = "regular_member",
+    ) => {
+      const readUploadedUsage = fn(async () => usage);
+      const app = createTestApp({
+        actor: createActor(role, IDs.member),
+        presignService: profilePresignService(),
+        overrides: { readUploadedUsage },
+      });
+      return {
+        readUploadedUsage,
+        response: app.request(path, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            fileName: "profile.png",
+            contentType: "image/png",
+            fileSize: 1024,
+          }),
+        }),
+      };
+    };
+    const small = { bytes: 1024, objectCount: 1, complete: true };
+
+    it.each([
+      ["/api/users/presign/profile"],
+      ["/api/users/multipart/profile/init"],
+    ])("올려 둔 파일이 1GiB 이상이면 %s가 413을 돌려준다", async (path) => {
+      const { readUploadedUsage, response } = requestProfileUpload(path, {
+        ...small,
+        bytes: 1024 * 1024 * 1024,
+      });
+
+      expect((await response).status).toBe(413);
+      expect(readUploadedUsage).toHaveBeenCalledWith(
+        expect.anything(),
+        `users/${IDs.member}/profile/`,
+      );
+    });
+
+    it("작은 파일을 너무 많이 올려 둬도 413을 돌려준다", async () => {
+      const path = "/api/users/presign/profile";
+
+      expect(
+        (await requestProfileUpload(path, { ...small, objectCount: 500 }).response)
+          .status,
+      ).toBe(413);
+      expect(
+        (await requestProfileUpload(path, { ...small, complete: false }).response)
+          .status,
+      ).toBe(413);
+      expect((await requestProfileUpload(path, small).response).status).toBe(201);
+    });
+
+    // 회장단은 다른 회원의 사진도 자기 이름 아래에 올린다(회원 정보 수정 화면).
+    it("다른 회원의 사진을 대신 올리는 회장단에는 적용하지 않는다", async () => {
+      const { response } = requestProfileUpload(
+        "/api/users/presign/profile",
+        { ...small, bytes: 5 * 1024 * 1024 * 1024 },
+        "president",
+      );
+
+      expect((await response).status).toBe(201);
+    });
+  });
 });

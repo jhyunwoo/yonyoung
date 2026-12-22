@@ -29,7 +29,7 @@ describe("dashboard ThemeToggle", () => {
     );
   });
 
-  it("누르면 theme-init.js 와 같은 방식으로 DOM 과 저장소에 쓴다", () => {
+  it("누르면 theme-init 스크립트 와 같은 방식으로 DOM 과 저장소에 쓴다", () => {
     render(<ThemeToggle />);
 
     fireEvent.click(screen.getByTestId("dashboard-theme-mode-system"));

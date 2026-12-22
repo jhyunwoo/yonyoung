@@ -68,7 +68,7 @@ describe("공개 라우트 이미지 스켈레톤 계약", () => {
     /*
       아일랜드는 스트리밍 콘텐츠가 하이드레이션되기 전에 data-image-loaded 를 붙일 수
       있다. React 는 서버 HTML 에 없던 속성을 불일치로 잡으므로, 프레임마다
-      suppressHydrationWarning 이 필요하다(레이아웃의 theme-init.js 와 같은 이유).
+      suppressHydrationWarning 이 필요하다(레이아웃의 theme-init 스크립트 와 같은 이유).
     */
     const offenders = publicSources
       // 아일랜드 자신도 선택자로 이 이름을 쓴다. 프레임을 그리는 파일만 본다

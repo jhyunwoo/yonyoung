@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import Script from "next/script";
+import { ThemeInitScript } from "@/app/_components/theme-init-script";
 import "./globals.css";
 import { type ReactNode, Suspense } from "react";
 
@@ -107,8 +107,8 @@ export default function RootLayout({
       <head>
         {/* 첫 페인트 전에 localStorage 의 테마를 <html> 에 적용해 플래시를 막는다.
             (home) 과 같은 스크립트를 공유하므로 두 그룹의 테마 설정이 이어진다.
-            beforeInteractive 라 하이드레이션보다 먼저 실행된다. */}
-        <Script src="/theme-init.js" strategy="beforeInteractive" />
+            head 의 인라인 스크립트라 하이드레이션보다 먼저 실행된다. */}
+        <ThemeInitScript />
       </head>
       <body className="min-h-dvh bg-canvas text-ink antialiased">
         <Suspense

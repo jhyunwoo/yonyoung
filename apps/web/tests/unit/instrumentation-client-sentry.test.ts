@@ -28,7 +28,7 @@ afterEach(() => {
 });
 
 describe("client instrumentation Sentry 시작", () => {
-  it("SDK 는 유휴 시간에 받고, 그 전에 난 오류는 바로 넘긴 뒤 SDK 에 맡긴다", async () => {
+  it("SDK 는 오류가 났을 때만 받고, 그 뒤 오류는 SDK 에 맡긴다", async () => {
     await import("@/instrumentation-client");
     expect(initializeBrowserSentry).not.toHaveBeenCalled();
 
@@ -40,8 +40,8 @@ describe("client instrumentation Sentry 시작", () => {
     window.dispatchEvent(new ErrorEvent("error", { error: new Error("late") }));
     expect(captureBrowserException).toHaveBeenCalledOnce();
 
-    // jsdom 에는 requestIdleCallback 이 없어 2초 타이머로 시작한다.
-    await vi.advanceTimersByTimeAsync(2000);
-    expect(initializeBrowserSentry).toHaveBeenCalledOnce();
+    // 오류가 없으면 시간이 지나도 SDK 를 받지 않는다.
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(initializeBrowserSentry).not.toHaveBeenCalled();
   });
 });

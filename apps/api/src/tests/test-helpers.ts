@@ -396,6 +396,11 @@ export const createTestApp = (input: {
         : await input.allowPageViewWrite(),
     getMultipartUploadStateStore: () => multipartUploadStateStore,
     getUploadReservationStore: () => uploadReservationStore,
+    readUploadedUsage: async () => ({
+      bytes: 0,
+      objectCount: 0,
+      complete: true,
+    }),
     deleteUnreferencedUploads: async () => undefined,
     ...input.overrides,
   });

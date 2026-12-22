@@ -260,11 +260,21 @@ export const registerAttachmentRoutes = (
     return noContent(c);
   });
 
-  app.openapi(listPublicAttachmentsRoute, async (c) =>
-    respondWithPublicCache(c, async () => {
-      const query = readValidated(c, "query", ApiAttachmentListQuerySchema);
-
-      return ok(c, await listPublicAttachments(buildServicePorts(c), query));
-    }),
-  );
+  app.openapi(listPublicAttachmentsRoute, async (c) => {
+    // 활동 UUID를 지어내 부르는 요청마다 캐시 항목이 생기지 않게, 없는 활동의 결과는 저장하지 않는다.
+    let resourceExists = true;
+    return respondWithPublicCache(
+      c,
+      async () => {
+        const query = readValidated(c, "query", ApiAttachmentListQuerySchema);
+        const data = await listPublicAttachments(buildServicePorts(c), query);
+        resourceExists = data !== null;
+        return ok(c, data ?? []);
+      },
+      {
+        keyQueryParams: ["scope", "resourceId"],
+        shouldStore: () => resourceExists,
+      },
+    );
+  });
 };

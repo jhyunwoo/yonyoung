@@ -3,7 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { Suspense } from "react";
-import { getPublicExhibitionById } from "@/features/public/server/public-read-service";
+import {
+  getPublicExhibitionById,
+  getUnavailableDetail,
+} from "@/features/public/server/public-read-service";
 import { formatKoreanDateCompact } from "@/shared/utils/date-formatters";
 import { summarizeRichTextHtml } from "@/features/media/model/rich-text";
 import { RichTextContent } from "@/app/_components/rich-text-content";
@@ -37,7 +40,7 @@ type ExhibitionDetailPageProps = {
 };
 
 const getExhibition = cache(async (id: string) => {
-  return getPublicExhibitionById(id).catch(() => null);
+  return getPublicExhibitionById(id).catch(() => getUnavailableDetail(id));
 });
 
 const koreanIsoDateFormatter = new Intl.DateTimeFormat("en-CA", {

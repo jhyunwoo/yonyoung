@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Script from "next/script";
+import { ThemeInitScript } from "@/app/_components/theme-init-script";
 import "./(home)/globals.css";
 import HomeNotFoundPage from "@/app/(home)/not-found";
 
@@ -14,7 +14,7 @@ export default function GlobalNotFound() {
   return (
     <html lang="ko" suppressHydrationWarning>
       <head>
-        <Script src="/theme-init.js" strategy="beforeInteractive" />
+        <ThemeInitScript />
       </head>
       <body className="min-h-screen bg-(--bg-primary) text-(--text-primary) antialiased">
         <main>

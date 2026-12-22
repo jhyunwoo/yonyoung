@@ -1,0 +1,2 @@
+# 소스맵은 Sentry 에만 올린다. 정리 스크립트를 거치지 않는 배포(vinext-cloudflare deploy)에서도 공개되지 않게 한다.
+*.map

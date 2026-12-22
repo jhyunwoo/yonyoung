@@ -1,5 +1,7 @@
 import "server-only";
 
+import { apiFetch } from "@/server/http/api-fetch";
+
 export class FetchTimeoutError extends Error {
   readonly timeoutMs: number;
 
@@ -11,7 +13,7 @@ export class FetchTimeoutError extends Error {
 }
 
 export const fetchWithTimeout = async (
-  input: URL | RequestInfo,
+  input: string | URL,
   init: RequestInit,
   timeoutMs = 10_000,
 ): Promise<Response> => {
@@ -40,7 +42,7 @@ export const fetchWithTimeout = async (
   }, timeoutMs);
 
   try {
-    return await fetch(input, {
+    return await apiFetch(input, {
       ...requestInit,
       signal: controller.signal,
     });

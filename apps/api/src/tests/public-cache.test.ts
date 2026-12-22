@@ -5,7 +5,7 @@ import {
   withPublicCacheHeaders,
 } from "../shared/http/public-cache";
 import type { HonoAppEnv } from "../shared/env/bindings";
-import type { Context } from "hono";
+import { Hono, type Context } from "hono";
 
 type WaitUntilCollector = {
   waitUntil: (promise: Promise<unknown>) => void;
@@ -433,6 +433,7 @@ describe("public cache helpers", () => {
       const response = await respondWithPublicCache(
         createContext({ url, waitUntil: collector.waitUntil, kv: kv.binding }),
         build,
+        { keyQueryParams: ["scope", "resourceId"] },
       );
       await collector.flush();
       return response.headers.get("x-public-cache-status");
@@ -451,6 +452,120 @@ describe("public cache helpers", () => {
     expect(await read(`${base}?scope=activity&resourceId=r-2`)).toBe("miss");
     expect(build).toHaveBeenCalledTimes(3);
   });
+  it("쿼리를 선언하지 않은 라우트는 scope·resourceId를 바꿔도 같은 캐시를 쓴다", async () => {
+    vi.stubGlobal("caches", { default: createCacheMock() });
+    const kv = createKvMock();
+    const build = vi.fn(async () => Response.json({ data: [] }));
+
+    for (const query of ["", "?scope=a", "?scope=b&resourceId=c"]) {
+      const collector = createWaitUntilCollector();
+      await respondWithPublicCache(
+        createContext({
+          url: `https://example.com/api/public/photographers${query}`,
+          waitUntil: collector.waitUntil,
+          kv: kv.binding,
+        }),
+        build,
+      );
+      await collector.flush();
+    }
+
+    expect(build).toHaveBeenCalledTimes(1);
+    expect(kv.put).toHaveBeenCalledTimes(1);
+  });
+
+  it("shouldStore가 거절한 응답은 저장하지 않는다", async () => {
+    const edgeCache = createCacheMock();
+    vi.stubGlobal("caches", { default: edgeCache });
+    const kv = createKvMock();
+    const collector = createWaitUntilCollector();
+
+    const response = await respondWithPublicCache(
+      createContext({ waitUntil: collector.waitUntil, kv: kv.binding }),
+      async () => Response.json({ data: [] }),
+      { shouldStore: () => false },
+    );
+    await collector.flush();
+
+    expect(response.status).toBe(200);
+    expect(edgeCache.put).not.toHaveBeenCalled();
+    expect(kv.put).not.toHaveBeenCalled();
+  });
+
+  it.each(["edge", "kv"])(
+    "낡은 캐시(%s)를 뒤에서 갱신할 때도 shouldStore가 거절한 응답은 저장하지 않는다",
+    async (tier) => {
+      const edgeCache = createCacheMock();
+      vi.stubGlobal("caches", { default: edgeCache });
+      const kv = createKvMock();
+      const read = async (shouldStore: () => boolean) => {
+        const collector = createWaitUntilCollector();
+        const response = await respondWithPublicCache(
+          createContext({ waitUntil: collector.waitUntil, kv: kv.binding }),
+          async () => Response.json({ data: [] }),
+          { shouldStore },
+        );
+        await collector.flush();
+        return response.headers.get("x-public-cache-status");
+      };
+      vi.useFakeTimers();
+      try {
+        expect(await read(() => true)).toBe("miss");
+        vi.setSystemTime(Date.now() + 200_000);
+        if (tier === "kv") {
+          edgeCache.match.mockResolvedValue(undefined);
+        }
+        edgeCache.put.mockClear();
+        kv.put.mockClear();
+
+        expect(await read(() => false)).toBe("stale");
+        expect(edgeCache.put).not.toHaveBeenCalled();
+        expect(kv.put).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+
+  // 뒤에서 도는 재조회의 c.json은 먼저 나간 응답(c.res)의 헤더를 물려받는다. 그 no-store를 저장 거절로
+  // 읽으면 캐시가 갱신되지 않아 fresh=1 요청마다 D1을 읽는다.
+  it("비밀 없이 온 fresh=1 요청이 낡은 캐시의 갱신을 막지 못한다", async () => {
+    vi.stubGlobal("caches", undefined);
+    const kv = createKvMock();
+    const read = vi.fn(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      return [];
+    });
+    const app = new Hono<HonoAppEnv>();
+    // 미들웨어가 있어야 Hono가 먼저 나간 응답을 c.res에 둔다(실제 앱과 같은 조건).
+    app.use(async (_c, next) => next());
+    app.get("/api/public/generations", (c) =>
+      respondWithPublicCache(c, async () => c.json({ data: await read() })),
+    );
+    const request = async () => {
+      const collector = createWaitUntilCollector();
+      await app.request(
+        "/api/public/generations?fresh=1",
+        undefined,
+        { PUBLIC_API_CACHE: kv.binding, PROXY_CLIENT_IP_SECRET: "s".repeat(32) },
+        { waitUntil: collector.waitUntil, passThroughOnException() {} } as never,
+      );
+      await collector.flush();
+    };
+
+    const startedAt = Date.now();
+    const now = vi.spyOn(Date, "now").mockReturnValue(startedAt);
+    await request();
+    now.mockReturnValue(startedAt + 150_000);
+    await request();
+    await request();
+    await request();
+
+    // 첫 저장 1번 + 낡은 뒤 갱신 1번
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(kv.put).toHaveBeenCalledTimes(2);
+  });
+
   // fresh=1은 웹 서버의 재조회용이다. 누구나 쓸 수 있으면 요청마다 D1을 읽게 만들 수 있으므로,
   // 공유 비밀이 설정된 구성에서는 비밀을 보낸 요청만 캐시를 건너뛴다.
   describe("공유 비밀이 설정된 구성의 fresh=1", () => {

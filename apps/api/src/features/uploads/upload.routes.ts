@@ -17,6 +17,8 @@ import {
   jsonBody,
   noContentResponse,
 } from "../../shared/openapi/responses";
+import { can } from "../../shared/authorization/policy";
+import type { Actor } from "../../shared/authorization/types";
 import { AppError } from "../../shared/errors/AppError";
 import {
   requireAuthenticatedActor,
@@ -70,6 +72,10 @@ export type UploadRouteDependencies = ActorDependencies & {
     c: Context<HonoAppEnv>,
     keyPrefix: string,
   ) => Promise<number | null>;
+  readUploadedUsage: (
+    c: Context<HonoAppEnv>,
+    keyPrefix: string,
+  ) => Promise<{ bytes: number; objectCount: number; complete: boolean }>;
 };
 
 const resolveWaitUntil = (
@@ -255,6 +261,35 @@ const enforceProfileUploadRateLimit = async (
   if (!allowed) {
     throw AppError.tooManyRequests(
       "프로필 업로드 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+    );
+  }
+};
+
+/**
+ * 발급 횟수 제한은 버킷이 차는 속도만 늦춘다. 정산한 파일은 예약에서 빠지므로, 이미 올려 둔
+ * 파일의 총량과 개수도 회원별로 묶어 한 명이 공용 버킷을 채우거나 객체 수를 늘려 모두의 업로드를
+ * 막지 못하게 한다. 회원 정보를 관리하는 회장단은 다른 회원의 사진도 자기 이름 아래에 올리므로 뺀다.
+ */
+const enforceProfileStorageQuota = async (
+  c: Context<HonoAppEnv>,
+  dependencies: UploadRouteDependencies,
+  actor: Actor,
+): Promise<void> => {
+  if (can(actor.role, "user", "update")) {
+    return;
+  }
+
+  const usage = await dependencies.readUploadedUsage(
+    c,
+    `users/${actor.id}/profile/`,
+  );
+  if (
+    !usage.complete ||
+    usage.bytes >= UPLOAD_LIMITS.maxProfileStorageBytesPerActor ||
+    usage.objectCount >= UPLOAD_LIMITS.maxProfileObjectsPerActor
+  ) {
+    throw AppError.payloadTooLarge(
+      "프로필에 올릴 수 있는 전체 용량을 넘었습니다. 쓰지 않는 파일은 일주일쯤 지나야 지워지니, 급하면 운영진에게 알려 주세요.",
     );
   }
 };
@@ -475,7 +510,10 @@ export const registerUploadRoutes = (
     const data = await issueSingleUpload(createUploadPorts(c, dependencies), {
       actor,
       authorize: assertUserProfileUploadAllowed,
-      enforceRateLimit: () => enforceProfileUploadRateLimit(c, actor.id),
+      enforceRateLimit: async () => {
+        await enforceProfileUploadRateLimit(c, actor.id);
+        await enforceProfileStorageQuota(c, dependencies, actor);
+      },
       request: readValidated(c, "json", ApiPresignRequestSchema),
       maxFileSizeBytes: UPLOAD_LIMITS.maxProfileImageBytes,
       resource: "users",
@@ -489,7 +527,10 @@ export const registerUploadRoutes = (
     const data = await initMultipartUpload(createUploadPorts(c, dependencies), {
       actor,
       authorize: assertUserProfileUploadAllowed,
-      enforceRateLimit: () => enforceProfileUploadRateLimit(c, actor.id),
+      enforceRateLimit: async () => {
+        await enforceProfileUploadRateLimit(c, actor.id);
+        await enforceProfileStorageQuota(c, dependencies, actor);
+      },
       request: readValidated(c, "json", ApiMultipartUploadInitRequestSchema),
       maxFileSizeBytes: UPLOAD_LIMITS.maxProfileImageBytes,
       resource: "users",

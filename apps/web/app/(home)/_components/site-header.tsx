@@ -16,7 +16,7 @@ import SiteHeaderScrollState from "./site-header-scroll-state";
  *      브라우저가 받아 간다(다크 17KB / 라이트 36KB). CSS 배경은 매칭된 규칙만 받는다.
  *   ② 어느 쪽을 쓸지 알려면 확정된 테마가 필요한데, 그 값을 React 로 읽는 순간
  *      헤더 전체가 다시 클라이언트 컴포넌트가 된다. `.dark` 클래스는
- *      `public/theme-init.js` 가 첫 페인트 전에 붙여 두므로 CSS 는 JS 없이도 맞는
+ *      `app/_components/theme-init-script.tsx` 가 첫 페인트 전에 붙여 두므로 CSS 는 JS 없이도 맞는
  *      로고를 고르고 깜빡임도 없다.
  *   ③ 커스텀 로더는 `/public` 자산을 변환 없이 그대로 통과시키므로(CLAUDE.md 참고)
  *      `next/image` 를 써도 얻는 것이 없다.

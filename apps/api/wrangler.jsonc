@@ -11,8 +11,25 @@
     "binding": "ASSETS",
     "directory": "./public",
   },
+  // 로그·트레이스를 모두 남긴다: Workers Logs(호출 로그 포함, 대시보드 저장), Traces, Issues.
+  // 표본은 100% 다. 무료 플랜 한도(하루 이벤트 수)를 넘으면 head_sampling_rate 를 낮춘다.
   "observability": {
     "enabled": true,
+    "head_sampling_rate": 1,
+    "issues": {
+      "enabled": true,
+    },
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "invocation_logs": true,
+      "persist": true,
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "persist": true,
+    },
   },
   "placement": {
     "mode": "smart",
@@ -93,6 +110,15 @@
       "namespace_id": "817941621",
       "simple": {
         "limit": 10,
+        "period": 60,
+      },
+    },
+    // 공개 조회수 읽기. 학교 공용 IP를 함께 쓰는 방문자를 막지 않게 넉넉히 둔다. src/features/public/public.routes.ts
+    {
+      "name": "VIEW_COUNTS_RATE_LIMITER",
+      "namespace_id": "817941623",
+      "simple": {
+        "limit": 600,
         "period": 60,
       },
     },
@@ -202,12 +228,21 @@
             "period": 60,
           },
         },
+        // 공개 조회수 읽기. 학교 공용 IP를 함께 쓰는 방문자를 막지 않게 넉넉히 둔다. src/features/public/public.routes.ts
+        {
+          "name": "VIEW_COUNTS_RATE_LIMITER",
+          "namespace_id": "817941624",
+          "simple": {
+            "limit": 600,
+            "period": 60,
+          },
+        },
       ],
     },
     "demo": {
-      // demo는 dev.yonyoung.moveto.kr 데모용이다. 운영 D1을 복사한 yonyoung-db-dev와 비어 있는
-      // yonyoung-storage-dev를 써서 운영 데이터·파일을 바꾸거나 지우지 않는다. 기존 사진은 웹이
-      // 운영 CDN(storage.yonyoung.moveto.kr)에서 읽는다. 정리 cron은 돌리지 않는다.
+      // demo는 dev.yonyoung.moveto.kr 데모용이다. yonyoung-db-dev와 yonyoung-storage-dev에는
+      // scripts/demo-seed 가 만든 가짜 데이터와 사진만 넣는다. 운영 데이터·파일을 바꾸거나 지우지
+      // 않는다. 정리 cron은 돌리지 않는다.
       "triggers": {
         "crons": [],
       },
@@ -290,6 +325,15 @@
           "namespace_id": "817941622",
           "simple": {
             "limit": 10,
+            "period": 60,
+          },
+        },
+        // 공개 조회수 읽기. 학교 공용 IP를 함께 쓰는 방문자를 막지 않게 넉넉히 둔다. src/features/public/public.routes.ts
+        {
+          "name": "VIEW_COUNTS_RATE_LIMITER",
+          "namespace_id": "817941624",
+          "simple": {
+            "limit": 600,
             "period": 60,
           },
         },

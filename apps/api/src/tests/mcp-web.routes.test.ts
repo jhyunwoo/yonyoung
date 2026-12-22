@@ -1,3 +1,4 @@
+import { apiMcpClientSchema } from "@yonyoung/contracts/mcp";
 import { describe, expect, it } from "vitest";
 import { createMemoryMcpConnectionStore } from "../platform/auth/mcp-connection-store";
 import { IDs, createActor, createTestApp } from "./test-helpers";
@@ -6,9 +7,30 @@ const createWebApp = (input: {
   actor: ReturnType<typeof createActor> | null;
   verified?: boolean;
 }) => {
-  const connections = createMemoryMcpConnectionStore([
-    { userId: IDs.manager, clientId: "claude-client", clientName: "Claude" },
-  ]);
+  const connections = createMemoryMcpConnectionStore(
+    [
+      {
+        userId: IDs.manager,
+        clientId: "claude-client",
+        clientName: "Claude",
+        connectedAt: Date.parse("2030-01-01T00:00:00.000Z"),
+      },
+    ],
+    [
+      {
+        clientId: "unused-client",
+        clientName: "Claude",
+        redirectUris: [
+          "https://evil.example/cb",
+          "https://evil.example/other",
+          "http://localhost:3334/cb",
+          "com.evil.app:/cb",
+          "not-a-url",
+        ],
+        createdAt: Date.parse("2030-01-02T00:00:00.000Z"),
+      },
+    ],
+  );
   return {
     connections,
     app: createTestApp({
@@ -68,6 +90,111 @@ describe("/api/mcp/connections", () => {
   });
 });
 
+describe("DELETE /api/mcp/connections/:clientId/registration", () => {
+  const remove = (app: ReturnType<typeof createTestApp>, clientId = "claude-client") =>
+    app.request(`/api/mcp/connections/${clientId}/registration`, { method: "DELETE" });
+
+  it("로그인하지 않으면 401이다", async () => {
+    const { app } = createWebApp({ actor: null });
+    expect((await remove(app)).status).toBe(401);
+  });
+
+  it("나만 쓰는 앱이면 등록까지 지운다", async () => {
+    const { app, connections } = createWebApp({ actor: createActor("manager", IDs.manager) });
+    const removed = await remove(app);
+    expect(removed.status).toBe(200);
+    expect(await removed.json()).toEqual({ data: { clientDeleted: true } });
+    expect(await connections.hasConsent(IDs.manager, "claude-client")).toBe(false);
+    expect(await connections.getClient("claude-client")).toBeNull();
+  });
+
+  it("다른 부원도 쓰는 앱이면 내 연결만 해제한다", async () => {
+    const connections = createMemoryMcpConnectionStore([
+      { userId: IDs.manager, clientId: "claude-client", clientName: "Claude" },
+      { userId: IDs.member, clientId: "claude-client", clientName: "Claude" },
+    ]);
+    const app = createTestApp({
+      actor: createActor("regular_member", IDs.member),
+      overrides: { getMcpConnectionStore: () => connections },
+    });
+    const removed = await remove(app);
+    expect(removed.status).toBe(200);
+    expect(await removed.json()).toEqual({ data: { clientDeleted: false } });
+    expect(await connections.hasConsent(IDs.member, "claude-client")).toBe(false);
+    expect(await connections.hasConsent(IDs.manager, "claude-client")).toBe(true);
+  });
+
+  it("내가 연결하지 않은 앱은 회장이라도 404고 등록이 남는다", async () => {
+    const { app, connections } = createWebApp({ actor: createActor("president", IDs.president) });
+    expect((await remove(app)).status).toBe(404);
+    expect((await remove(app, "unused-client")).status).toBe(404);
+    expect((await connections.listClients()).map((client) => client.clientId)).toEqual([
+      "unused-client",
+      "claude-client",
+    ]);
+  });
+});
+
+describe("/api/mcp/clients", () => {
+  it("로그인하지 않으면 401이다", async () => {
+    const { app } = createWebApp({ actor: null });
+    expect((await app.request("/api/mcp/clients")).status).toBe(401);
+    expect(
+      (await app.request("/api/mcp/clients/claude-client", { method: "DELETE" })).status,
+    ).toBe(401);
+  });
+
+  it.each(["unverified", "regular_member", "manager", "vice_president"] as const)(
+    "%s는 보거나 지울 수 없다",
+    async (role) => {
+      const { app, connections } = createWebApp({ actor: createActor(role, IDs.manager) });
+      expect((await app.request("/api/mcp/clients")).status).toBe(403);
+      expect(
+        (await app.request("/api/mcp/clients/claude-client", { method: "DELETE" })).status,
+      ).toBe(403);
+      expect(await connections.hasConsent(IDs.manager, "claude-client")).toBe(true);
+    },
+  );
+
+  it("회장은 한 번도 안 쓰인 앱까지 돌아갈 주소와 함께 본다", async () => {
+    const { app } = createWebApp({ actor: createActor("president", IDs.president) });
+    const response = await app.request("/api/mcp/clients");
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as { data: unknown[] };
+    expect(body.data.map((client) => apiMcpClientSchema.strict().parse(client))).toEqual([
+      {
+        clientId: "unused-client",
+        clientName: "Claude",
+        clientUri: null,
+        // 같은 호스트는 한 번만, https가 아니면 스킴까지, 호스트가 없으면 스킴만 준다.
+        redirectHosts: ["evil.example", "http://localhost:3334", "com.evil.app:"],
+        createdAt: "2030-01-02T00:00:00.000Z",
+        connectedUserCount: 0,
+        lastAuthorizedAt: null,
+      },
+      {
+        clientId: "claude-client",
+        clientName: "Claude",
+        clientUri: null,
+        redirectHosts: [],
+        createdAt: null,
+        connectedUserCount: 1,
+        lastAuthorizedAt: "2030-01-01T00:00:00.000Z",
+      },
+    ]);
+  });
+
+  it("회장이 지우면 모든 사람의 연결이 끊기고, 없는 앱은 404다", async () => {
+    const { app, connections } = createWebApp({
+      actor: createActor("president", IDs.president),
+    });
+    const remove = () => app.request("/api/mcp/clients/claude-client", { method: "DELETE" });
+    expect((await remove()).status).toBe(204);
+    expect(await connections.hasConsent(IDs.manager, "claude-client")).toBe(false);
+    expect((await remove()).status).toBe(404);
+  });
+});
+
 describe("GET /api/mcp/consent-context", () => {
   const query = "client_id=claude-client&scope=openid+mcp&exp=1&sig=abc";
 
@@ -99,6 +226,7 @@ describe("GET /api/mcp/consent-context", () => {
       ),
     ).toBe("x-evil://claude.ai");
     expect(await redirectHostOf("&redirect_uri=not-a-url")).toBeNull();
+    expect(await redirectHostOf("&redirect_uri=com.evil.app%3A%2Fcb")).toBeNull();
     expect(await redirectHostOf("")).toBeNull();
   });
 

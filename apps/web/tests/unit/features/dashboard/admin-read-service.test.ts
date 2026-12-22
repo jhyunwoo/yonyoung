@@ -119,14 +119,18 @@ describe("admin read service", () => {
     expect(result.ok === false && result.error.reason).toBe("invalid_response");
   });
 
-  it("네트워크 예외도 결과 타입으로 돌려준다", async () => {
+  it("네트워크 예외도 결과 타입으로 돌려주되 내부 오류 문구는 싣지 않는다", async () => {
     fetchMock.mockRejectedValue(new Error("network down"));
 
     const result = await listAdminActivities("generation-id");
 
     expect(result).toEqual({
       ok: false,
-      error: { reason: "request_failed", message: "network down", status: null },
+      error: {
+        reason: "request_failed",
+        message: "API 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+        status: null,
+      },
     });
   });
 

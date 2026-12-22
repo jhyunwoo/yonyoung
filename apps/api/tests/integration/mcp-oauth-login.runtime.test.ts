@@ -63,6 +63,69 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+describe("MCP 클라이언트 등록", () => {
+  // 서명 키로 인증하는 클라이언트는 토큰 요청마다 D1에 행을 남긴다. 등록이 열려 있어 누구나 쓸 수 있다.
+  // 등록 스키마는 값의 앞뒤 공백을 잘라 내므로 공백을 붙인 값도 같은 방식이다.
+  it.each(["private_key_jwt", "private_key_jwt ", "\tprivate_key_jwt"])(
+    "%j 클라이언트는 등록할 수 없고 지원 목록에도 없다", async (method) => {
+    const { publicKey } = (await crypto.subtle.generateKey(
+      { name: "ECDSA", namedCurve: "P-256" },
+      true,
+      ["sign", "verify"],
+    )) as CryptoKeyPair;
+    const jwk = (await crypto.subtle.exportKey("jwk", publicKey)) as JsonWebKey;
+
+    const registration = await auth.handler(
+      new Request(`${WEB_ORIGIN}/api/auth/oauth2/register`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          client_name: "Claude",
+          redirect_uris: [CLIENT_REDIRECT_URI],
+          token_endpoint_auth_method: method,
+          jwks: { keys: [{ ...jwk, kid: "k1", alg: "ES256", use: "sig" }] },
+        }),
+      }),
+    );
+    expect(registration.status).toBe(400);
+    expect(await registration.json()).toMatchObject({
+      error: "invalid_client_metadata",
+    });
+
+    const metadata = await auth.handler(
+      new Request(`${WEB_ORIGIN}/api/auth/.well-known/openid-configuration`),
+    );
+    expect(await metadata.json()).toMatchObject({
+      token_endpoint_auth_methods_supported: [
+        "none",
+        "client_secret_basic",
+        "client_secret_post",
+      ],
+    });
+  });
+
+  it.each(["none", "client_secret_basic", "client_secret_post"])(
+    "%s 클라이언트는 등록할 수 있다",
+    async (method) => {
+      const registration = await auth.handler(
+        new Request(`${WEB_ORIGIN}/api/auth/oauth2/register`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            client_name: "Claude",
+            redirect_uris: [CLIENT_REDIRECT_URI],
+            token_endpoint_auth_method: method,
+          }),
+        }),
+      );
+      expect(registration.status).toBeLessThan(300);
+      expect(await registration.json()).toMatchObject({
+        token_endpoint_auth_method: method,
+      });
+    },
+  );
+});
+
 describe("MCP 인가 redirect_uri 허용 목록", () => {
   it("허용 목록 밖 주소로 등록한 클라이언트는 인가 오류로도 그 주소에 보내지 않는다", async () => {
     const registration = await auth.handler(

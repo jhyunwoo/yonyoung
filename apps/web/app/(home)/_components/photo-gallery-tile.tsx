@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { AppImage as Image } from "@/features/media/client/app-image";
 import type { CSSProperties } from "react";
 import { shouldUseUnoptimizedImage } from "@/features/media/model/image-utils";
 import type { PhotoGalleryItem } from "./photo-gallery";

@@ -1,4 +1,5 @@
 import { applyD1Migrations, env, type D1Migration } from "cloudflare:test";
+import { MCP_CLIENT_LIST_LIMIT } from "@yonyoung/contracts/mcp";
 import { beforeAll, describe, expect, it } from "vitest";
 import { createD1McpConnectionStore } from "../../src/platform/auth/mcp-connection-store";
 
@@ -52,5 +53,191 @@ describe("D1 MCP 연결 저장소", () => {
     expect(await store.hasConsent("u2", "c2", 1_700_000_000)).toBe(true);
     expect(await store.hasConsent("u2", "c2", null)).toBe(false);
     expect(await store.hasConsent("u2", "c2")).toBe(true);
+  });
+});
+
+const REDIRECT_URI = "https://claude.ai/api/mcp/auth_callback";
+
+/** 등록 하나와 그 앱을 쓰는 사람들의 동의·리프레시 토큰·액세스 토큰을 넣는다. */
+const seedClient = async (
+  clientId: string,
+  userIds: string[],
+  createdAt: number | null = null,
+) => {
+  await db.batch([
+    db
+      .prepare(
+        "INSERT INTO oauth_client (id, client_id, client_secret, redirect_uris, name, created_at) VALUES (?, ?, 'top-secret', ?, 'Claude', ?)",
+      )
+      .bind(`id-${clientId}`, clientId, JSON.stringify([REDIRECT_URI]), createdAt),
+    ...userIds.flatMap((userId) => {
+      const id = `${clientId}-${userId}`;
+      return [
+        db
+          .prepare("INSERT OR IGNORE INTO user (id, name, email) VALUES (?, ?, ?)")
+          .bind(userId, userId, `${userId}@example.test`),
+        db
+          .prepare(
+            "INSERT INTO oauth_consent (id, client_id, user_id, scopes, created_at, updated_at) VALUES (?, ?, ?, '[\"mcp\"]', 1000, 1000)",
+          )
+          .bind(`consent-${id}`, clientId, userId),
+        db
+          .prepare(
+            "INSERT INTO oauth_refresh_token (id, token, client_id, user_id, scopes, created_at) VALUES (?, ?, ?, ?, '[\"mcp\"]', 2000)",
+          )
+          .bind(`refresh-${id}`, `refresh-${id}`, clientId, userId),
+        db
+          .prepare(
+            "INSERT INTO oauth_access_token (id, token, client_id, user_id, refresh_id, scopes, created_at) VALUES (?, ?, ?, ?, ?, '[\"mcp\"]', 3000)",
+          )
+          .bind(`access-${id}`, `access-${id}`, clientId, userId, `refresh-${id}`),
+      ];
+    }),
+  ]);
+};
+
+const countRows = async (table: string, clientId: string) => {
+  const row = await db
+    .prepare(`SELECT COUNT(*) AS count FROM ${table} WHERE client_id = ?`)
+    .bind(clientId)
+    .first<{ count: number }>();
+  return row?.count;
+};
+
+const readRevoked = async (table: string, clientId: string, userId: string) => {
+  const row = await db
+    .prepare(`SELECT revoked FROM ${table} WHERE client_id = ? AND user_id = ?`)
+    .bind(clientId, userId)
+    .first<{ revoked: number | null }>();
+  return row?.revoked;
+};
+
+describe("D1 MCP 앱 등록 삭제", () => {
+  it("혼자 쓰는 앱이면 등록과 토큰까지 지운다", async () => {
+    const store = createD1McpConnectionStore(db);
+    await seedClient("solo", ["solo-user"]);
+
+    expect(await store.removeRegistration("solo-user", "solo", 123)).toEqual({
+      clientDeleted: true,
+    });
+    expect(await store.hasConsent("solo-user", "solo")).toBe(false);
+    for (const table of [
+      "oauth_client",
+      "oauth_consent",
+      "oauth_refresh_token",
+      "oauth_access_token",
+    ]) {
+      expect(await countRows(table, "solo"), table).toBe(0);
+    }
+  });
+
+  it("두 사람이 쓰는 앱이면 내 연결만 끊고, 마지막 사람이 지울 때 등록을 지운다", async () => {
+    const store = createD1McpConnectionStore(db);
+    await seedClient("shared", ["shared-a", "shared-b"]);
+
+    expect(await store.removeRegistration("shared-a", "shared", 123)).toEqual({
+      clientDeleted: false,
+    });
+    expect(await store.hasConsent("shared-a", "shared")).toBe(false);
+    expect(await store.hasConsent("shared-b", "shared")).toBe(true);
+    for (const table of ["oauth_refresh_token", "oauth_access_token"]) {
+      expect(await readRevoked(table, "shared", "shared-a"), table).toBe(123);
+      expect(await readRevoked(table, "shared", "shared-b"), table).toBeNull();
+    }
+
+    expect(await store.removeRegistration("shared-b", "shared", 456)).toEqual({
+      clientDeleted: true,
+    });
+    expect(await countRows("oauth_client", "shared")).toBe(0);
+  });
+
+  it("내 동의가 없으면 아무도 안 쓰는 등록도 지우지 않는다", async () => {
+    const store = createD1McpConnectionStore(db);
+    await seedClient("others", ["others-owner"]);
+    await seedClient("orphan", []);
+
+    expect(await store.removeRegistration("u1", "others", 123)).toBeNull();
+    expect(await store.removeRegistration("u1", "orphan", 123)).toBeNull();
+    expect(await store.removeRegistration("u1", "missing", 123)).toBeNull();
+    expect(await countRows("oauth_client", "others")).toBe(1);
+    expect(await countRows("oauth_client", "orphan")).toBe(1);
+    expect(await store.hasConsent("others-owner", "others")).toBe(true);
+  });
+
+  it("회장 삭제는 모든 사람의 동의와 토큰을 함께 지운다", async () => {
+    const store = createD1McpConnectionStore(db);
+    await seedClient("everyone", ["everyone-a", "everyone-b"]);
+
+    expect(await store.deleteClient("everyone")).toBe(true);
+    expect(await store.hasConsent("everyone-a", "everyone")).toBe(false);
+    expect(await store.hasConsent("everyone-b", "everyone")).toBe(false);
+    for (const table of ["oauth_consent", "oauth_refresh_token", "oauth_access_token"]) {
+      expect(await countRows(table, "everyone"), table).toBe(0);
+    }
+    expect(await store.deleteClient("everyone")).toBe(false);
+  });
+});
+
+describe("D1 MCP 등록된 앱 목록", () => {
+  it("안 쓰인 앱까지 최근 등록 순으로 주고 비밀 값은 싣지 않는다", async () => {
+    const store = createD1McpConnectionStore(db);
+    await seedClient("list-old", ["list-a", "list-b"], 9_000_000_000_001);
+    await seedClient("list-new", [], 9_000_000_000_002);
+
+    const clients = await store.listClients();
+    expect(clients.slice(0, 2)).toEqual([
+      {
+        clientId: "list-new",
+        clientName: "Claude",
+        clientUri: null,
+        redirectUris: [REDIRECT_URI],
+        createdAt: 9_000_000_000_002,
+        connectedUserCount: 0,
+        lastAuthorizedAt: null,
+      },
+      {
+        clientId: "list-old",
+        clientName: "Claude",
+        clientUri: null,
+        redirectUris: [REDIRECT_URI],
+        createdAt: 9_000_000_000_001,
+        connectedUserCount: 2,
+        lastAuthorizedAt: 3000,
+      },
+    ]);
+    expect(JSON.stringify(clients)).not.toContain("top-secret");
+
+    // 연결을 해제해도 마지막 인증 시각은 남는다.
+    await store.revoke("list-a", "list-old", 5000);
+    await store.revoke("list-b", "list-old", 5000);
+    expect((await store.listClients())[1]).toMatchObject({
+      clientId: "list-old",
+      connectedUserCount: 0,
+      lastAuthorizedAt: 3000,
+    });
+  });
+
+  it("새 등록이 상한만큼 쌓여도 연결된 앱은 목록에 남는다", async () => {
+    const store = createD1McpConnectionStore(db);
+    await seedClient("kept-old", ["kept-user"], 1);
+    await db
+      .prepare(
+        `
+        WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?)
+        INSERT INTO oauth_client (id, client_id, redirect_uris, name, created_at)
+        SELECT 'id-flood-' || i, 'flood-' || i, '[]', 'Claude', 8000000000000 + i FROM n
+        `,
+      )
+      .bind(MCP_CLIENT_LIST_LIMIT)
+      .run();
+
+    const clients = await store.listClients();
+    expect(clients).toHaveLength(MCP_CLIENT_LIST_LIMIT);
+    expect(clients.find((client) => client.clientId === "kept-old")).toMatchObject({
+      connectedUserCount: 1,
+    });
+    // 상한 안에서 고르는 순서와 달리 응답은 최근 등록 순이다.
+    const createdAts = clients.map((client) => client.createdAt ?? 0);
+    expect(createdAts).toEqual([...createdAts].sort((left, right) => right - left));
   });
 });

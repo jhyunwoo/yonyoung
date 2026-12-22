@@ -115,6 +115,11 @@ const createTestApp = (input: {
       observedAt: Date.now(),
     }),
     getUploadReservationStore: () => uploadReservationStore,
+    readUploadedUsage: async () => ({
+      bytes: 0,
+      objectCount: 0,
+      complete: true,
+    }),
   });
 };
 
@@ -327,6 +332,7 @@ describe("RBAC routes",() => {
     const app = createTestApp({
       actor: createActor("regular_member", IDs.member),
       dataService: createDataServiceMock({
+        getUserById: async () => null,
         updateUser,
       }),
     });
@@ -584,6 +590,7 @@ describe("RBAC routes",() => {
     const app = createTestApp({
       actor: createActor("manager", IDs.manager),
       dataService: createDataServiceMock({
+        getUserById: async () => null,
         updateUser,
       }),
     });

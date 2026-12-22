@@ -22,6 +22,10 @@ import { resolveD1Database } from "../platform/db/client";
 import { resolveR2Bucket } from "../platform/storage/r2-client";
 import { deleteUnreferencedObjects } from "../platform/storage/removed-upload-cleanup";
 import {
+  readUploadedUsage,
+  type UploadedUsage,
+} from "../platform/storage/uploaded-usage";
+import {
   type MultipartUploadStateStore,
   type PresignService,
   type UploadReservationStore,
@@ -79,6 +83,11 @@ export type AppDependencies = {
     c: Context<HonoAppEnv>,
     keyPrefix: string,
   ) => Promise<number | null>;
+  /** 키가 keyPrefix로 시작하는 업로드 객체의 크기 합과 개수. */
+  readUploadedUsage: (
+    c: Context<HonoAppEnv>,
+    keyPrefix: string,
+  ) => Promise<UploadedUsage>;
   /** 주어진 객체 키 가운데 살아 있는 행이 더는 가리키지 않는 것을 R2에서 지운다. */
   deleteUnreferencedUploads: (
     c: Context<HonoAppEnv>,
@@ -171,6 +180,8 @@ export const createDefaultDependencies = (): AppDependencies => ({
     });
     return listing.objects[0]?.size ?? null;
   },
+  readUploadedUsage: (c, keyPrefix) =>
+    readUploadedUsage(resolveR2Bucket(c.env), keyPrefix),
   deleteUnreferencedUploads: async (c, keys) => {
     const deleted = await deleteUnreferencedObjects({
       database: resolveD1Database(c.env),

@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import type { Metadata } from "next";
-import Image from "next/image";
+import { AppImage as Image } from "@/features/media/client/app-image";
 import Link from "next/link";
 import { getPublicGraduationSnap } from "@/features/public/server/public-read-service";
 import { formatGraduationSnapPeriod } from "@/features/public/model/graduation-snap";

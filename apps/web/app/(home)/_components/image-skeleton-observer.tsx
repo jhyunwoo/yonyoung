@@ -27,7 +27,7 @@ import { rescanOnDocumentChange } from "./rescan-on-document-change";
 
   프레임에 `suppressHydrationWarning` 이 필요한 이유도 여기서 나온다. 스트리밍으로
   뒤늦게 하이드레이션되는 본문은 이 아일랜드가 먼저 `data-image-loaded` 를 붙일 수
-  있는데, React 는 서버 HTML 에 없던 속성을 불일치로 잡는다(레이아웃이 theme-init.js
+  있는데, React 는 서버 HTML 에 없던 속성을 불일치로 잡는다(레이아웃이 theme-init 스크립트
   때문에 `<html>` 에 같은 것을 붙이는 것과 같은 사정이다).
 */
 const FRAME_SELECTOR = "[data-image-skeleton]:not([data-image-loaded])";

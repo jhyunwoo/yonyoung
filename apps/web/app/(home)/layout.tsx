@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { type ReactNode, Suspense } from "react";
-import Script from "next/script";
+import { ThemeInitScript } from "@/app/_components/theme-init-script";
 import SiteHeader from "@/app/(home)/_components/site-header";
 import SiteFooter from "@/app/(home)/_components/site-footer";
 import PublicHeaderSafeArea from "@/app/(home)/_components/public-header-safe-area";
@@ -26,8 +26,17 @@ const PRELOADED_FONT_FILES = [
   "/fonts/ibm-plex-sans-kr/IBMPlexSansKR-Medium-92.woff2",
 ];
 
-// 이미지가 별도 오리진(Cloudflare R2 커스텀 도메인)에서 오므로 연결을 미리 열어 둔다
-const IMAGE_CDN_BASE_URL = process.env.NEXT_PUBLIC_IMAGE_CDN_BASE_URL?.trim() || null;
+// 이미지가 별도 오리진(Cloudflare R2 커스텀 도메인)에서 오면 연결을 미리 열어 둔다. 운영은 같은
+// 오리진의 /cdn-cgi/image 로 받으므로(cloudflare-image-loader.ts) 열 연결이 없다.
+const IMAGE_CDN_BASE_URL =
+  process.env.NEXT_PUBLIC_IMAGE_TRANSFORM_SAME_ORIGIN === "true"
+    ? null
+    : process.env.NEXT_PUBLIC_IMAGE_CDN_BASE_URL?.trim() || null;
+
+// Cloudflare Web Analytics 비콘. 토큰은 공개 값이다. 스크립트·전송 주소는 next.config.ts 의 CSP 가 허용한다.
+const CLOUDFLARE_WEB_ANALYTICS_BEACON = JSON.stringify({
+  token: "b0a7565f7bfc4d88b21cae24e0ad5c48",
+});
 
 export const metadata: Metadata = createPageMetadata(PAGE_SEO.home);
 
@@ -56,11 +65,12 @@ export default function RootLayout({
         ))}
         {IMAGE_CDN_BASE_URL ? (
           <>
-            <link rel="preconnect" href={IMAGE_CDN_BASE_URL} crossOrigin="" />
+            {/* <img> 는 CORS 없이 받으므로 crossOrigin 을 붙이면 이 연결을 쓰지 못한다. */}
+            <link rel="preconnect" href={IMAGE_CDN_BASE_URL} />
             <link rel="dns-prefetch" href={IMAGE_CDN_BASE_URL} />
           </>
         ) : null}
-        <Script src="/theme-init.js" strategy="beforeInteractive" />
+        <ThemeInitScript />
       </head>
       <body className="min-h-screen bg-(--bg-primary) text-(--text-primary) antialiased">
         <Suspense fallback={null}>
@@ -83,6 +93,12 @@ export default function RootLayout({
         <Suspense fallback={null}>
           <SiteFooter />
         </Suspense>
+        <script
+          async
+          type="module"
+          src="https://static.cloudflareinsights.com/beacon.min.js"
+          data-cf-beacon={CLOUDFLARE_WEB_ANALYTICS_BEACON}
+        />
       </body>
     </html>
   );

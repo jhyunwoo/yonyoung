@@ -9,6 +9,7 @@
     "./schemas": "./src/api-schemas.ts",
     "./auth-profile": "./src/auth-profile.ts",
     "./auth-roles": "./src/auth-roles.ts",
+    "./client-ip": "./src/client-ip.ts",
     "./activities": "./src/api/activities.ts",
     "./attachments": "./src/api/attachments.ts",
     "./audit": "./src/api/audit.ts",

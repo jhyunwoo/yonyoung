@@ -66,6 +66,108 @@ pnpm executes Wrangler in `apps/api`, preserving all relative config, asset and
 migration paths. The Wrangler `name` remains `yonyoung-api`; changing the npm
 package name must never be confused with changing Worker identity.
 
+### Web / Cloudflare Workers (vinext)
+
+The web app builds with vinext and runs as the Worker `yonyoung-web`
+(`apps/web/cloudflare.config.ts`). It has served production since the school
+domain moved on 2026-12-21 (see "School domain cutover" below), and the branch
+that held this work was merged into `dev` and `main` on 2026-12-22. Merging into
+`main` deploys nothing by itself: deploy the API and the web by hand.
+
+The root `Dockerfile` no longer works: `turbo run build` produces a vinext build
+instead of `.next`, so `next start` in the image fails. On 2026-12-22 the Dokploy
+applications were already gone, so Dokploy is not a rollback target any more. To
+roll back, put the previous version of the Worker back
+(`wrangler rollback <version id> --name yonyoung-web`).
+
+Bindings: `ASSETS`, `CACHE_BODIES` (R2 bucket `yonyoung-web-response-store`) and
+`CACHE_METADATA` (SQLite Durable Object `CacheMetadata`) for the Workers Response
+Store, `CF_VERSION_METADATA`, `API` (service binding to
+`yonyoung-api`, production mode only), vars `API_BASE_URL` and
+`SENTRY_ENVIRONMENT`, secrets `PROXY_CLIENT_IP_SECRET` and `SENTRY_DSN`. Routes
+(zone `moveto.kr`, production mode only): `yonyoung.moveto.kr/*` and
+`yonyoung.yonsei.ac.kr/*`. workers.dev is off.
+
+Build values are inlined at build time, so export them before building, with
+the same values Dokploy uses: `API_BASE_URL`, `NEXT_PUBLIC_SITE_URL`
+(`https://yonyoung.yonsei.ac.kr`), `NEXT_PUBLIC_IMAGE_CDN_BASE_URL`,
+`NEXT_PUBLIC_IMAGE_TRANSFORM_SAME_ORIGIN=true` (images are transformed through
+the site's own `/cdn-cgi/image`, so the browser opens no second connection;
+leave it unset for local dev and e2e),
+`NEXT_PUBLIC_SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_ENVIRONMENT`,
+`SENTRY_ENVIRONMENT`, `SENTRY_ORG`, `SENTRY_PROJECT`, and `SENTRY_AUTH_TOKEN`
+when source maps should be uploaded. Then, in `apps/web`:
+
+```bash
+rm -rf .cloudflare/output .cloudflare/state dist
+npx vinext-cloudflare deploy --warm-cache --warm-cache-target https://yonyoung.yonsei.ac.kr
+```
+
+Pages and `"use cache"` data live in the Workers Response Store
+(`responseStoreAdapter({ mode: "self-contained" })` in `vite.config.ts`), inside
+this Worker: no separate cache Worker to deploy. Edge copies are served from the
+Workers Cache of the `ResponseStoreBinding` export. The old KV namespace
+`yonyoung-web-cache` is no longer bound. Logs, invocation logs, traces and
+Issues are on at 100% sampling for both Workers.
+`--warm-cache` uploads the version, fills the edge cache through the production
+URL and only then promotes it. This command builds with plain `vite build`, so it
+does not upload Sentry source maps; to upload them, run `pnpm build` first and add
+`--skip-build` (this combination was not yet tried on 2026-12-21). If
+`SENTRY_AUTH_TOKEN` is exported anyway, the build writes `.map` files, but
+`apps/web/public/.assetsignore` keeps them out of the uploaded assets. The old
+`pnpm build && pnpm exec cf deploy --prebuilt` still deploys, but without warming.
+
+- The first deploy of a new Worker fails with "required secrets have not been
+  set": pass them once with `cf deploy --prebuilt --secrets-file <json>`.
+  Later secret changes use `wrangler secret put <NAME> --name yonyoung-web`.
+- `PROXY_CLIENT_IP_SECRET` must be the same value on `yonyoung-web` and
+  `yonyoung-api`. It was rotated on 2026-12-20 (the Dokploy web never had it).
+  To rotate, generate a new value and put it on both Workers, the API first.
+- The web reads the visitor IP only from `cf-connecting-ip` and forwards it to
+  the API as `x-yonyoung-client-ip` with the shared secret.
+- The BFF's same-origin check compares `Origin` with `NEXT_PUBLIC_SITE_URL`, so
+  on `yonyoung.moveto.kr` browser POSTs to `/api/*` return 403 and sign-in does
+  not work (`BETTER_AUTH_URL` is also the school domain). Use that host for
+  read-only checks; test sign-in, admin saves and uploads only after the school
+  domain moves.
+
+#### School domain cutover (Cloudflare for SaaS)
+
+The school DNS accepts only A, CNAME and TXT, and the `yonsei.ac.kr` zone is not
+on Cloudflare, so the school domain reaches the Worker as a custom hostname of
+the `moveto.kr` zone:
+
+- `yonyoung.moveto.kr`: proxied `AAAA 100::` record, the SaaS fallback origin.
+- Custom hostname `yonyoung.yonsei.ac.kr` (SSL/TLS → Custom Hostnames,
+  certificate by Cloudflare, default origin).
+
+The records the school adds are in `docs/dns-change-request-yonsei.md`:
+`_cf-custom-hostname` TXT (ownership pre-validation), `_acme-challenge` CNAME
+(delegated DCV, renews certificates without new tokens), then the main record
+changes from `A 129.154.50.184` to `CNAME yonyoung.moveto.kr`. Until the
+records exist, requests for the school host that reach Cloudflare get 409.
+
+After the main record moves:
+
+1. The custom hostname and its certificate show Active in the dashboard.
+2. `curl -sI https://yonyoung.yonsei.ac.kr/` shows `server: cloudflare`.
+3. Run the production smoke tests, including sign-in, an admin save, an
+   upload, and the dashboard's on-campus (165.132.) check. Campus visitors may
+   now arrive over IPv6; if the on-campus check fails for them, add Yonsei's
+   IPv6 prefix.
+   - After an admin save, public pages served by another Cloudflare location
+     can show the old content for up to about 65 seconds: the KV data cache
+     reads tag invalidation markers with KV's fixed 60 s cache plus a 5 s
+     per-isolate cache. Dokploy (one Node process) refreshed at once. If that
+     delay is not acceptable, the tag store has to move to a strongly
+     consistent store (Durable Object or D1).
+4. Keep Dokploy running through the observation window.
+
+Rollback: ask the school to set the main record back to `A 129.154.50.184`
+(Dokploy). Removing the `yonyoung.yonsei.ac.kr/*` route does not help: the
+fallback origin is the same Worker. Within Cloudflare, rolling back a bad
+Worker version is `wrangler rollback --name yonyoung-web`.
+
 ## Deployment impact
 
 Use the package graph, not hand-maintained package assumptions:
@@ -196,19 +298,19 @@ The `demo` environment in `apps/api/wrangler.jsonc` deploys the Worker
 client demo at https://dev.yonyoung.moveto.kr. It never touches production
 data:
 
-- D1 `yonyoung-db-dev` is a copy of production `yonyoung-db`, refreshed by hand.
-  To refresh: `wrangler d1 export yonyoung-db --remote --output=prod.sql`, then
-  re-create `yonyoung-db-dev` and import a dump that creates every table and
-  index before any row and inserts parents before children (the raw export
-  creates some tables after rows that reference them, which D1 rejects), then
-  `wrangler d1 migrations apply yonyoung-db-dev --remote --env demo`.
-- R2 `yonyoung-storage-dev` is its own bucket, so deleting or replacing a photo
-  in the demo never deletes a production file. Existing photos still load,
-  because the web rewrites media URLs to the production CDN
-  (`NEXT_PUBLIC_IMAGE_CDN_BASE_URL`).
+- D1 `yonyoung-db-dev` and R2 `yonyoung-storage-dev` hold only generated data:
+  made-up members, posts and statistics, with Unsplash photos. Never copy
+  production rows into them. To refresh the data, see "Refresh the demo data"
+  below.
+- The demo web must be built without `NEXT_PUBLIC_IMAGE_CDN_BASE_URL`, or with a
+  custom domain bound to `yonyoung-storage-dev`. With the production CDN there,
+  every demo photo is a 404, because the files exist only in the demo bucket.
 - KV `PUBLIC_API_CACHE` uses its own namespace; cache keys have no host part.
 - Secrets `BETTER_AUTH_SECRET` and `R2_PUBLIC_URL_SIGNING_SECRET` are the
-  demo's own. Google sign-in and photo uploads need `GOOGLE_CLIENT_ID`,
+  demo's own, and so is `PROXY_CLIENT_IP_SECRET` (the same value on the demo web
+  application): without it anyone can skip the public cache with `?fresh=1` and
+  start sign-ins without a limit.
+  Google sign-in and photo uploads need `GOOGLE_CLIENT_ID`,
   `GOOGLE_CLIENT_SECRET` (with the redirect URI
   `https://dev.yonyoung.moveto.kr/api/auth/callback/google`) and R2 S3
   credentials for `yonyoung-storage-dev`, set with
@@ -223,17 +325,62 @@ data:
 
 `env.dev` stays the local development configuration (`pnpm dev`).
 
+#### Refresh the demo data
+
+`apps/api/scripts/demo-seed` writes `seed.sql`, `images/` and `manifest.json`
+to a new folder outside the repository. It sends nothing to Cloudflare. From
+`apps/api`:
+
+1. Generate. `DEMO_SIGNING_SECRET` must equal the demo Worker's
+   `R2_PUBLIC_URL_SIGNING_SECRET`; otherwise every image is a 404. Photos are
+   downloaded once and reused from `--photos`.
+
+   ```bash
+   DEMO_SIGNING_SECRET=... node scripts/demo-seed/index.mjs \
+     --out <new folder> --photos <cache folder>
+   ```
+
+2. Upload every file in `images/` to `yonyoung-storage-dev`. The path below
+   `images/` is the object key; `manifest.json` lists each key with its content
+   type.
+3. Import. The file empties every data table first, so it can be applied again.
+
+   ```bash
+   wrangler d1 migrations apply yonyoung-db-dev --remote --env demo
+   wrangler d1 execute yonyoung-db-dev --remote --env demo --file <new folder>/seed.sql
+   ```
+
+4. Rebuild the demo web, which otherwise keeps serving cached pages with the old
+   data.
+5. Sign in again. The import removes every session and account, and a new
+   account starts as `unverified`, so set its `role` in D1 by hand.
+
+Dates end at `--now` (default: the current time), so run it again when the
+visitor statistics look old. When a migration adds a data table, add the table to
+`scripts/demo-seed/build.mjs`; `demo-seed.runtime.test.ts` fails until then.
+
 ### Optional operational settings
 
 These are off by default; the service behaves as before until they are set.
 
-- **Visitor IP for page-view rate limiting.** Browsers reach the API through
-  the web BFF, so without this every visitor shares the web server's IP and
-  one 30/min page-view bucket. Generate one random value (32+ characters) and
+- **Visitor IP for rate limiting (required on every public deployment).**
+  Browsers reach the API through the web BFF, so without this every visitor
+  shares the web server's IP and one page-view and client-registration bucket,
+  the sign-in limit is off, and anyone can skip the public cache with
+  `?fresh=1`. Generate one random value (32+ characters) and
   set it as the Worker secret `PROXY_CLIENT_IP_SECRET`
   (`wrangler secret put PROXY_CLIENT_IP_SECRET`) and as the Dokploy web
   environment variable of the same name. The API only trusts the forwarded
   IP when the values match.
+- **Cloudflare rate limiting rule.** The `moveto.kr` zone has one rule,
+  `yonyoung API flood guard (per IP, generous)`, under Security > Security rules:
+  more than 2,000 requests in 10 seconds from one IP to `/api/auth/` or
+  `/api/public/` on `yonyoung.yonsei.ac.kr`, `yonyoung.moveto.kr` or
+  `api.yonyoung.moveto.kr` blocks that IP for 10 seconds. It is only a guard
+  against floods and must stay generous: the whole campus network can share one
+  IP. It lives in the dashboard, not in this repository. The Free plan allows a
+  single rule per zone and the zone serves other projects too, so keep the host
+  condition when changing it.
 - **R2 cleanup.** Deleting an item or replacing/removing a photo deletes the
   files that no live row references any more right after the request
   (`r2.removed_upload_cleanup.completed`). A daily cron (`17 18 * * *` UTC,

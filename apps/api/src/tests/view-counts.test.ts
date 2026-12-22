@@ -360,6 +360,39 @@ describe("POST /api/public/views", () => {
     expect(response.status).toBe(400);
   });
 
+  // 이 읽기는 캐시가 없어 요청마다 D1을 읽는다.
+  it.each([
+    ["넘으면 D1을 읽지 않고 429를 돌려준다", async () => ({ success: false }), 429],
+    ["안이면 조회수를 돌려준다", async () => ({ success: true }), 200],
+    [
+      "확인에 실패하면 막지 않는다",
+      async () => {
+        throw new Error("limiter unavailable");
+      },
+      200,
+    ],
+  ])("조회수 읽기가 방문자별 한도를 %s", async (_label, limit, status) => {
+    const getViewCounts = vi.fn(async () => ({}));
+    const limiter = { limit: vi.fn(limit) };
+    const app = createTestApp({
+      actor: null,
+      dataService: createDataServiceMock(),
+      viewCountStore: { recordView: async () => undefined, getViewCounts },
+    });
+
+    const response = await app.request(
+      `/api/public/views?resourceType=activity&resourceIds=${IDs.activity}`,
+      { headers: { "cf-connecting-ip": "2001:db8:1:2::9" } },
+      { VIEW_COUNTS_RATE_LIMITER: limiter as never },
+    );
+
+    expect(response.status).toBe(status);
+    expect(getViewCounts).toHaveBeenCalledTimes(status === 200 ? 1 : 0);
+    expect(limiter.limit).toHaveBeenCalledWith({
+      key: expect.stringMatching(/^view-counts:2001:/) as string,
+    });
+  });
+
   it("rate limit을 초과하면 204를 유지하고 두 저장소 모두 갱신하지 않는다", async () => {
     const recordView = vi.fn(async () => undefined);
     const recordPageView = vi.fn(async () => undefined);

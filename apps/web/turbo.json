@@ -5,6 +5,7 @@
       "env": [
         "API_BASE_URL",
         "NEXT_PUBLIC_IMAGE_CDN_BASE_URL",
+        "NEXT_PUBLIC_IMAGE_TRANSFORM_SAME_ORIGIN",
         "NEXT_PUBLIC_SITE_URL",
         "NODE_ENV",
         "NEXT_PUBLIC_SENTRY_DSN",
@@ -21,9 +22,11 @@
         ".env.*",
         "next.config.ts",
         "postcss.config.mjs",
-        "tsconfig.json"
+        "tsconfig.json",
+        "vite.config.ts",
+        "cloudflare.config.ts"
       ],
-      "outputs": [".next/**", "!.next/cache/**"],
+      "outputs": [".cloudflare/output/**", "dist/**"],
       "passThroughEnv": ["SENTRY_AUTH_TOKEN"]
     },
     "dev": {
@@ -57,6 +60,7 @@
         "CI",
         "MOCK_API_PORT",
         "NEXT_PUBLIC_IMAGE_CDN_BASE_URL",
+        "NEXT_PUBLIC_IMAGE_TRANSFORM_SAME_ORIGIN",
         "NEXT_PUBLIC_SITE_URL",
         "NODE_ENV"
       ]
@@ -68,6 +72,7 @@
         "CI",
         "MOCK_API_PORT",
         "NEXT_PUBLIC_IMAGE_CDN_BASE_URL",
+        "NEXT_PUBLIC_IMAGE_TRANSFORM_SAME_ORIGIN",
         "NEXT_PUBLIC_SITE_URL",
         "NODE_ENV"
       ]
@@ -79,6 +84,7 @@
         "CI",
         "MOCK_API_PORT",
         "NEXT_PUBLIC_IMAGE_CDN_BASE_URL",
+        "NEXT_PUBLIC_IMAGE_TRANSFORM_SAME_ORIGIN",
         "NEXT_PUBLIC_SITE_URL",
         "NODE_ENV"
       ]

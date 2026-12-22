@@ -8,7 +8,11 @@ const repositoryRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "..",
 );
-const auditRoot = mkdtempSync(path.join(tmpdir(), "yonyoung-api-audit-"));
+const packageName = process.argv[2];
+if (!packageName) {
+  throw new Error("Usage: node tooling/audit-production.mjs <package name>");
+}
+const auditRoot = mkdtempSync(path.join(tmpdir(), "yonyoung-audit-"));
 
 const run = (args, cwd) => {
   const result = spawnSync("pnpm", args, {
@@ -31,12 +35,12 @@ const run = (args, cwd) => {
 
 try {
   const pruned = run(
-    ["turbo", "prune", "@yonyoung/api", "--out-dir", auditRoot],
+    ["turbo", "prune", packageName, "--out-dir", auditRoot],
     repositoryRoot,
   );
 
   if (pruned) {
-    run(["audit", "--prod", "--audit-level", "critical"], auditRoot);
+    run(["audit", "--prod", "--audit-level", "high"], auditRoot);
   }
 } finally {
   rmSync(auditRoot, { force: true, recursive: true });

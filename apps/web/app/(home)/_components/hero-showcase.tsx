@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { AppImage as Image } from "@/features/media/client/app-image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import type { ApiActivity } from "@yonyoung/contracts";
@@ -194,12 +194,40 @@ function HeroFeaturePoster({
   return (
     <Link
       href={feature.href}
-      className={`group relative flex flex-col bg-(--bg-secondary) focus-visible:outline-none ${HERO_POSTER_BAND_CLASS}`}
+      className={`group relative flex flex-col overflow-hidden bg-(--bg-secondary) focus-visible:outline-none ${HERO_POSTER_BAND_CLASS}`}
       data-testid={feature.testIds.link}
       data-hero-layout="poster"
       aria-label={`${feature.title} 상세 보기`}
     >
-      <div className="public-container flex w-full flex-1 flex-col items-center gap-5 py-6 md:gap-10 md:py-8 md:landscape:flex-row xl:gap-14">
+      {/*
+        띠 전체를 같은 포스터로 흐리게 덮는다. 포스터 장이 전면 사진 장보다 그려지는 면적이 작으면,
+        뒤에 전면 사진 장이 넘어올 때 브라우저가 그 사진을 새 LCP 로 잡는다(수십 초 뒤). 띠를 덮는
+        이 층 덕분에 첫 장이 계속 가장 큰 요소로 남는다. 포스터와 같은 src · sizes 라 같은 변환
+        이미지를 골라 한 번만 받는다. 바탕색을 80% 덮어 글 대비는 바탕 위와 거의 같다.
+      */}
+      {feature.imageUrl ? (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 overflow-hidden"
+          data-image-skeleton=""
+          data-hero-backdrop
+          suppressHydrationWarning
+        >
+          <Image
+            src={feature.imageUrl}
+            alt=""
+            fill
+            priority={imagePriority}
+            fetchPriority={imagePriority ? "high" : undefined}
+            loading={imagePriority ? undefined : "lazy"}
+            unoptimized={shouldUseUnoptimizedImage(feature.imageUrl)}
+            sizes={heroPosterSizes(aspect)}
+            className="scale-110 object-cover blur-2xl"
+          />
+          <div className="absolute inset-0 bg-(--bg-secondary)/80" />
+        </div>
+      ) : null}
+      <div className="public-container relative flex w-full flex-1 flex-col items-center gap-5 py-6 md:gap-10 md:py-8 md:landscape:flex-row xl:gap-14">
         {/*
           바깥 칸이 포스터 자리를 잡고(위아래: 글이 쓰고 남은 높이 전체, 나란히: 포스터 높이 × 비율과
           글 칸 몫을 뺀 폭 중 작은 폭의 포스터 비율 상자), 안쪽 칸이 바깥 칸 안에 들어가는 가장 큰

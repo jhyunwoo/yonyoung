@@ -1,6 +1,7 @@
 import * as Sentry from "@sentry/nextjs";
 import type { Instrumentation } from "next";
 import { logger } from "@/server/observability/logger";
+import { readCorrelationId } from "@/shared/http/correlation-id";
 
 export async function register(): Promise<void> {
   if (process.env.NEXT_RUNTIME === "nodejs") {
@@ -42,7 +43,11 @@ const pickLoggedHeaders = (
 ): Record<string, string | string[]> => {
   const picked: Record<string, string | string[]> = {};
   for (const name of LOGGED_REQUEST_HEADERS) {
-    const value = headers[name];
+    const rawValue = headers[name];
+    const value =
+      name.startsWith("x-") && typeof rawValue === "string"
+        ? readCorrelationId(rawValue)
+        : rawValue;
     if (value !== undefined) {
       picked[name] = value;
     }

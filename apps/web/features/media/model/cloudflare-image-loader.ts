@@ -41,7 +41,20 @@ export type CloudflareTransformOptions = {
   format?: "auto" | "jpeg";
   /** 기본 `scale-down` — 원본보다 키우지 않는다. 고정 비율 카드는 `cover`로 채운다. */
   fit?: "scale-down" | "cover";
+  /**
+   * true 면 사이트와 같은 오리진의 상대 URL(`/cdn-cgi/image/<옵션>/<R2 절대 URL>`)을 만든다.
+   * 브라우저가 이미지를 HTML 과 같은 연결로 받아, R2 도메인에 새 연결(DNS·TCP·TLS)을 열지 않는다.
+   * 서버가 직접 받는 URL(OG 이미지)은 절대 URL 이어야 하므로 쓰지 않는다.
+   */
+  sameOrigin?: boolean;
 };
+
+/**
+ * 운영 빌드에서만 "true" 다. 사이트 도메인(Cloudflare 존)의 Image Transformations 가 R2 커스텀
+ * 도메인의 원본을 변환한다. 로컬 dev·e2e 에는 /cdn-cgi/image 가 없어 R2 도메인으로 직접 간다.
+ */
+const IMAGE_TRANSFORM_SAME_ORIGIN =
+  process.env.NEXT_PUBLIC_IMAGE_TRANSFORM_SAME_ORIGIN === "true";
 
 const trimTrailingSlash = (value: string): string => value.replace(/\/+$/, "");
 
@@ -135,7 +148,9 @@ export const buildCloudflareTransformUrl = (
     `quality=${options.quality ?? DEFAULT_QUALITY}`,
   ].join(",");
 
-  return `${normalizedBaseUrl}/cdn-cgi/image/${transformOptions}/${objectPath}`;
+  return options.sameOrigin
+    ? `/cdn-cgi/image/${transformOptions}/${normalizedBaseUrl}/${objectPath}`
+    : `${normalizedBaseUrl}/cdn-cgi/image/${transformOptions}/${objectPath}`;
 };
 
 /**
@@ -166,3 +181,67 @@ export const buildImageUrl = (
 export default function cloudflareImageLoader(params: ImageLoaderParams): string {
   return buildImageUrl(params, process.env.NEXT_PUBLIC_IMAGE_CDN_BASE_URL);
 }
+
+/**
+ * 변환 후보 폭. next.config.ts 의 images.deviceSizes·imageSizes 도 이 값을 쓴다.
+ * 750 은 흔한 모바일(폭 412 × DPR 1.75 ≈ 720)의 전면 사진과 카드(≈ 650)가 828 을 받지 않게 한다.
+ */
+export const IMAGE_DEVICE_SIZES = [640, 750, 828, 1080, 1440, 1920] as const;
+export const IMAGE_SIZES = [128, 256, 384] as const;
+const ALL_IMAGE_WIDTHS = [...IMAGE_SIZES, ...IMAGE_DEVICE_SIZES];
+
+export type CdnImageInput = {
+  src: string;
+  width?: number;
+  sizes?: string;
+  fill?: boolean;
+  quality?: number;
+};
+
+export type CdnImageAttributes = {
+  src: string;
+  srcSet: string;
+  sizes: string | undefined;
+};
+
+const nearestConfiguredWidth = (target: number): number =>
+  ALL_IMAGE_WIDTHS.find((width) => width >= target) ?? ALL_IMAGE_WIDTHS.at(-1)!;
+
+/**
+ * resolveCdnImageAttributes R2 이미지에 줄 `<img>` 의 src·srcSet·sizes 를 만듭니다.
+ * @returns 변환 대상이 아니거나 CDN 이 설정되지 않았으면 null 을 반환합니다.
+ * @remarks vinext 는 next.config 의 images.loaderFile 을 무시하고 로더를 폭 하나로만 불러
+ * srcSet 을 만들지 않는다. 그래서 Next 의 전역 로더가 만들던 srcSet 을 여기서 같은 규칙으로 만든다:
+ * sizes(또는 fill)가 있으면 모든 설정 폭의 w 서술자, 폭만 있으면 1x·2x 서술자. src 는 마지막 후보다.
+ */
+export const resolveCdnImageAttributes = (
+  input: CdnImageInput,
+  cdnBaseUrl: string | null | undefined,
+  sameOrigin: boolean = IMAGE_TRANSFORM_SAME_ORIGIN,
+): CdnImageAttributes | null => {
+  const sizes = input.sizes ?? (input.fill ? "100vw" : undefined);
+  const candidates: Array<[width: number, descriptor: string]> =
+    sizes !== undefined || input.width === undefined
+      ? ALL_IMAGE_WIDTHS.map((width) => [width, `${width}w`])
+      : [
+          [nearestConfiguredWidth(input.width), "1x"],
+          [nearestConfiguredWidth(input.width * 2), "2x"],
+        ];
+
+  const entries: string[] = [];
+  let src = "";
+  for (const [width, descriptor] of candidates) {
+    const url = buildCloudflareTransformUrl(input.src, cdnBaseUrl, {
+      width,
+      quality: input.quality,
+      sameOrigin,
+    });
+    if (!url) {
+      return null;
+    }
+    entries.push(`${url} ${descriptor}`);
+    src = url;
+  }
+
+  return { src, srcSet: entries.join(", "), sizes };
+};

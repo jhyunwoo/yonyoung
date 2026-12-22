@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { resolveCorrelationId } from "@/shared/http/correlation-id";
 
 /**
  * 대시보드 요청의 추적 헤더 전파 담당.
@@ -74,21 +75,9 @@ const redirectToSignIn = (
   return response;
 };
 
-const ensureCorrelationId = (
-  request: NextRequest,
-  headerName: "x-request-id" | "x-trace-id",
-): string => {
-  const incoming = request.headers.get(headerName)?.trim();
-  if (incoming) {
-    return incoming;
-  }
-
-  return crypto.randomUUID();
-};
-
 export function proxy(request: NextRequest): NextResponse {
-  const requestId = ensureCorrelationId(request, "x-request-id");
-  const traceId = ensureCorrelationId(request, "x-trace-id");
+  const requestId = resolveCorrelationId(request.headers.get("x-request-id"));
+  const traceId = resolveCorrelationId(request.headers.get("x-trace-id"));
 
   if (!hasSessionCookie(request)) {
     return redirectToSignIn(request, requestId, traceId);

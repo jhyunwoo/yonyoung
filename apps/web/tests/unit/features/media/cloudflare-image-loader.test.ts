@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildCloudflareTransformUrl,
   buildImageUrl,
+  resolveCdnImageAttributes,
 } from "@/features/media/model/cloudflare-image-loader";
 
 const CDN_BASE_URL = "https://storage.yonyoung.moveto.kr";
@@ -191,6 +192,59 @@ describe("buildImageUrl", () => {
 
     it.each(everySrc)("src=%s (CDN 미설정)", (src) => {
       expect(buildImageUrl({ src, width: 640 }, undefined)).not.toContain("/_next/image");
+    });
+  });
+});
+
+describe("resolveCdnImageAttributes", () => {
+  const PROXY_SRC = `/api/public/media/${OBJECT_KEY}?sig=abc123`;
+  const variant = (width: number) =>
+    `${CDN_BASE_URL}/cdn-cgi/image/format=auto,fit=scale-down,metadata=none,onerror=redirect,width=${width},quality=75/${OBJECT_KEY}`;
+  const ALL_WIDTHS = [128, 256, 384, 640, 750, 828, 1080, 1440, 1920];
+
+  it("sizes 가 있으면 설정된 모든 폭으로 w 서술자 srcSet 을 만들고 src 는 가장 큰 변환본이다", () => {
+    expect(
+      resolveCdnImageAttributes({ src: PROXY_SRC, sizes: "50vw" }, CDN_BASE_URL),
+    ).toEqual({
+      src: variant(1920),
+      srcSet: ALL_WIDTHS.map((width) => `${variant(width)} ${width}w`).join(", "),
+      sizes: "50vw",
+    });
+  });
+
+  it("fill 이고 sizes 가 없으면 sizes 를 100vw 로 둔다", () => {
+    expect(
+      resolveCdnImageAttributes({ src: PROXY_SRC, fill: true }, CDN_BASE_URL)?.sizes,
+    ).toBe("100vw");
+  });
+
+  it("폭만 있으면 1x·2x 에 맞는 가장 가까운 설정 폭으로 x 서술자 srcSet 을 만든다", () => {
+    expect(
+      resolveCdnImageAttributes({ src: PROXY_SRC, width: 300 }, CDN_BASE_URL),
+    ).toEqual({
+      src: variant(640),
+      srcSet: `${variant(384)} 1x, ${variant(640)} 2x`,
+      sizes: undefined,
+    });
+  });
+
+  it("변환 대상이 아니거나 CDN 이 없으면 null 이다", () => {
+    expect(
+      resolveCdnImageAttributes({ src: "/logo.png", width: 100 }, CDN_BASE_URL),
+    ).toBeNull();
+    expect(resolveCdnImageAttributes({ src: PROXY_SRC, width: 100 }, "")).toBeNull();
+  });
+
+  it("sameOrigin 이면 사이트 오리진의 /cdn-cgi/image 로 R2 절대 URL 을 변환하는 상대 URL 을 만든다", () => {
+    const sameOriginVariant = (width: number) =>
+      `/cdn-cgi/image/format=auto,fit=scale-down,metadata=none,onerror=redirect,width=${width},quality=75/${CDN_BASE_URL}/${OBJECT_KEY}`;
+
+    expect(
+      resolveCdnImageAttributes({ src: PROXY_SRC, width: 300 }, CDN_BASE_URL, true),
+    ).toEqual({
+      src: sameOriginVariant(640),
+      srcSet: `${sameOriginVariant(384)} 1x, ${sameOriginVariant(640)} 2x`,
+      sizes: undefined,
     });
   });
 });

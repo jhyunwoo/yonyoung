@@ -15,7 +15,7 @@ import {
  * 테마 모드 상태와 `<html>` 동기화를 담당한다.
  *
  * 서버 렌더 시점에는 저장된 값을 알 수 없으므로 "system"으로 시작하고, 마운트 후
- * 실제 값으로 맞춘다. 깜빡임은 `public/theme-init.js`가 hydration 전에 같은 값을
+ * 실제 값으로 맞춘다. 깜빡임은 `app/_components/theme-init-script.tsx`가 hydration 전에 같은 값을
  * 적용해 두는 것으로 막는다 — 그래서 여기서는 dataset에 이미 확정된 테마가 있으면
  * 그것을 우선한다.
  */

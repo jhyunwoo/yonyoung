@@ -7,7 +7,6 @@ import {
 } from "../../shared/authorization/policy";
 import type { Actor } from "../../shared/authorization/types";
 import { AppError } from "../../shared/errors/AppError";
-import { readBeforeUploadCleanup } from "../../shared/storage/upload-cleanup";
 import type { AuditRepository } from "../audit/audit.model";
 import {
   readChangedFields,
@@ -27,6 +26,8 @@ import {
   canReadAllUsers,
   readActorGenerationIdSet,
   readTargetGenerationIds,
+  addsForeignUploadKey,
+  readOwnUploadKeys,
   readUserUploadValues,
   sanitizeUserUrlFields,
 } from "./user.policy";
@@ -270,16 +271,23 @@ export const updateOwnProfile = async (
 
   const dataService = ports.getData();
   const before =
-    input.image !== undefined || input.showcaseImageUrls !== undefined
-      ? await readBeforeUploadCleanup(() => dataService.getUserById(id))
+    input.image !== undefined ||
+    input.showcaseImageUrls !== undefined ||
+    input.personalLink !== undefined
+      ? await dataService.getUserById(id)
       : null;
+  if (addsForeignUploadKey(id, before, input)) {
+    throw AppError.badRequest(
+      "프로필에는 본인이 올린 파일의 주소만 넣을 수 있습니다.",
+    );
+  }
   const data = await dataService.updateUser(id, input);
   if (!data) {
     throw AppError.notFound();
   }
   await ports.scheduleUploadCleanup(
-    readUserUploadValues(before),
-    readUserUploadValues(data),
+    readOwnUploadKeys(before),
+    readOwnUploadKeys(data),
   );
   await recordAuditLog({
     dataService,

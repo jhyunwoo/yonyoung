@@ -1,4 +1,6 @@
 import "server-only";
+
+import { apiFetch } from "@/server/http/api-fetch";
 import {
   asRecord,
   clearTimeoutController,
@@ -152,7 +154,7 @@ export const fetchSessionFromApi = async (
   const { controller, timeoutId } = createTimeoutController(SESSION_REQUEST_TIMEOUT_MS);
 
   const requestSession = () =>
-    fetch(`${getApiBaseUrl()}${SESSION_PATH}`, {
+    apiFetch(`${getApiBaseUrl()}${SESSION_PATH}`, {
       method: "GET",
       headers,
       cache: "no-store",

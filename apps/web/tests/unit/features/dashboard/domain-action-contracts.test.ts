@@ -81,9 +81,14 @@ import {
   updateLinktreeAction,
   updateLinktreeItemAction,
 } from "@/features/dashboard/actions/linktree";
+import {
+  deleteMcpClientAction,
+  deleteMcpRegistrationAction,
+} from "@/features/dashboard/actions/mcp";
 import { upsertCurrentRecruitingPlanAction } from "@/features/dashboard/actions/recruiting";
 import { updateGraduationSnapAction } from "@/features/dashboard/actions/graduation-snap";
 import { apiGraduationSnapSchema } from "@yonyoung/contracts/graduation-snap";
+import { apiMcpRegistrationRemovalSchema } from "@yonyoung/contracts/mcp";
 import { updateSiteSettingsAction } from "@/features/dashboard/actions/site-settings";
 
 const lastRequest = (): CapturedWriteRequest => {
@@ -139,6 +144,24 @@ type ActionContract = {
 };
 
 const actionContracts: ActionContract[] = [
+  {
+    name: "내 앱 삭제",
+    invoke: () => deleteMcpRegistrationAction("client/1"),
+    path: "/mcp/connections/client%2F1/registration",
+    method: "DELETE",
+    accessScope: "verified_member",
+    tags: [],
+    responseSchema: apiMcpRegistrationRemovalSchema,
+  },
+  {
+    name: "등록된 앱 삭제",
+    invoke: () => deleteMcpClientAction("client/1"),
+    path: "/mcp/clients/client%2F1",
+    method: "DELETE",
+    accessScope: "president",
+    tags: [],
+    responseSchema: noContentSchema,
+  },
   {
     name: "활동 생성",
     invoke: () => createActivityAction(activityInput),

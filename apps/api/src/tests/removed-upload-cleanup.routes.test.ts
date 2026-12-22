@@ -4,6 +4,7 @@ import {
   createDataServiceMock,
   createGraduationSnap,
   createTestApp,
+  createUser,
   IDs,
 } from "./test-helpers";
 
@@ -17,8 +18,8 @@ const KEYS = {
   inline: "activities/user-1/detail/dddd-inline.jpg",
   attachment: "site/user-1/file/eeee-doc.pdf",
   profile: "users/user-2/profile/ffff-me.jpg",
-  showcaseKept: "users/user-2/profile/gggg-kept.jpg",
-  showcaseRemoved: "users/user-2/profile/hhhh-removed.jpg",
+  showcaseKept: `users/${IDs.member}/profile/gggg-kept.jpg`,
+  showcaseRemoved: `users/${IDs.member}/profile/hhhh-removed.jpg`,
 };
 
 const ACTIVITY_ID = "20000000-0000-4000-8000-000000000001";
@@ -198,6 +199,207 @@ describe("삭제·교체된 업로드 파일의 즉시 정리", () => {
     expect(cleanedKeys()).toEqual([KEYS.showcaseRemoved]);
   });
 
+  describe("본인 프로필 수정", () => {
+    const ownKey = (token: string) => `users/${IDs.member}/profile/${token}`;
+    const patchOwnImage = async (
+      currentImage: string,
+      env: Record<string, unknown> = {},
+    ) => {
+      const member = {
+        ...createUser({ id: IDs.member, role: "unverified" }),
+        image: currentImage,
+        showcaseImageUrls: [],
+      };
+      const { app, cleanedKeys } = createCleanupApp("unverified", IDs.member, {
+        getUserById: async () => member as never,
+        updateUser: async () => ({ ...member, image: null }) as never,
+      });
+      const response = await app.request(
+        `/api/users/${IDs.member}`,
+        {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ image: null }),
+        },
+        env,
+      );
+      expect(response.status).toBe(200);
+      return cleanedKeys();
+    };
+
+    it("본인이 올린 파일만 정리 대상으로 넘긴다", async () => {
+      expect(await patchOwnImage(signedUrl(ownKey("aaaa-me.jpg")))).toEqual([
+        ownKey("aaaa-me.jpg"),
+      ]);
+      expect(await patchOwnImage(signedUrl(KEYS.cover))).toEqual([]);
+      expect(await patchOwnImage(signedUrl(KEYS.profile))).toEqual([]);
+    });
+
+    it("주소 하나에 키를 여러 개 넣어도 하나만 넘긴다", async () => {
+      const packed = Array.from({ length: 50 }, (_, index) =>
+        ownKey(`${index}`),
+      ).join(",");
+
+      expect(await patchOwnImage(`https://x.example/${packed}`)).toHaveLength(
+        1,
+      );
+    });
+
+    // 회원 행에 적힌 키는 "쓰는 중"으로 세므로, 남의 키를 적어 두면 관리자가 지운 파일이 남는다.
+    it("남이 올린 파일 주소는 새로 넣을 수 없고, 이미 쓰던 것은 그대로 둘 수 있다", async () => {
+      const member = {
+        ...createUser({ id: IDs.member, role: "unverified" }),
+        image: signedUrl(KEYS.profile),
+        showcaseImageUrls: [],
+      };
+      const { app } = createCleanupApp("unverified", IDs.member, {
+        getUserById: async () => member as never,
+        updateUser: async () => member as never,
+      });
+      const FOREIGN_KEYS = [
+        "activities/user-1/cover/3f6c8a2e-5b1d-4c7e-9a4f-2d8e6b1c0a71-cover.jpg",
+        // 옛 업로드의 파일명은 밀리초 시각으로 시작한다.
+        "exhibitions/user-1/detail/1757900000000-1.jpg",
+      ];
+      const patch = async (body: Record<string, unknown>) =>
+        (
+          await app.request(`/api/users/${IDs.member}`, {
+            method: "PATCH",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(body),
+          })
+        ).status;
+
+      for (const key of FOREIGN_KEYS) {
+        expect(await patch({ image: signedUrl(key) })).toBe(400);
+        expect(await patch({ showcaseImageUrls: [signedUrl(key)] })).toBe(400);
+        expect(await patch({ personalLink: signedUrl(key) })).toBe(400);
+        expect(
+          await patch({ personalLink: `https://example.com/?k=${encodeURIComponent(key)}` }),
+        ).toBe(400);
+        // 정리는 부분 문자열로 참조를 찾으므로, 내 키 모양 안에 겹쳐 넣은 키도 참조가 된다.
+        expect(
+          await patch({ image: `https://example.com/users/${IDs.member}/profile/${key}` }),
+        ).toBe(400);
+      }
+      expect(await patch({ image: signedUrl(KEYS.profile) })).toBe(200);
+      expect(await patch({ image: signedUrl(ownKey("aaaa-me.jpg")) })).toBe(
+        200,
+      );
+      expect(await patch({ personalLink: "https://example.com/me" })).toBe(200);
+    });
+
+    it.each([
+      "https://www.example-museum.kr/exhibitions/2026/detail/spring",
+      "https://sites.google.com/site/kimphoto/home/gallery",
+      "https://www.strava.com/activities/123/photos/1",
+      "https://photo.example/website/kim/works/2026",
+    ])("주소 모양이 파일 키와 비슷한 개인 링크도 저장한다: %s", async (personalLink) => {
+      const member = createUser({ id: IDs.member, role: "regular_member" });
+      const { app } = createCleanupApp("regular_member", IDs.member, {
+        getUserById: async () => member as never,
+        updateUser: async () => member as never,
+      });
+
+      const response = await app.request(`/api/users/${IDs.member}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ personalLink }),
+      });
+      expect(response.status).toBe(200);
+    });
+
+    // 수정 전 값을 모르면 회장단이 올려 준 사진을 남의 파일로 잘못 거절한다.
+    it("수정 전 값을 읽지 못하면 저장하지 않고 서버 오류를 돌려준다", async () => {
+      const updateUser = vi.fn(async () => null);
+      const { app } = createCleanupApp("regular_member", IDs.member, {
+        getUserById: async () => {
+          throw new Error("D1 unavailable");
+        },
+        updateUser,
+      });
+
+      const response = await app.request(`/api/users/${IDs.member}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ image: signedUrl(KEYS.profile) }),
+      });
+      expect(response.status).toBe(500);
+      expect(updateUser).not.toHaveBeenCalled();
+    });
+
+    it("이미 쓰던 남의 파일 주소는 개인 링크만 보내도 다시 저장된다", async () => {
+      const personalLink = signedUrl(
+        "users/user-2/profile/3f6c8a2e-5b1d-4c7e-9a4f-2d8e6b1c0a71-me.jpg",
+      );
+      const member = {
+        ...createUser({ id: IDs.member, role: "regular_member" }),
+        personalLink,
+      };
+      const { app } = createCleanupApp("regular_member", IDs.member, {
+        getUserById: async () => member as never,
+        updateUser: async () => member as never,
+      });
+
+      const response = await app.request(`/api/users/${IDs.member}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ personalLink }),
+      });
+      expect(response.status).toBe(200);
+    });
+
+    it("수정 한도를 확인하지 못하면 저장을 막지 않는다", async () => {
+      const member = createUser({ id: IDs.member, role: "regular_member" });
+      const { app } = createCleanupApp("regular_member", IDs.member, {
+        getUserById: async () => member as never,
+        updateUser: async () => member as never,
+      });
+
+      const response = await app.request(
+        `/api/users/${IDs.member}`,
+        {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ personalLink: null }),
+        },
+        {
+          PROFILE_UPLOAD_RATE_LIMITER: {
+            limit: async () => {
+              throw new Error("limiter unavailable");
+            },
+          } as never,
+        },
+      );
+      expect(response.status).toBe(200);
+    });
+
+    // 수정 한 번마다 감사 기록 한 줄이 영구히 남고, 파일 정리는 참조 테이블을 모두 읽는다.
+    it("본인 수정이 한도를 넘으면 저장하지 않고 429를 돌려준다", async () => {
+      const limit = vi.fn(async () => ({ success: false }));
+      const updateUser = vi.fn(async () => null);
+      const { app } = createCleanupApp("unverified", IDs.member, {
+        updateUser,
+      });
+
+      const response = await app.request(
+        `/api/users/${IDs.member}`,
+        {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ personalLink: null }),
+        },
+        { PROFILE_UPLOAD_RATE_LIMITER: { limit } as never },
+      );
+
+      expect(response.status).toBe(429);
+      expect(updateUser).not.toHaveBeenCalled();
+      expect(limit).toHaveBeenCalledWith({
+        key: `profile-update:${IDs.member}`,
+      });
+    });
+  });
+
   it("정리가 실패해도 삭제 요청은 성공한다", async () => {
     const app = createTestApp({
       actor: createActor("manager", IDs.manager),
@@ -294,7 +496,10 @@ describe("삭제·교체된 업로드 파일의 즉시 정리", () => {
     const response = await app.request("/api/graduation-snap", {
       method: "PATCH",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ expectedVersion: content.version, title: "새 제목" }),
+      body: JSON.stringify({
+        expectedVersion: content.version,
+        title: "새 제목",
+      }),
     });
 
     expect(response.status).toBe(200);

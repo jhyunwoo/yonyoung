@@ -1,9 +1,12 @@
 /* eslint-disable @next/next/no-img-element -- next/og(satori)는 raw <img>만 그릴 수 있다. next/image는 이 렌더러에서 동작하지 않는다. */
 import "server-only";
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
-import { cacheLife } from "next/cache";
 import { ImageResponse } from "next/og";
+// 사이트와 같은 IBM Plex Sans KR. satori 는 woff2 를 못 읽어 `pnpm fonts:sync` 가 전체 woff 를 함께 싣는다.
+// Worker에는 파일 시스템이 없으므로 폰트·로고는 빌드할 때 번들에 넣는다(`?inline` = data URI).
+import regularFontDataUrl from "@/public/fonts/ibm-plex-sans-kr/IBMPlexSansKR-Regular.woff?inline";
+import boldFontDataUrl from "@/public/fonts/ibm-plex-sans-kr/IBMPlexSansKR-Bold.woff?inline";
+import blackLogoDataUrl from "@/public/yonyoung-logo-black.png?inline";
+import whiteLogoDataUrl from "@/public/yonyong-logo-white.png?inline";
 
 /** Open Graph 권장 크기. 각 opengraph-image 라우트가 `size`로 그대로 내보낸다. */
 export const OG_IMAGE_SIZE = {
@@ -20,8 +23,6 @@ const MAX_TITLE_LENGTH = 42;
 const MAX_DESCRIPTION_LENGTH = 96;
 const MAX_META_LENGTH = 64;
 
-// 사이트와 같은 IBM Plex Sans KR. satori 는 woff2 를 못 읽어 `pnpm fonts:sync` 가 전체 woff 를 함께 싣는다.
-const FONT_DIR = join("public", "fonts", "ibm-plex-sans-kr");
 const FONT_FAMILY = "IBM Plex Sans KR";
 
 const truncateOgText = (value: string, maxLength: number): string => {
@@ -33,47 +34,36 @@ const truncateOgText = (value: string, maxLength: number): string => {
   return `${trimmed.slice(0, maxLength - 1)}…`;
 };
 
-/**
- * 로컬 자산은 요청과 무관하므로 data URI로 인라인한다.
- * 예전 구현은 `headers()`로 요청 origin을 만들어 로고를 HTTP로 가져왔는데, 그 때문에
- * OG 라우트가 요청 시점 렌더링으로 고정돼 크롤러가 올 때마다 오리진에서 PNG를 구웠다.
- */
-const readLogoDataUrl = async (fileName: string): Promise<string> => {
-  const bytes = await readFile(join(process.cwd(), "public", fileName), "base64");
-  return `data:image/png;base64,${bytes}`;
-};
-
-// "use cache" 는 반환값을 직렬화하므로, 예전 fetch 결과처럼 ArrayBuffer 로 넘긴다.
-const readFont = async (fileName: string): Promise<ArrayBuffer> => {
-  const bytes = await readFile(join(process.cwd(), FONT_DIR, fileName));
-  return bytes.buffer.slice(
-    bytes.byteOffset,
-    bytes.byteOffset + bytes.byteLength,
-  ) as ArrayBuffer;
+const dataUrlToArrayBuffer = (dataUrl: string): ArrayBuffer => {
+  const binary = atob(dataUrl.slice(dataUrl.indexOf(",") + 1));
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+  return bytes.buffer;
 };
 
 /**
- * 폰트와 로고를 한 번 읽어 캐시한다.
- *
- * 반드시 `"use cache"` 안에서 읽어야 한다. 게시물 OG 라우트는 빌드 뒤 새 id의 첫 요청을
- * 프리렌더로 처리하는데, 프리렌더는 캐시가 채워지길 기다린 뒤 한 번 더 실행하고 두 번째
- * 실행이 한 틱 안에 끝나지 않으면 `used IO that was not cached`로 500이 된다. 예전처럼
- * 모듈 스코프 프로미스로 읽으면 프리렌더가 그 I/O를 추적하지 못해 기다리지 않으므로,
- * 서버가 막 뜬 뒤 첫 OG 요청이 폰트를 받는 동안 두 번째 실행에 들어가 실패했다.
+ * 폰트와 로고는 번들에 들어 있어 I/O 없이 얻는다. 디코딩은 isolate당 한 번만 한다.
+ * 로고는 satori 가 data URI 를 그대로 그리므로 디코딩하지 않는다.
  */
-const loadOgAssets = async () => {
-  "use cache";
+let ogAssets:
+  | {
+      regularFont: ArrayBuffer;
+      boldFont: ArrayBuffer;
+      blackLogo: string;
+      whiteLogo: string;
+    }
+  | undefined;
 
-  const [regularFont, boldFont, blackLogo, whiteLogo] = await Promise.all([
-    readFont("IBMPlexSansKR-Regular.woff"),
-    readFont("IBMPlexSansKR-Bold.woff"),
-    readLogoDataUrl("yonyoung-logo-black.png"),
-    readLogoDataUrl("yonyong-logo-white.png"),
-  ]);
-
-  cacheLife("max");
-
-  return { regularFont, boldFont, blackLogo, whiteLogo };
+const loadOgAssets = () => {
+  ogAssets ??= {
+    regularFont: dataUrlToArrayBuffer(regularFontDataUrl),
+    boldFont: dataUrlToArrayBuffer(boldFontDataUrl),
+    blackLogo: blackLogoDataUrl,
+    whiteLogo: whiteLogoDataUrl,
+  };
+  return ogAssets;
 };
 
 const toKoreanFonts = (regularFont: ArrayBuffer, boldFont: ArrayBuffer) => [
@@ -344,7 +334,7 @@ const TextCard = ({
  * @remarks 요청 시점 API를 쓰지 않으므로 이 라우트들은 빌드 시점에 PNG로 구워집니다.
  */
 export const renderOgCard = async (input: OgCardInput): Promise<ImageResponse> => {
-  const { regularFont, boldFont, blackLogo, whiteLogo } = await loadOgAssets();
+  const { regularFont, boldFont, blackLogo, whiteLogo } = loadOgAssets();
   const fonts = toKoreanFonts(regularFont, boldFont);
 
   const title = truncateOgText(input.title, MAX_TITLE_LENGTH);

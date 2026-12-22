@@ -92,4 +92,21 @@ describe("Better Auth 기본 엔드포인트 노출", () => {
     };
     expect(options.disabledPaths).toContain("/oauth2/create-client");
   });
+
+  it("쓰지 않는 Google 계정 연결·토큰 조회 엔드포인트를 비활성화한다", () => {
+    createHooks();
+
+    const options = betterAuthMock.mock.calls[0]?.[0] as {
+      disabledPaths: string[];
+    };
+    expect(options.disabledPaths).toEqual(
+      expect.arrayContaining([
+        "/link-social",
+        "/unlink-account",
+        "/get-access-token",
+        "/refresh-token",
+        "/account-info",
+      ]),
+    );
+  });
 });

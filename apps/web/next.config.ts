@@ -1,5 +1,9 @@
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
+import {
+  IMAGE_DEVICE_SIZES,
+  IMAGE_SIZES,
+} from "./features/media/model/cloudflare-image-loader";
 
 const isProduction = process.env.NODE_ENV === "production";
 const DEFAULT_PUBLIC_MEDIA_IMAGE_ORIGINS = [
@@ -13,7 +17,15 @@ type RemoteImagePattern = {
   pathname: string;
   port?: string;
 };
-const CSP_CONNECT_SOURCES = ["'self'", "https://*.r2.cloudflarestorage.com"];
+// Cloudflare Web Analytics: 존에서 자동으로 넣는 비콘 스크립트와 그 전송 주소. 예전에는 CSP 가
+// 막아 비콘이 매번 실패했다.
+const CLOUDFLARE_WEB_ANALYTICS_SCRIPT = "https://static.cloudflareinsights.com";
+const CLOUDFLARE_WEB_ANALYTICS_ENDPOINT = "https://cloudflareinsights.com";
+const CSP_CONNECT_SOURCES = [
+  "'self'",
+  "https://*.r2.cloudflarestorage.com",
+  CLOUDFLARE_WEB_ANALYTICS_ENDPOINT,
+];
 // Permit only the configured ingest origin; never widen connect-src to all HTTPS.
 if (process.env.NEXT_PUBLIC_SENTRY_DSN) {
   // 잘못된 DSN 하나로 설정 로드(=빌드 전체)가 실패하지 않게 한다. 이 경우 Sentry 전송만 CSP로 막힌다.
@@ -67,7 +79,7 @@ const contentSecurityPolicy = [
   // 'unsafe-inline'은 cacheComponents(정적 프리렌더)와 nonce 기반 CSP가 호환되지 않아 유지한다.
   // 리치 텍스트는 서버에서 allowlist 필터(FilterXSS)로 정화되므로 실질 XSS 표면은 제한적이다.
   "style-src 'self' 'unsafe-inline'",
-  `script-src 'self' 'unsafe-inline'${!isProduction ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline' ${CLOUDFLARE_WEB_ANALYTICS_SCRIPT}${!isProduction ? " 'unsafe-eval'" : ""}`,
   `connect-src ${CSP_CONNECT_SOURCES.join(" ")}`,
   "worker-src 'self' blob:",
   ...(isProduction ? ["upgrade-insecure-requests"] : []),
@@ -152,8 +164,8 @@ const nextConfig: NextConfig = {
     loaderFile: "./features/media/model/cloudflare-image-loader.ts",
     // 이미지 1장당 생성되는 변환 후보 폭을 줄여 Cloudflare unique transformation 사용량을 억제한다.
     // 기본값은 3840/2048까지 포함해 4K 변환까지 만들어졌다.
-    deviceSizes: [640, 828, 1080, 1440, 1920],
-    imageSizes: [128, 256, 384],
+    deviceSizes: [...IMAGE_DEVICE_SIZES],
+    imageSizes: [...IMAGE_SIZES],
     // Next 이미지 설정의 기본 캐시 정책을 명시적으로 유지한다.
     minimumCacheTTL: 2678400,
     formats: ["image/avif", "image/webp"],
@@ -194,11 +206,10 @@ const nextConfig: NextConfig = {
         headers: securityHeaders,
       },
       {
-        // public/ 의 기본값 max-age=0 이면 렌더 차단 스크립트인 theme-init.js 와 로고를
-        // 페이지마다 재검증한다(SEO 감사). 파일명에 해시가 없어 배포 후 낡은 사본이 오래
+        // public/ 의 기본값 max-age=0 이면 로고와 아이콘을 페이지마다 재검증한다(SEO 감사). 파일명에 해시가 없어 배포 후 낡은 사본이 오래
         // 남지 않도록 1시간만 신선하게 두고, 그 뒤 하루는 쓰면서 뒤에서 갱신한다.
         source:
-          "/:file(theme-init\\.js|yonyoung-logo-black\\.png|yonyong-logo-white\\.png|apple-touch-icon\\.png|android-chrome-\\d+x\\d+\\.png|favicon-\\d+x\\d+\\.png)",
+          "/:file(yonyoung-logo-black\\.png|yonyong-logo-white\\.png|apple-touch-icon\\.png|android-chrome-\\d+x\\d+\\.png|favicon-\\d+x\\d+\\.png)",
         headers: [
           {
             key: "Cache-Control",

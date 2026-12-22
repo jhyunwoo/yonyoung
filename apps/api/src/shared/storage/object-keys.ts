@@ -9,6 +9,10 @@ export const UPLOAD_LIMITS = {
   // 프로필·대표 사진은 임원이 아닌 일반 회원도 올린다. 1GiB를 그대로 허용하면 회원 한 명이
   // 10번의 업로드로 공용 버킷(10GiB)을 채워 모든 업로드를 막을 수 있다.
   maxProfileImageBytes: 50 * 1024 * 1024,
+  // 회원 한 명이 users/ 아래에 둘 수 있는 총량과 개수. 프로필 1장과 대표 사진 10장을 모두 최대
+  // 크기로 올려도 550MiB라 정상 사용은 닿지 않는다. 진행 중인 예약(회원별 최대 1GiB)은 따로 센다.
+  maxProfileStorageBytesPerActor: 1024 * 1024 * 1024,
+  maxProfileObjectsPerActor: 500,
   multipartPartSizeBytes: 8 * 1024 * 1024,
   multipartMaxParts: 10_000,
 } as const;
@@ -151,6 +155,22 @@ export const extractManagedObjectKeys = (value: unknown): string[] => {
   }
   return [...keys];
 };
+
+// 파일명은 발급할 때 `<UUID>-`로 시작하게 한다. 옛 업로드는 `<밀리초 시각>-`이다.
+const ISSUED_KEY_PATTERN = new RegExp(
+  `(?=((?:${MANAGED_UPLOAD_RESOURCE_PATHS.join("|")})/[A-Za-z0-9_-]{1,120}/[a-z]+/(?:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}|\\d{13})-[A-Za-z0-9._-]{0,123}))`,
+  "g",
+);
+
+/**
+ * 문자열 안의, 실제로 발급된 형식의 객체 키. 경로 모양만 비슷한 남의 사이트 주소
+ * (`/exhibitions/2026/detail/spring`)는 세지 않고, 다른 키 안에 겹쳐 쓴 키도 찾는다
+ * (삭제 전 참조 확인이 부분 문자열로 찾으므로 겹친 키도 참조가 된다).
+ */
+export const extractIssuedObjectKeys = (value: string): string[] =>
+  [value, safeDecode(value)].flatMap((candidate) =>
+    [...candidate.matchAll(ISSUED_KEY_PATTERN)].map((match) => match[1] ?? ""),
+  );
 
 const collectKeys = (values: readonly unknown[]): Set<string> => {
   const keys = new Set<string>();

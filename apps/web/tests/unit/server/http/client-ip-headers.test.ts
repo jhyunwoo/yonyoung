@@ -8,31 +8,30 @@ const createHeaders = (values: Record<string, string>) => ({
 });
 
 describe("server/http/client-ip-headers readClientIp", () => {
-  it("x-real-ip 를 x-forwarded-for 보다 먼저 보고 앞뒤 공백을 지운다", () => {
+  it("Cloudflare 가 넣는 cf-connecting-ip 를 쓰고 앞뒤 공백을 지운다", () => {
+    expect(readClientIp(createHeaders({ "cf-connecting-ip": " 203.0.113.7 " }))).toBe(
+      "203.0.113.7",
+    );
+  });
+
+  it("방문자가 보낸 x-real-ip·x-forwarded-for 보다 cf-connecting-ip 를 쓴다", () => {
     expect(
       readClientIp(
         createHeaders({
-          "x-real-ip": " 165.132.1.10 ",
-          "x-forwarded-for": "203.0.113.7, 165.132.1.10",
+          "cf-connecting-ip": "203.0.113.7",
+          "x-real-ip": "198.51.100.1",
+          "x-forwarded-for": "198.51.100.2, 10.0.0.1",
         }),
       ),
-    ).toBe("165.132.1.10");
+    ).toBe("203.0.113.7");
   });
 
-  it("x-real-ip 가 없거나 공백뿐이면 x-forwarded-for 의 맨 왼쪽 값을 쓴다", () => {
-    expect(
-      readClientIp(createHeaders({ "x-forwarded-for": " 203.0.113.7 , 10.0.0.1" })),
-    ).toBe("203.0.113.7");
+  it("cf-connecting-ip 가 없으면 x-real-ip·x-forwarded-for 로 대신하지 않고 undefined 다", () => {
     expect(
       readClientIp(
-        createHeaders({ "x-real-ip": "  ", "x-forwarded-for": "203.0.113.7" }),
+        createHeaders({ "x-real-ip": "198.51.100.1", "x-forwarded-for": "198.51.100.2" }),
       ),
-    ).toBe("203.0.113.7");
-  });
-
-  it("cf-connecting-ip 는 읽지 않고, 읽을 헤더가 없으면 undefined 다", () => {
-    expect(readClientIp(createHeaders({ "cf-connecting-ip": "165.132.1.10" }))).toBe(
-      undefined,
-    );
+    ).toBe(undefined);
+    expect(readClientIp(createHeaders({ "cf-connecting-ip": "  " }))).toBe(undefined);
   });
 });

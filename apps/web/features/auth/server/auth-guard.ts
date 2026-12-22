@@ -1,4 +1,6 @@
 import "server-only";
+
+import { apiFetch } from "@/server/http/api-fetch";
 import { cache } from "react";
 import { forbidden, redirect } from "next/navigation";
 import { fetchSessionFromApi } from "@/features/auth/server/auth-server";
@@ -126,7 +128,7 @@ const getCurrentUserMe = cache(async (): Promise<Record<string, unknown> | null>
   const { controller, timeoutId } = createTimeoutController(PROFILE_REQUEST_TIMEOUT_MS);
 
   try {
-    const response = await fetch(`${getApiBaseUrl()}${CURRENT_USER_PATH}`, {
+    const response = await apiFetch(`${getApiBaseUrl()}${CURRENT_USER_PATH}`, {
       method: "GET",
       headers,
       cache: "no-store",
@@ -159,7 +161,7 @@ const getCurrentUserProfile = cache(
     const { controller, timeoutId } = createTimeoutController(PROFILE_REQUEST_TIMEOUT_MS);
 
     try {
-      const userByIdResponse = await fetch(
+      const userByIdResponse = await apiFetch(
         `${getApiBaseUrl()}${USER_PATH_PREFIX}/${encodeURIComponent(session.user.id)}`,
         {
           method: "GET",
@@ -179,7 +181,7 @@ const getCurrentUserProfile = cache(
         return null;
       }
 
-      const usersResponse = await fetch(`${getApiBaseUrl()}${USER_PATH_PREFIX}`, {
+      const usersResponse = await apiFetch(`${getApiBaseUrl()}${USER_PATH_PREFIX}`, {
         method: "GET",
         headers,
         cache: "no-store",

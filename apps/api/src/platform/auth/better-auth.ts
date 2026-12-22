@@ -2,7 +2,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { jwt, openAPI } from "better-auth/plugins";
 import { mcp } from "@better-auth/mcp";
 import { betterAuth } from "better-auth";
-import { APIError } from "better-auth/api";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import * as schema from "../db/schema";
 import { createDb } from "../db/client";
 import type { AppBindings } from "../../shared/env/bindings";
@@ -25,6 +25,34 @@ export const MCP_OAUTH_SCOPES = [
 ];
 const MCP_ACCESS_TOKEN_TTL_SECONDS = 60 * 60;
 const MCP_REFRESH_TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60;
+
+/**
+ * 서명 키로 인증하는 클라이언트(private_key_jwt)는 토큰 요청마다 재사용 방지용 행을 D1에 남기고, 그
+ * 행을 지우는 곳이 없다. 등록은 로그인 없이 열려 있어 누구나 한 번 등록한 뒤 D1에 무제한으로 쓸 수
+ * 있으므로 받지 않는다. Claude·ChatGPT는 none이나 client_secret_post로 등록한다. 등록 스키마가 나중에
+ * 값을 다듬으므로(앞뒤 공백 제거) 막을 값이 아니라 받을 값을 정해 둔다.
+ */
+const CLIENT_AUTH_METHODS = [
+  "none",
+  "client_secret_basic",
+  "client_secret_post",
+] as const;
+
+const rejectKeySignedClientRegistration = createAuthMiddleware(async (ctx) => {
+  const method = (
+    ctx.body as { token_endpoint_auth_method?: unknown } | undefined
+  )?.token_endpoint_auth_method;
+  if (
+    ctx.path === "/oauth2/register" &&
+    method !== undefined &&
+    !(CLIENT_AUTH_METHODS as readonly unknown[]).includes(method)
+  ) {
+    throw new APIError("BAD_REQUEST", {
+      error: "invalid_client_metadata",
+      error_description: `token_endpoint_auth_method must be one of ${CLIENT_AUTH_METHODS.join(", ")}`,
+    });
+  }
+});
 
 const assertSafePublicUserUrls = (user: unknown): void => {
   if (!user || typeof user !== "object") {
@@ -193,7 +221,19 @@ export const createAuthWithEnv = (
     // 학번·연락처를 바꿀 수 있어 막는다. 웹은 이 엔드포인트를 쓰지 않는다.
     // /oauth2/create-client는 로그인한 누구나(승인 대기 포함) OAuth 클라이언트 행을 만들 수 있게
     // 한다. 클라이언트는 익명 등록(/oauth2/register)으로만 만들고, 그 경로는 횟수를 제한한다.
-    disabledPaths: ["/token", "/update-user", "/oauth2/create-client"],
+    // 계정 연결·Google 토큰 조회는 웹이 쓰지 않는다. /link-social은 승인 전 계정도 횟수 제한 없이
+    // D1에 행을 남길 수 있고, 토큰 조회는 훔친 세션으로 Google 토큰까지 얻게 한다.
+    disabledPaths: [
+      "/token",
+      "/update-user",
+      "/oauth2/create-client",
+      "/link-social",
+      "/unlink-account",
+      "/get-access-token",
+      "/refresh-token",
+      "/account-info",
+    ],
+    hooks: { before: rejectKeySignedClientRegistration },
     secret: env.secret,
     trustedOrigins: env.trustedOrigins,
     database: drizzleAdapter(db, {
@@ -301,6 +341,9 @@ export const createAuthWithEnv = (
         // Claude·ChatGPT가 쓰는 DCR. CIMD는 Workers에서 DNS 고정을 보장할 수 없어 쓰지 않는다.
         allowDynamicClientRegistration: true,
         allowUnauthenticatedClientRegistration: true,
+        advertisedMetadata: {
+          token_endpoint_auth_methods_supported: [...CLIENT_AUTH_METHODS],
+        },
         // 등록은 열려 있으므로 돌아갈 주소는 인가 시점에 허용 목록으로 제한한다.
         validateRedirectUri: (uri, _registeredUris, defaultResult) =>
           defaultResult && isAllowedMcpRedirectUri(uri),

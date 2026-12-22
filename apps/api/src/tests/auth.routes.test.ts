@@ -290,4 +290,39 @@ describe("auth routes", () => {
     expect(forwarded.headers.get("sec-fetch-mode")).toBe("navigate");
     expect(forwarded.headers.has("x-forwarded-sec-fetch-mode")).toBe(false);
   });
+
+  // 세션 캐시 쿠키는 로그아웃 뒤에도 최대 5분 유효하다. 쓰기와 인가는 D1의 세션으로 다시 확인한다.
+  it.each([
+    ["POST", "/api/auth/oauth2/consent", false],
+    ["GET", "/api/auth/oauth2/authorize", false],
+    ["GET", "/api/auth/get-session", true],
+  ])("%s %s 요청에 세션 캐시 쿠키를 넘기는지: %s", async (method, path, kept) => {
+    const handler = vi.fn(async (_request: Request) => new Response("ok"));
+    mockCreateAuth.mockReturnValue({ handler } as never);
+    const app = new OpenAPIHono<HonoAppEnv>();
+    registerAuthRoutes(app);
+
+    await app.request(
+      path,
+      {
+        method,
+        headers: {
+          cookie:
+            "__Secure-better-auth.session_token=t; __Secure-better-auth.session_data=d; better-auth.session_data.0=e; __Secure-better-auth.session_data =f;\tbetter-auth.session_data\t=g; better-auth.session_data.0x=h; theme=dark",
+        },
+        ...(method === "POST" ? { body: "{}" } : {}),
+      },
+      bindings,
+    );
+
+    const forwarded = handler.mock.calls[0]![0];
+    expect(forwarded.headers.get("cookie")).toBe(
+      kept
+        ? "__Secure-better-auth.session_token=t; __Secure-better-auth.session_data=d; better-auth.session_data.0=e; __Secure-better-auth.session_data =f;\tbetter-auth.session_data\t=g; better-auth.session_data.0x=h; theme=dark"
+        : "__Secure-better-auth.session_token=t; theme=dark",
+    );
+    if (method === "POST") {
+      expect(await forwarded.text()).toBe("{}");
+    }
+  });
 });

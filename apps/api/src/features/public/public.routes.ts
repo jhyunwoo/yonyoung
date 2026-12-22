@@ -51,6 +51,7 @@ import {
   verifySignedPublicObjectSignature,
 } from "../../shared/storage/public-object-signature";
 import { AppError } from "../../shared/errors/AppError";
+import { resolveTrustedClientIp } from "../../shared/http/client-ip";
 import { readValidated } from "../../shared/http/validated-input";
 import {
   buildAttachmentDownloadName,
@@ -239,6 +240,7 @@ const getViewCountsRoute = createRoute({
   responses: {
     200: dataResponse(ApiViewCountsResponseSchema, "조회수 일괄 조회 성공"),
     400: errorResponses[400],
+    429: errorResponses[429],
   },
 });
 
@@ -273,6 +275,15 @@ export const registerPublicRoutes = (
     });
     if (!isValidSignature) {
       throw AppError.notFound();
+    }
+
+    // 서명은 객체 키만 덮는다. 쿼리를 덧붙이거나 경로를 다르게 인코딩한 주소는 매번 새 캐시 항목이
+    // 되어 요청마다 R2를 읽으므로, 발급한 형태의 주소로 돌려보낸다.
+    const requestUrl = new URL(c.req.url);
+    const canonicalUrl = `/api/public/media/${objectKey}?sig=${signature?.trim()}`;
+    if (`${requestUrl.pathname}${requestUrl.search}` !== canonicalUrl) {
+      c.header("Cache-Control", "no-store");
+      return c.redirect(canonicalUrl, 302);
     }
 
     const bucket = resolveR2Bucket(c.env);
@@ -488,6 +499,16 @@ export const registerPublicRoutes = (
       resourceType,
       rawIds,
     );
+
+    // 이 읽기는 캐시가 없어 요청마다 D1을 읽는다. 한도 확인 실패와 바인딩이 없는 환경은 통과시킨다.
+    const admission = await c.env?.VIEW_COUNTS_RATE_LIMITER?.limit({
+      key: `view-counts:${resolveTrustedClientIp(c)}`,
+    }).catch(() => undefined);
+    if (admission?.success === false) {
+      throw AppError.tooManyRequests(
+        "조회수 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+      );
+    }
 
     const store = dependencies.getViewCountStore(c);
     const counts = await store.getViewCounts(

@@ -33,6 +33,16 @@ describe("PageViewTracker", () => {
     vi.restoreAllMocks();
   });
 
+  // 읽지 않은 본문은 Chrome 이 요청을 끝난 것으로 보지 않아 Lighthouse 가 45초를 기다린다.
+  it("페이지뷰 응답 본문을 끝까지 읽는다", async () => {
+    const response = new Response(JSON.stringify({ ok: true }));
+    const readBody = vi.spyOn(response, "arrayBuffer");
+    fetchMock.mockImplementationOnce(() => Promise.resolve(response));
+
+    render(<PageViewTracker pageType="home" />);
+    await vi.waitFor(() => expect(readBody).toHaveBeenCalledTimes(1));
+  });
+
   // 순서는 서버가 맞춘다(대기 체류 테이블). 응답을 기다리면 탭을 닫을 때 체류가 나가지 못한다.
   it("빠르게 떠나면 페이지뷰 응답을 기다리지 않고 체류 시간을 바로 보낸다", () => {
     const { unmount } = render(<PageViewTracker pageType="home" />);

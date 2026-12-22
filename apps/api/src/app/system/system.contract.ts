@@ -38,19 +38,10 @@ export const healthResponseSchema = z.object({
   checks: z.array(healthCheckSchema),
 });
 
-// 공개 응답은 binding 이름/점검 상세/에러 문자열을 제외한다.
-const publicHealthCheckSchema = healthCheckSchema.pick({
-  service: true,
+// 공개 응답은 전체 상태만 준다. 항목별 점검은 readiness에만 있다.
+export const publicHealthResponseSchema = healthResponseSchema.pick({
   status: true,
-  latencyMs: true,
-});
-
-export const publicHealthResponseSchema = z.object({
-  status: z.enum(["healthy", "unhealthy"]),
-  checkedAt: z.string(),
-  durationMs: z.number(),
-  summary: healthSummarySchema,
-  checks: z.array(publicHealthCheckSchema),
+  checkedAt: true,
 });
 
 export const statusResponseSchema = z.object({

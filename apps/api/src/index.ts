@@ -9,6 +9,7 @@ import {
   ANALYTICS_EVENT_RETENTION_MS,
   createVisitorEventRepository,
 } from "./features/page-views/visitor-events.repository";
+import { resolveRequestId } from "./shared/http/request-id";
 import { logger } from "./shared/logging/logger";
 
 const app = createApp();
@@ -23,11 +24,6 @@ const isPublicApiRequest = (request: Request): boolean => {
 
   return new URL(request.url).pathname.startsWith("/api/public/");
 };
-
-const readRequestId = (request: Request): string =>
-  request.headers.get("x-request-id")?.trim() ||
-  request.headers.get("cf-ray")?.trim() ||
-  crypto.randomUUID();
 
 const createAnonymousPublicRequest = (
   request: Request,
@@ -85,7 +81,7 @@ const monitoredGateway = instrumentSentryHandler({
     }
 
     const startedAt = performance.now();
-    const requestId = readRequestId(request);
+    const requestId = resolveRequestId(request);
     const response = await ctx.exports.PublicApi.fetch(
       createAnonymousPublicRequest(request, requestId),
     );
