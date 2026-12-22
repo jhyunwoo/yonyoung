@@ -45,7 +45,7 @@ import {
 const PUBLIC_CACHE_TAGS = CACHE_TAGS.public;
 
 /**
- * 아카이브(활동·전시·기수·사진가·첨부)의 캐시 수명.
+ * 아카이브(활동·전시·기수·첨부)의 캐시 수명.
  *
  * 관리자 쓰기가 성공하면 `updateTag`로 즉시 무효화하므로(`server/cache/tags.ts`)
  * 만료에 기대어 신선도를 유지할 필요가 없다. 길게 잡을수록 API 왕복이 줄고,
@@ -451,7 +451,8 @@ export const listPublicPhotographers = async (): Promise<
     event: "public.photographers.read_fallback",
   });
   if (result.ok) {
-    cacheLife(ARCHIVE_CACHE_PROFILE);
+    // 회원 삭제는 API(MCP)에서만 하고 웹 캐시를 비우지 못한다. 지운 회원이 오래 남지 않게 짧게 잡는다.
+    cacheLife(SETTINGS_CACHE_PROFILE);
   } else {
     cacheLife(FAILURE_CACHE_PROFILE);
   }

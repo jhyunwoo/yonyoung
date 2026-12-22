@@ -327,6 +327,17 @@ describe("public-read-service", () => {
       expect(cacheLife.mock.calls).toEqual([["days"]]);
     });
 
+    // 회원 탈퇴 처리(MCP·API)는 웹 캐시를 비우지 못한다. 지운 회원이 하루 넘게 공개되지 않게 한다.
+    it("refreshes the public member list within hours", async () => {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse({ data: [] })));
+
+      const { listPublicPhotographers } =
+        await import("@/features/public/server/public-read-service");
+      await listPublicPhotographers();
+
+      expect(cacheLife.mock.calls).toEqual([["hours"]]);
+    });
+
     // 폴백을 days/hours 로 굳히면 API 장애가 끝난 뒤에도 그 수명 동안 빈 화면이 남는다.
     it("caches a fallback only for minutes", async () => {
       vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("down")));
