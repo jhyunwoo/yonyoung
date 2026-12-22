@@ -136,6 +136,29 @@ describe("analytics_events 쓰기", () => {
     expect(await countPending("early-2")).toBe(0);
   });
 
+  it("대기 체류 시간이 상한에 닿으면 새 행을 만들지 않고 기존 페이지뷰만 고친다", async () => {
+    const now = Date.now();
+    const send = (pageviewId: string, maxPendingEngagements: number) =>
+      createVisitorEventRepository(createDb(db), {
+        maxPendingEngagements,
+      }).recordEngagement({
+        pageviewId,
+        visitorId: V1,
+        engagedMs: 700,
+        nowMs: now,
+      });
+    const repository = createVisitorEventRepository(createDb(db));
+    await repository.recordAnalyticsEvent(event("cap-known", now));
+    await send("cap-1", 5000);
+
+    await send("cap-2", 1);
+    await send("cap-known", 1);
+
+    expect(await countPending("cap-1")).toBe(1);
+    expect(await countPending("cap-2")).toBe(0);
+    expect(await readEngaged("cap-known")).toBe(700);
+  });
+
   it("하루 넘게 짝이 없는 대기 체류 시간만 지운다", async () => {
     const repository = createVisitorEventRepository(createDb(db));
     const now = Date.now();
@@ -312,6 +335,73 @@ describe("방문자 인사이트 조회", () => {
 });
 
 describe("방문자 인사이트 읽기 상한", () => {
+  // visitorId는 익명 요청이 정한다. 방문자마다 한 행인 첫 방문 조회도 상한이 있어야 한다.
+  it("방문자가 상한보다 많아도 읽는 행이 상한을 넘지 않고 재방문을 신규로 세지 않는다", async () => {
+    const kst = (value: string) => Date.parse(`${value}:00+09:00`);
+    const writer = createVisitorEventRepository(createDb(db));
+    for (let index = 0; index < 5; index += 1) {
+      for (const day of ["2024-05-01", `2024-06-0${index + 1}`]) {
+        await writer.recordAnalyticsEvent({
+          id: `many-${index}-${day}`,
+          visitorId: `many-v${index}`,
+          sessionId: `many-s${index}-${day}`,
+          visitedAt: kst(`${day}T10:00`),
+          pageType: "home",
+          resourceId: "home",
+          referrerHost: "direct",
+          device: "desktop",
+          isMember: false,
+        });
+      }
+    }
+
+    const rowCounts: number[] = [];
+    const countRows = (statement: D1PreparedStatement): D1PreparedStatement =>
+      new Proxy(statement, {
+        get(target, key) {
+          const value = Reflect.get(target, key) as unknown;
+          if (typeof value !== "function") {
+            return value;
+          }
+          return (...args: unknown[]) => {
+            const result = Reflect.apply(value, target, args) as unknown;
+            if (key === "bind") {
+              return countRows(result as D1PreparedStatement);
+            }
+            return (result as Promise<unknown[] | { results: unknown[] }>).then(
+              (rows) => {
+                rowCounts.push(Array.isArray(rows) ? rows.length : rows.results.length);
+                return rows;
+              },
+            );
+          };
+        },
+      });
+    const countingDb = new Proxy(db, {
+      get: (target, key) =>
+        key === "prepare"
+          ? (query: string) => countRows(target.prepare(query))
+          : Reflect.get(target, key),
+    });
+    const result = await createVisitorEventRepository(createDb(countingDb), {
+      maxInsightEvents: 2,
+    }).getVisitorInsights(
+      {
+        from: "2024-06-01",
+        to: "2024-06-07",
+        days: 7,
+        granularity: "day",
+        previous: { from: "2024-05-25", to: "2024-05-31" },
+      },
+      { audience: "all", device: "all", referrer: "all", landing: "all" },
+    );
+
+    expect(rowCounts.length).toBeGreaterThan(0);
+    expect(Math.max(...rowCounts)).toBeLessThanOrEqual(3);
+    expect(result.truncated).toBe(true);
+    expect(result.summary.newVisitors).toBe(0);
+  });
+
   it("상한을 넘는 이벤트는 최신 것만 읽고 잘렸다고 알린다", async () => {
     const kst = (value: string) => Date.parse(`${value}:00+09:00`);
     const writer = createVisitorEventRepository(createDb(db));

@@ -49,13 +49,21 @@ export const ANALYTICS_EVENT_RETENTION_MS = 731 * DAY_MS;
  * 넘으면 최신 이벤트만 집계하고 응답에 truncated를 싣는다.
  */
 export const MAX_INSIGHT_EVENTS = 200_000;
+/**
+ * 페이지뷰를 기다리는 체류 시간 행의 상한. 평소에는 두 요청의 순서가 뒤바뀐 잠깐만 남는데, 공개
+ * 엔드포인트라 지어낸 pageviewId마다 행이 생긴다. 넘으면 새 행을 만들지 않는다.
+ */
+const MAX_PENDING_ENGAGEMENTS = 5_000;
 const CONTENT_LIMIT = 50;
 // D1은 쿼리당 바인딩 변수가 100개까지다.
 const TITLE_LOOKUP_CHUNK = 90;
 
 export const createVisitorEventRepository = (
   db: Database,
-  { maxInsightEvents = MAX_INSIGHT_EVENTS }: { maxInsightEvents?: number } = {},
+  {
+    maxInsightEvents = MAX_INSIGHT_EVENTS,
+    maxPendingEngagements = MAX_PENDING_ENGAGEMENTS,
+  }: { maxInsightEvents?: number; maxPendingEngagements?: number } = {},
 ): VisitorEventRepository & {
   purgePendingEngagement: (nowMs: number) => Promise<void>;
   purgeAnalyticsEventsBefore: (cutoffMs: number) => Promise<void>;
@@ -103,6 +111,32 @@ export const createVisitorEventRepository = (
   }): Promise<void> {
     const engagedMs = Math.min(input.engagedMs, MAX_ENGAGED_MS);
     const pending = analyticsPendingEngagement;
+    const updateEvent = db
+      .update(analyticsEvents)
+      .set({
+        engagedMs: sql`max(coalesce(${analyticsEvents.engagedMs}, 0), ${engagedMs})`,
+      })
+      .where(
+        and(
+          eq(analyticsEvents.id, input.pageviewId),
+          eq(analyticsEvents.visitorId, input.visitorId),
+          gte(
+            analyticsEvents.visitedAt,
+            new Date(input.nowMs - ENGAGEMENT_WINDOW_MS),
+          ),
+        ),
+      );
+    // 상한 번째 행이 있으면 가득 찬 것이다.
+    const [lastAllowedRow] = await db
+      .select({ pageviewId: pending.pageviewId })
+      .from(pending)
+      .limit(1)
+      .offset(maxPendingEngagements - 1);
+    if (lastAllowedRow) {
+      await updateEvent;
+      return;
+    }
+
     // 페이지뷰 행이 아직 없으면 대기 행에 남겨 두고, 있으면 바로 반영한 뒤 대기 행을 지운다.
     await db.batch([
       db
@@ -120,21 +154,7 @@ export const createVisitorEventRepository = (
             receivedAt: new Date(input.nowMs),
           },
         }),
-      db
-        .update(analyticsEvents)
-        .set({
-          engagedMs: sql`max(coalesce(${analyticsEvents.engagedMs}, 0), ${engagedMs})`,
-        })
-        .where(
-          and(
-            eq(analyticsEvents.id, input.pageviewId),
-            eq(analyticsEvents.visitorId, input.visitorId),
-            gte(
-              analyticsEvents.visitedAt,
-              new Date(input.nowMs - ENGAGEMENT_WINDOW_MS),
-            ),
-          ),
-        ),
+      updateEvent,
       db.delete(pending).where(
         and(
           eq(pending.pageviewId, input.pageviewId),
@@ -206,15 +226,19 @@ export const createVisitorEventRepository = (
         ),
       );
 
+    // 이벤트와 같은 상한을 둔다. 읽는 이벤트가 최신순이므로 방문자도 최근에 온 순서로 고른다.
     const visitorsInRange = db
-      .selectDistinct({ visitorId: analyticsEvents.visitorId })
+      .select({ visitorId: analyticsEvents.visitorId })
       .from(analyticsEvents)
       .where(
         and(
           gte(analyticsEvents.visitedAt, currentStart),
           lt(analyticsEvents.visitedAt, currentEnd),
         ),
-      );
+      )
+      .groupBy(analyticsEvents.visitorId)
+      .orderBy(desc(sql`max(${analyticsEvents.visitedAt})`))
+      .limit(maxInsightEvents);
 
     const [eventRows, firstSeenRows, trackedRows, legacyRows] =
       await Promise.all([
