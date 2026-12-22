@@ -225,6 +225,17 @@ describe("app/api/internal/client-error/route", () => {
     expect(logger.warn).toHaveBeenCalledTimes(61);
   });
 
+  it("같은 IPv6 회선(/64)에서 주소를 바꿔도 한 클라이언트로 센다", async () => {
+    const { POST } = await import("@/app/api/internal/client-error/route");
+    for (let index = 0; index < 70; index += 1) {
+      await POST(createRequest(validClientError, `2001:db8:1:2::${index.toString(16)}`));
+    }
+    expect(logger.warn).toHaveBeenCalledTimes(60);
+
+    await POST(createRequest(validClientError, "2001:db8:1:3::1"));
+    expect(logger.warn).toHaveBeenCalledTimes(61);
+  });
+
   it("cf-connecting-ip가 없는 요청은 한 클라이언트로 묶어 센다", async () => {
     const { POST } = await import("@/app/api/internal/client-error/route");
     for (let count = 0; count < 61; count += 1) {

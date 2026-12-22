@@ -1,3 +1,4 @@
+import { toRateLimitKey } from "@yonyoung/contracts/client-ip";
 import { type NextRequest, NextResponse } from "next/server";
 import { truncateForLog } from "@/server/observability/client-telemetry";
 import { readClientIp } from "@/server/http/client-ip-headers";
@@ -70,9 +71,8 @@ export const createIngestLogBudget = (): ((
       return false;
     }
 
-    const clientKey =
-      readClientIp(request.headers)?.slice(0, MAX_CLIENT_KEY_LENGTH) ||
-      UNKNOWN_CLIENT_KEY;
+    const clientIp = readClientIp(request.headers)?.slice(0, MAX_CLIENT_KEY_LENGTH);
+    const clientKey = clientIp ? toRateLimitKey(clientIp) : UNKNOWN_CLIENT_KEY;
     const clientCount = clientCounts.get(clientKey) ?? 0;
     if (clientCount >= INGEST_LOG_MAX_PER_CLIENT) {
       return false;
