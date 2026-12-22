@@ -3,7 +3,10 @@ import { Alert } from "@/app/(dashboard)/_components/ui/alert";
 import { Card, CardBody, CardHeader } from "@/app/(dashboard)/_components/ui/card";
 import { PageContainer } from "@/app/(dashboard)/_components/ui/layout-parts";
 import { PageHeader } from "@/app/(dashboard)/_components/ui/page-header";
-import { getRoleFromSession, isPresidentRole } from "@/features/auth/model/auth-shared";
+import {
+  getRoleFromSession,
+  isPresidentOrVicePresidentRole,
+} from "@/features/auth/model/auth-shared";
 import { serverAuthGuard } from "@/features/auth/server/auth-guard";
 import {
   getMcpClients,
@@ -32,7 +35,7 @@ export default async function McpGuidePage() {
   const [overview, connections, clients] = await Promise.all([
     getMcpOverview(),
     getMcpConnections(),
-    isPresidentRole(getRoleFromSession(session)) ? getMcpClients() : null,
+    isPresidentOrVicePresidentRole(getRoleFromSession(session)) ? getMcpClients() : null,
   ]);
 
   return (
@@ -76,7 +79,7 @@ export default async function McpGuidePage() {
           <Card>
             <CardHeader
               title="등록된 앱"
-              description="회장에게만 보입니다. 앱 이름은 누구나 마음대로 정할 수 있으니 돌아갈 주소로 구별해 주세요."
+              description="회장과 부회장에게만 보입니다. 앱 이름은 누구나 마음대로 정할 수 있으니 돌아갈 주소로 구별해 주세요."
             />
             <CardBody>
               {clients.ok ? (

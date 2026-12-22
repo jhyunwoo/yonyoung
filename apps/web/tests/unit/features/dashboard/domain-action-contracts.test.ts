@@ -158,7 +158,7 @@ const actionContracts: ActionContract[] = [
     invoke: () => deleteMcpClientAction("client/1"),
     path: "/mcp/clients/client%2F1",
     method: "DELETE",
-    accessScope: "president",
+    accessScope: "leadership",
     tags: [],
     responseSchema: noContentSchema,
   },

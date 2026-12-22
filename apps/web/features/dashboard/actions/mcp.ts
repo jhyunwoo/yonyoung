@@ -33,7 +33,7 @@ export const deleteMcpRegistrationAction = async (
     accessScope: "verified_member",
   });
 
-/** 앱 등록과 모든 부원의 연결을 지웁니다. 회장 전용입니다. */
+/** 앱 등록과 모든 부원의 연결을 지웁니다. 회장과 부회장 전용입니다. */
 export const deleteMcpClientAction = async (
   clientId: string,
 ): Promise<AdminWriteActionResult<void>> =>
@@ -42,5 +42,5 @@ export const deleteMcpClientAction = async (
     method: "DELETE",
     responseSchema: readNoContentSchema,
     tags: [],
-    accessScope: "president",
+    accessScope: "leadership",
   });

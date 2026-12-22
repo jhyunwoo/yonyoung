@@ -144,7 +144,7 @@ describe("/api/mcp/clients", () => {
     ).toBe(401);
   });
 
-  it.each(["unverified", "regular_member", "manager", "vice_president"] as const)(
+  it.each(["unverified", "regular_member", "manager"] as const)(
     "%s는 보거나 지울 수 없다",
     async (role) => {
       const { app, connections } = createWebApp({ actor: createActor(role, IDs.manager) });
@@ -184,15 +184,20 @@ describe("/api/mcp/clients", () => {
     ]);
   });
 
-  it("회장이 지우면 모든 사람의 연결이 끊기고, 없는 앱은 404다", async () => {
-    const { app, connections } = createWebApp({
-      actor: createActor("president", IDs.president),
-    });
-    const remove = () => app.request("/api/mcp/clients/claude-client", { method: "DELETE" });
-    expect((await remove()).status).toBe(204);
-    expect(await connections.hasConsent(IDs.manager, "claude-client")).toBe(false);
-    expect((await remove()).status).toBe(404);
-  });
+  it.each(["president", "vice_president"] as const)(
+    "%s가 지우면 모든 사람의 연결이 끊기고, 없는 앱은 404다",
+    async (role) => {
+      const { app, connections } = createWebApp({
+        actor: createActor(role, IDs.president),
+      });
+      const remove = () =>
+        app.request("/api/mcp/clients/claude-client", { method: "DELETE" });
+      expect((await app.request("/api/mcp/clients")).status).toBe(200);
+      expect((await remove()).status).toBe(204);
+      expect(await connections.hasConsent(IDs.manager, "claude-client")).toBe(false);
+      expect((await remove()).status).toBe(404);
+    },
+  );
 });
 
 describe("GET /api/mcp/consent-context", () => {

@@ -63,9 +63,9 @@ const readExecutionContext = (
   }
 };
 
-/** 등록된 앱 전체를 보고 지우는 일은 회장만 한다. */
-const assertPresident = (actor: Actor): void => {
-  if (actor.role !== "president") {
+/** 등록된 앱 전체를 보고 지우는 일은 회장과 부회장만 한다. */
+const assertLeadership = (actor: Actor): void => {
+  if (actor.role !== "president" && actor.role !== "vice_president") {
     throw AppError.forbidden();
   }
 };
@@ -238,7 +238,7 @@ export const registerMcpRoutes = (
   });
 
   app.get("/api/mcp/clients", async (c) => {
-    assertPresident(await requireAuthenticatedActor(c, dependencies));
+    assertLeadership(await requireAuthenticatedActor(c, dependencies));
     const clients = await dependencies.getMcpConnectionStore(c).listClients();
     return c.json({
       data: clients.map(
@@ -263,7 +263,7 @@ export const registerMcpRoutes = (
   });
 
   app.delete("/api/mcp/clients/:clientId", async (c) => {
-    assertPresident(await requireAuthenticatedActor(c, dependencies));
+    assertLeadership(await requireAuthenticatedActor(c, dependencies));
     const deleted = await dependencies
       .getMcpConnectionStore(c)
       .deleteClient(c.req.param("clientId"));
