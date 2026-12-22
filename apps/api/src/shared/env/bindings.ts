@@ -17,6 +17,8 @@ type RuntimeBindingOverrides = {
   AUTH_SIGN_IN_RATE_LIMITER?: RateLimit;
   /** 회원 프로필 업로드 URL 발급 횟수 제한(회원별) */
   PROFILE_UPLOAD_RATE_LIMITER?: RateLimit;
+  /** 공개 조회수 읽기 횟수 제한(방문자별) */
+  VIEW_COUNTS_RATE_LIMITER?: RateLimit;
   /** 웹 BFF가 전달한 방문자 IP를 신뢰하기 위한 공유 비밀 (Worker secret, 선택) */
   PROXY_CLIENT_IP_SECRET?: string;
   /** "true"일 때만 R2 고아 객체 정리가 실제로 삭제한다(기본 dry-run). */

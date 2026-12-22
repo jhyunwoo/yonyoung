@@ -113,6 +113,15 @@
         "period": 60,
       },
     },
+    // 공개 조회수 읽기. 학교 공용 IP를 함께 쓰는 방문자를 막지 않게 넉넉히 둔다. src/features/public/public.routes.ts
+    {
+      "name": "VIEW_COUNTS_RATE_LIMITER",
+      "namespace_id": "817941623",
+      "simple": {
+        "limit": 600,
+        "period": 60,
+      },
+    },
   ],
   "vars": {
     "BETTER_AUTH_URL": "https://yonyoung.yonsei.ac.kr",
@@ -219,6 +228,15 @@
             "period": 60,
           },
         },
+        // 공개 조회수 읽기. 학교 공용 IP를 함께 쓰는 방문자를 막지 않게 넉넉히 둔다. src/features/public/public.routes.ts
+        {
+          "name": "VIEW_COUNTS_RATE_LIMITER",
+          "namespace_id": "817941624",
+          "simple": {
+            "limit": 600,
+            "period": 60,
+          },
+        },
       ],
     },
     "demo": {
@@ -307,6 +325,15 @@
           "namespace_id": "817941622",
           "simple": {
             "limit": 10,
+            "period": 60,
+          },
+        },
+        // 공개 조회수 읽기. 학교 공용 IP를 함께 쓰는 방문자를 막지 않게 넉넉히 둔다. src/features/public/public.routes.ts
+        {
+          "name": "VIEW_COUNTS_RATE_LIMITER",
+          "namespace_id": "817941624",
+          "simple": {
+            "limit": 600,
             "period": 60,
           },
         },
