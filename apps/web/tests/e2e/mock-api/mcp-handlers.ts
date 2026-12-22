@@ -12,7 +12,7 @@ type McpHandlerContext = {
   sendError: (
     response: ServerResponse,
     status: number,
-    code: "NOT_FOUND",
+    code: "FORBIDDEN" | "NOT_FOUND",
     message: string,
   ) => void;
 };
@@ -56,6 +56,47 @@ const connectionsOf = (namespace: string) => {
   return set;
 };
 
+type MockMcpClient = {
+  clientName: string;
+  redirectHosts: string[];
+  /** 나 말고 이 앱을 연결한 부원 수. mcp-shared 네임스페이스에서만 0이 아니다. */
+  otherUserCount: number;
+  lastUsedAt: string | null;
+};
+
+const clientsByNamespace = new Map<string, Map<string, MockMcpClient>>();
+
+// unused-client는 이름만 Claude인 채 등록되고 아무도 연결하지 않은 앱이다.
+const clientsOf = (namespace: string) => {
+  let clients = clientsByNamespace.get(namespace);
+  if (!clients) {
+    // 휴대폰 너비에서 줄바꿈을 확인하기 위한, 공백 없는 긴 이름과 주소.
+    const long = namespace.startsWith("mcp-mobile") ? "very-long-name-".repeat(8) : "";
+    clients = new Map([
+      [
+        "claude-client",
+        {
+          clientName: "Claude",
+          redirectHosts: ["claude.ai"],
+          otherUserCount: namespace.startsWith("mcp-shared") ? 1 : 0,
+          lastUsedAt: "2030-01-02T00:00:00.000Z",
+        },
+      ],
+      [
+        "unused-client",
+        {
+          clientName: `Claude${long}`,
+          redirectHosts: [`${long}evil.example`],
+          otherUserCount: 0,
+          lastUsedAt: null,
+        },
+      ],
+    ]);
+    clientsByNamespace.set(namespace, clients);
+  }
+  return clients;
+};
+
 export const handleMcpRoutes = (ctx: McpHandlerContext): boolean => {
   const { pathname, method, response, role, namespace, sendData, sendError } = ctx;
   if (!pathname.startsWith("/api/mcp/") || role === "guest") {
@@ -85,6 +126,51 @@ export const handleMcpRoutes = (ctx: McpHandlerContext): boolean => {
         updatedAt: "2030-01-02T00:00:00.000Z",
       })),
     );
+    return true;
+  }
+  const registrationMatch = /^\/api\/mcp\/connections\/([^/]+)\/registration$/.exec(
+    pathname,
+  );
+  if (registrationMatch && method === "DELETE") {
+    const clientId = decodeURIComponent(registrationMatch[1] ?? "");
+    if (!connectionsOf(namespace).delete(clientId)) {
+      sendError(response, 404, "NOT_FOUND", "연결을 찾을 수 없습니다.");
+      return true;
+    }
+    const clients = clientsOf(namespace);
+    sendData(response, {
+      clientDeleted:
+        clients.get(clientId)?.otherUserCount === 0 && clients.delete(clientId),
+    });
+    return true;
+  }
+  if (pathname.startsWith("/api/mcp/clients") && role !== "president") {
+    sendError(response, 403, "FORBIDDEN", "권한이 없습니다.");
+    return true;
+  }
+  if (pathname === "/api/mcp/clients" && method === "GET") {
+    sendData(
+      response,
+      [...clientsOf(namespace)].map(([clientId, { otherUserCount, ...client }]) => ({
+        ...client,
+        clientId,
+        clientUri: null,
+        createdAt: "2030-01-01T00:00:00.000Z",
+        connectedUserCount:
+          otherUserCount + (connectionsOf(namespace).has(clientId) ? 1 : 0),
+      })),
+    );
+    return true;
+  }
+  if (pathname.startsWith("/api/mcp/clients/") && method === "DELETE") {
+    const clientId = decodeURIComponent(pathname.split("/").pop() ?? "");
+    if (!clientsOf(namespace).delete(clientId)) {
+      sendError(response, 404, "NOT_FOUND", "등록된 앱을 찾을 수 없습니다.");
+      return true;
+    }
+    connectionsOf(namespace).delete(clientId);
+    response.statusCode = 204;
+    response.end();
     return true;
   }
   if (pathname.startsWith("/api/mcp/connections/") && method === "DELETE") {

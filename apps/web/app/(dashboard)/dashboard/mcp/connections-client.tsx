@@ -1,13 +1,17 @@
 "use client";
 
 import { Bot } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import type { ApiMcpConnection } from "@yonyoung/contracts/mcp";
 import { Button } from "@/app/(dashboard)/_components/ui/button";
 import { EmptyState } from "@/app/(dashboard)/_components/ui/empty-state";
 import { useConfirm } from "@/app/(dashboard)/_components/ui/confirm-provider";
 import { useToast } from "@/app/(dashboard)/_components/ui/toast-provider";
-import { revokeMcpConnectionAction } from "@/features/dashboard/actions/mcp";
+import {
+  deleteMcpRegistrationAction,
+  revokeMcpConnectionAction,
+} from "@/features/dashboard/actions/mcp";
 
 const formatDate = (value: string) =>
   new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium" }).format(new Date(value));
@@ -22,6 +26,7 @@ export default function McpConnectionsClient({
   const pendingRef = useRef(false);
   const confirm = useConfirm();
   const toast = useToast();
+  const router = useRouter();
 
   if (connections.length === 0) {
     return (
@@ -33,13 +38,28 @@ export default function McpConnectionsClient({
     );
   }
 
-  const revoke = async (connection: ApiMcpConnection) => {
+  const removeConnection = (clientId: string) => {
+    setConnections((current) => current.filter((item) => item.clientId !== clientId));
+    // 회장 화면의 "등록된 앱" 카드도 같은 연결을 세므로 다시 읽는다.
+    router.refresh();
+  };
+
+  const runExclusively = async (clientId: string, task: () => Promise<void>) => {
     if (pendingRef.current) {
       return;
     }
     pendingRef.current = true;
-    setPendingClientId(connection.clientId);
+    setPendingClientId(clientId);
     try {
+      await task();
+    } finally {
+      pendingRef.current = false;
+      setPendingClientId(null);
+    }
+  };
+
+  const revoke = (connection: ApiMcpConnection) =>
+    runExclusively(connection.clientId, async () => {
       const name = connection.clientName ?? connection.clientId;
       const confirmed = await confirm({
         title: `${name} 연결을 해제할까요?`,
@@ -60,25 +80,49 @@ export default function McpConnectionsClient({
         });
         return;
       }
-      setConnections((current) =>
-        current.filter((item) => item.clientId !== connection.clientId),
-      );
+      removeConnection(connection.clientId);
       toast({ tone: "success", title: `${name} 연결을 해제했습니다` });
-    } finally {
-      pendingRef.current = false;
-      setPendingClientId(null);
-    }
-  };
+    });
+
+  const deleteRegistration = (connection: ApiMcpConnection) =>
+    runExclusively(connection.clientId, async () => {
+      const name = connection.clientName ?? connection.clientId;
+      const confirmed = await confirm({
+        title: `${name} 앱을 삭제할까요?`,
+        description:
+          "연결을 해제하고 앱 등록까지 지웁니다. 지우면 Claude·ChatGPT에서 커넥터를 지우고 새로 추가해야 다시 쓸 수 있습니다.",
+        confirmLabel: "앱 삭제",
+        tone: "danger",
+      });
+      if (!confirmed) {
+        return;
+      }
+      const result = await deleteMcpRegistrationAction(connection.clientId);
+      if (!result.ok) {
+        toast({
+          tone: "danger",
+          title: "앱을 삭제하지 못했습니다",
+          description: result.errorMessage,
+        });
+        return;
+      }
+      removeConnection(connection.clientId);
+      toast(
+        result.data.clientDeleted
+          ? { tone: "success", title: `${name} 앱을 삭제했습니다` }
+          : { tone: "info", title: "다른 부원도 쓰고 있어 내 연결만 해제했습니다" },
+      );
+    });
 
   return (
     <ul className="flex flex-col divide-y divide-hairline">
       {connections.map((connection) => (
         <li
           key={connection.clientId}
-          className="flex items-center justify-between gap-3 py-3"
+          className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
         >
           <span className="min-w-0">
-            <span className="block text-body-sm font-semibold text-ink">
+            <span className="block text-body-sm font-semibold text-ink wrap-anywhere">
               {connection.clientName ?? connection.clientId}
             </span>
             <span className="block text-caption text-ink-muted">
@@ -86,13 +130,22 @@ export default function McpConnectionsClient({
               {formatDate(connection.updatedAt)}
             </span>
           </span>
-          <Button
-            variant="danger-ghost"
-            disabled={pendingClientId === connection.clientId}
-            onClick={() => void revoke(connection)}
-          >
-            연결 해제
-          </Button>
+          <span className="flex shrink-0 gap-1">
+            <Button
+              variant="danger-ghost"
+              disabled={pendingClientId === connection.clientId}
+              onClick={() => void revoke(connection)}
+            >
+              연결 해제
+            </Button>
+            <Button
+              variant="danger-ghost"
+              disabled={pendingClientId === connection.clientId}
+              onClick={() => void deleteRegistration(connection)}
+            >
+              앱 삭제
+            </Button>
+          </span>
         </li>
       ))}
     </ul>

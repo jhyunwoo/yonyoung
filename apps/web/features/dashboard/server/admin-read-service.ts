@@ -5,8 +5,10 @@ import {
   type ApiGraduationSnap,
 } from "@yonyoung/contracts/graduation-snap";
 import {
+  apiMcpClientSchema,
   apiMcpConnectionSchema,
   apiMcpOverviewSchema,
+  type ApiMcpClient,
   type ApiMcpConnection,
   type ApiMcpOverview,
 } from "@yonyoung/contracts/mcp";
@@ -247,3 +249,7 @@ export const getMcpOverview = (): Promise<AdminReadResult<ApiMcpOverview>> =>
 
 export const getMcpConnections = (): Promise<AdminReadResult<ApiMcpConnection[]>> =>
   readAdminResource("/mcp/connections", z.array(apiMcpConnectionSchema));
+
+/** 등록된 앱 전체. 회장이 아니면 API가 403을 주므로 부르기 전에 역할을 확인한다. */
+export const getMcpClients = (): Promise<AdminReadResult<ApiMcpClient[]>> =>
+  readAdminResource("/mcp/clients", z.array(apiMcpClientSchema));

@@ -2,12 +2,15 @@ import { Alert } from "@/app/(dashboard)/_components/ui/alert";
 import { Card, CardBody, CardHeader } from "@/app/(dashboard)/_components/ui/card";
 import { PageContainer } from "@/app/(dashboard)/_components/ui/layout-parts";
 import { PageHeader } from "@/app/(dashboard)/_components/ui/page-header";
+import { getRoleFromSession, isPresidentRole } from "@/features/auth/model/auth-shared";
 import { serverAuthGuard } from "@/features/auth/server/auth-guard";
 import {
+  getMcpClients,
   getMcpConnections,
   getMcpOverview,
 } from "@/features/dashboard/server/admin-read-service";
 import McpConnectionsClient from "@/app/(dashboard)/dashboard/mcp/connections-client";
+import McpRegisteredClientsClient from "@/app/(dashboard)/dashboard/mcp/registered-clients-client";
 import {
   ChatGptSection,
   ClaudeSection,
@@ -23,10 +26,11 @@ export const metadata = {
 };
 
 export default async function McpGuidePage() {
-  await serverAuthGuard.requireAdminPageAccess();
-  const [overview, connections] = await Promise.all([
+  const session = await serverAuthGuard.requireAdminPageAccess();
+  const [overview, connections, clients] = await Promise.all([
     getMcpOverview(),
     getMcpConnections(),
+    isPresidentRole(getRoleFromSession(session)) ? getMcpClients() : null,
   ]);
 
   return (
@@ -58,12 +62,37 @@ export default async function McpGuidePage() {
         />
         <CardBody>
           {connections.ok ? (
-            <McpConnectionsClient initialConnections={connections.data} />
+            // 두 목록은 서로의 삭제에 따라 바뀐다. 새로 읽은 목록이 달라지면 다시 만든다.
+            <McpConnectionsClient
+              key={connections.data.map((item) => item.clientId).join()}
+              initialConnections={connections.data}
+            />
           ) : (
             <Alert tone="danger">{connections.error.message}</Alert>
           )}
         </CardBody>
       </Card>
+
+      {clients ? (
+        <Card>
+          <CardHeader
+            title="등록된 앱"
+            description="회장에게만 보입니다. 앱 이름은 누구나 마음대로 정할 수 있으니 돌아갈 주소로 구별해 주세요."
+          />
+          <CardBody>
+            {clients.ok ? (
+              <McpRegisteredClientsClient
+                key={clients.data
+                  .map((item) => `${item.clientId}:${item.connectedUserCount}`)
+                  .join()}
+                initialClients={clients.data}
+              />
+            ) : (
+              <Alert tone="danger">{clients.error.message}</Alert>
+            )}
+          </CardBody>
+        </Card>
+      ) : null}
 
       <TroubleshootingSection />
       <p className="text-caption text-ink-muted">안내 내용 확인일: {GUIDE_VERIFIED_ON}</p>
