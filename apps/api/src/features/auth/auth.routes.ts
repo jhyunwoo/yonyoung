@@ -27,6 +27,33 @@ const restoreSecFetchMode = (request: Request): Request => {
   return new Request(request, { headers });
 };
 
+const SESSION_CACHE_COOKIE_PATTERN =
+  /^(?:__Secure-)?better-auth\.session_data(?:\.\d+)?=/;
+
+/**
+ * 세션 캐시 쿠키(서명 쿠키, 5분)는 로그아웃한 뒤에도 남은 시간 동안 통한다. 쓰기와 OAuth 인가에서는
+ * 이 쿠키를 빼서 Better Auth가 D1의 세션으로 다시 확인하게 한다(getActorFromSession과 같은 규칙).
+ */
+const requireStoredSession = (request: Request): Request => {
+  const cookie = request.headers.get("cookie");
+  const isRead =
+    request.method === "GET" &&
+    new URL(request.url).pathname !== "/api/auth/oauth2/authorize";
+  if (!cookie || isRead) {
+    return request;
+  }
+
+  const headers = new Headers(request.headers);
+  headers.set(
+    "cookie",
+    cookie
+      .split(/;\s*/)
+      .filter((pair) => !SESSION_CACHE_COOKIE_PATTERN.test(pair))
+      .join("; "),
+  );
+  return new Request(request, { headers });
+};
+
 /**
  * 로그인 없이 D1에 쓰는 인증 경로의 방문자별 횟수 제한. 바인딩이 없는 환경(로컬·테스트)과
  * 한도 조회 실패는 통과시킨다 — 여기서 막히면 로그인·MCP 연결 자체가 불가능해진다.
@@ -118,6 +145,8 @@ export function registerAuthRoutes(app: App) {
       ...c.env,
       BETTER_AUTH_URL: requestOrigin,
     });
-    return auth.handler(restoreSecFetchMode(c.req.raw));
+    return auth.handler(
+      requireStoredSession(restoreSecFetchMode(c.req.raw)),
+    );
   });
 }
