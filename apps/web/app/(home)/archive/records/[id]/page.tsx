@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import {
   getPublicActivityById,
   getPublicAttachments,
+  getUnavailableDetail,
 } from "@/features/public/server/public-read-service";
 import { formatKoreanDateRange } from "@/shared/utils/date-formatters";
 import { summarizeRichTextHtml } from "@/features/media/model/rich-text";
@@ -43,7 +44,7 @@ type RecordDetailPageProps = {
 };
 
 const getActivity = cache(async (id: string) => {
-  return getPublicActivityById(id).catch(() => null);
+  return getPublicActivityById(id).catch(() => getUnavailableDetail(id));
 });
 
 const buildActivityDescription = (description: string, title: string): string => {

@@ -22,8 +22,12 @@ vi.mock("@/server/http/hono-client", async () => {
 });
 
 const { HonoApiError } = await import("@/server/http/hono-client");
-const { PLACEHOLDER_PARAM_ID, getPublicActivityById, getPublicExhibitionById } =
-  await import("@/features/public/server/public-read-service");
+const {
+  PLACEHOLDER_PARAM_ID,
+  getPublicActivityById,
+  getPublicExhibitionById,
+  getUnavailableDetail,
+} = await import("@/features/public/server/public-read-service");
 
 const readers = [
   ["활동", getPublicActivityById],
@@ -76,10 +80,28 @@ describe.each(readers)("공개 %s 상세 읽기", (_label, read) => {
     expect(path).not.toContain("../admin");
   });
 
-  it("찾으면 길게 캐시한다", async () => {
+  // 저장하지 않는 null은 옛 항목을 바꾸지 못한다. 웹 캐시를 비우지 않고 지운 게시물(MCP·API)은
+  // 만료돼야 사라지므로, 만료가 갱신 시점보다 한참 뒤면 그동안 계속 공개된다.
+  it("찾으면 하루 동안 캐시하고 갱신 시점 한 시간 뒤에는 만료시킨다", async () => {
     honoRequest.mockResolvedValueOnce({ id: "found" });
 
     await expect(read("found")).resolves.toEqual({ id: "found" });
-    expect(cacheLife).toHaveBeenCalledWith("days");
+    expect(cacheLife.mock.calls).toEqual([
+      [{ stale: 300, revalidate: 86_400, expire: 90_000 }],
+    ]);
+  });
+});
+
+// 페이지는 API 장애를 404로 그린다. 수명을 정하지 않으면 멀쩡한 게시물의 404가 장애가 끝난 뒤에도
+// 페이지 캐시에 남는다.
+describe("장애로 읽지 못한 상세", () => {
+  it("null을 저장하지 않아 페이지도 저장되지 않게 한다", async () => {
+    await expect(getUnavailableDetail("act-1")).resolves.toBeNull();
+    expect(cacheLife.mock.calls).toEqual([[{ stale: 0, revalidate: 0, expire: 0 }]]);
+  });
+
+  it("빌드용 자리표시자는 짧게 캐시해 API 없이도 빌드된다", async () => {
+    await expect(getUnavailableDetail(PLACEHOLDER_PARAM_ID)).resolves.toBeNull();
+    expect(cacheLife.mock.calls).toEqual([["minutes"]]);
   });
 });

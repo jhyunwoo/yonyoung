@@ -45,13 +45,20 @@ import {
 const PUBLIC_CACHE_TAGS = CACHE_TAGS.public;
 
 /**
- * 아카이브(활동·전시·기수·첨부)의 캐시 수명.
+ * 아카이브(활동·전시 목록, 기수, 첨부)의 캐시 수명.
  *
  * 관리자 쓰기가 성공하면 `updateTag`로 즉시 무효화하므로(`server/cache/tags.ts`)
  * 만료에 기대어 신선도를 유지할 필요가 없다. 길게 잡을수록 API 왕복이 줄고,
  * `stale`이 충분히 길어야 이 결과가 라우트의 App Shell(정적 셸)에 포함된다.
  */
 const ARCHIVE_CACHE_PROFILE = "days";
+
+/**
+ * 상세 하나(활동·전시)의 캐시 수명. 갱신 주기는 아카이브와 같은 하루지만 만료를 그 한 시간 뒤로
+ * 당긴다. 없는 게시물은 저장하지 않아(`cacheMissingDetail`) 옛 항목을 바꾸지 못하므로, 웹 캐시를
+ * 비우지 않고 지운 게시물(MCP·API)은 만료될 때까지 공개된다.
+ */
+const DETAIL_CACHE_LIFE = { stale: 300, revalidate: 86_400, expire: 90_000 };
 
 /** 운영 중 손으로 자주 바꾸는 설정성 데이터(사이트 설정·링크트리·리크루팅)의 캐시 수명. */
 const SETTINGS_CACHE_PROFILE = "hours";
@@ -196,7 +203,7 @@ export const getPublicActivityById = async (id: string): Promise<ApiActivity | n
     apiActivitySchema,
   );
   if (activity) {
-    cacheLife(ARCHIVE_CACHE_PROFILE);
+    cacheLife(DETAIL_CACHE_LIFE);
   } else {
     cacheMissingDetail(id);
   }
@@ -245,11 +252,22 @@ export const getPublicExhibitionById = async (
     apiExhibitionSchema,
   );
   if (exhibition) {
-    cacheLife(ARCHIVE_CACHE_PROFILE);
+    cacheLife(DETAIL_CACHE_LIFE);
   } else {
     cacheMissingDetail(id);
   }
   return exhibition;
+};
+
+/**
+ * API 장애로 상세를 읽지 못한 페이지가 쓰는 `null`. 수명 0이 페이지까지 번져, 장애 중에 그린
+ * 404가 페이지 캐시에 남지 않는다.
+ */
+export const getUnavailableDetail = async (id: string): Promise<null> => {
+  "use cache";
+
+  cacheMissingDetail(id);
+  return null;
 };
 
 /**
