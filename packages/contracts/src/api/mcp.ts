@@ -531,7 +531,7 @@ export const MCP_TOOL_CATALOG = [
     name: "member_update",
     title: "멤버 정보 수정",
     description:
-      "멤버의 프로필, 역할, 기수를 수정합니다. 나보다 서열이 같거나 높은 사람은 수정할 수 없고, 마지막 회장은 강등할 수 없습니다. 역할을 바꾸기 전에 사용자에게 꼭 확인하세요.",
+      "멤버의 프로필, 역할, 기수를 수정합니다. 나보다 서열이 같거나 높은 사람은 수정할 수 없고, 마지막 회장은 강등할 수 없습니다. 회장·부회장 임명은 대시보드에서만 할 수 있습니다. 역할을 바꾸기 전에 사용자에게 꼭 확인하세요.",
     category: "members",
     exposure: can(["user", "update"]),
     readOnly: false,
@@ -542,7 +542,7 @@ export const MCP_TOOL_CATALOG = [
     name: "member_bulk_role",
     title: "역할 일괄 변경",
     description:
-      "여러 멤버의 역할을 한 번에 바꿉니다. 실행 전에 사용자에게 꼭 확인하세요.",
+      "여러 멤버의 역할을 한 번에 바꿉니다. 회장·부회장 임명은 대시보드에서만 할 수 있습니다. 실행 전에 사용자에게 꼭 확인하세요.",
     category: "members",
     exposure: can(["user", "update"]),
     readOnly: false,
