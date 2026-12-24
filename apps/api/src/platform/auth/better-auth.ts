@@ -197,16 +197,19 @@ export const createAuthWithEnv = (
   const crossSubDomainCookieDomain = resolveCrossSubDomainCookieDomain(
     env.baseURL,
   );
-  const enableCrossSubDomainCookies = shouldEnableCrossSubDomainCookies(
-    crossSubDomainCookieDomain,
-    env.trustedOrigins,
-  );
+  const useHostCookies = env.baseURL.startsWith("https://");
+  // __Host- 쿠키에는 Domain을 붙일 수 없어 하위 도메인끼리 나눌 수 없다.
+  const enableCrossSubDomainCookies =
+    !useHostCookies &&
+    shouldEnableCrossSubDomainCookies(
+      crossSubDomainCookieDomain,
+      env.trustedOrigins,
+    );
   const authAllowedHosts = resolveAuthAllowedHosts(
     env.baseURL,
     env.trustedOrigins,
   );
-  const useSecureCookies = env.baseURL.startsWith("https://");
-  const baseURLProtocol = useSecureCookies ? "https" : "http";
+  const baseURLProtocol = useHostCookies ? "https" : "http";
 
   return betterAuth({
     baseURL: {
@@ -353,11 +356,15 @@ export const createAuthWithEnv = (
     ],
     advanced: {
       trustedProxyHeaders: true,
-      useSecureCookies,
+      // 같은 yonsei.ac.kr 아래의 다른 사이트가 Domain을 붙여 심은 쿠키를 브라우저가 거절하게 한다.
+      // useSecureCookies는 이름 앞에 __Secure-를 덧붙이므로 끄고, Secure 속성은 아래에서 직접 켠다.
+      // 이름을 바꾸면 auth.routes.ts의 SESSION_CACHE_COOKIE_PATTERN과 웹 proxy.ts도 함께 바꾼다.
+      useSecureCookies: false,
+      cookiePrefix: useHostCookies ? "__Host-better-auth" : "better-auth",
       defaultCookieAttributes: {
         httpOnly: true,
         sameSite: "lax",
-        secure: useSecureCookies,
+        secure: useHostCookies,
       },
       ...(enableCrossSubDomainCookies && crossSubDomainCookieDomain
         ? {

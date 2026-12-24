@@ -58,7 +58,7 @@ describe("app/api/[...path]/route", () => {
       const request = new NextRequest(url, {
         method,
         headers: {
-          cookie: "__Secure-better-auth.session_token=session-token",
+          cookie: "__Host-better-auth.session_token=session-token",
           origin: "https://yonyoung.yonsei.ac.kr",
           "sec-fetch-site": "same-origin",
           "x-request-id": "req-1",
@@ -84,7 +84,7 @@ describe("app/api/[...path]/route", () => {
       const [, init] = fetchSpy.mock.calls[0] ?? [];
       const headers = init?.headers as Headers;
       expect(headers.get("cookie")).toBe(
-        "__Secure-better-auth.session_token=session-token",
+        "__Host-better-auth.session_token=session-token",
       );
       expect(headers.get("x-request-id")).toBe("req-1");
       expect(headers.get("x-forwarded-host")).toBe("yonyoung.yonsei.ac.kr");
@@ -121,7 +121,7 @@ describe("app/api/[...path]/route", () => {
     const request = new NextRequest("https://yonyoung.yonsei.ac.kr/api/users", {
       method: "GET",
       headers: {
-        cookie: "__Secure-better-auth.session_token=session-token",
+        cookie: "__Host-better-auth.session_token=session-token",
       },
     });
 

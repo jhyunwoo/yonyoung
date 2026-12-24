@@ -44,8 +44,10 @@ const BROWSER_NAVIGATION_HEADERS = {
 };
 
 const cookieJar = new Map<string, string>();
+const setCookieHeaders: string[] = [];
 const storeCookies = (response: Response) => {
   for (const header of response.headers.getSetCookie()) {
+    setCookieHeaders.push(header);
     const [pair] = header.split(";");
     const separator = pair.indexOf("=");
     cookieJar.set(pair.slice(0, separator), pair.slice(separator + 1));
@@ -173,7 +175,7 @@ describe("MCP 인가 redirect_uri 허용 목록", () => {
 });
 
 describe("MCP 인가 중 로그인", () => {
-  it("로그인하지 않은 사용자가 Google 로그인을 마치면 동의 화면으로 간다", async () => {
+  it("로그인하지 않은 사용자가 Google 로그인을 마치면 동의 화면으로 가고, 쿠키는 모두 __Host- 다", async () => {
     const registration = await auth.handler(
       new Request(`${WEB_ORIGIN}/api/auth/oauth2/register`, {
         method: "POST",
@@ -250,5 +252,51 @@ describe("MCP 인가 중 로그인", () => {
     const next = new URL(callback.headers.get("location")!, WEB_ORIGIN);
     expect(next.pathname).toBe("/auth/mcp-consent");
     expect(next.searchParams.get("client_id")).toBe(clientId);
+
+    storeCookies(callback);
+    const readSessionUser = async (cookie: string) => {
+      const response = await auth.handler(
+        new Request(`${WEB_ORIGIN}/api/auth/get-session`, { headers: { cookie } }),
+      );
+      const session = (await response.json()) as { user: { email: string } } | null;
+      return session?.user.email ?? null;
+    };
+    const sessionCookies = cookieHeader();
+    expect(await readSessionUser(sessionCookies)).toBe("member@example.test");
+    // 이름을 바꾸기 전에 받은 쿠키와, 접두사 없이 심은 쿠키는 로그인으로 보지 않는다.
+    expect(await readSessionUser(sessionCookies.replaceAll("__Host-", "__Secure-"))).toBeNull();
+    expect(await readSessionUser(sessionCookies.replaceAll("__Host-", ""))).toBeNull();
+
+    // OAuth 로그아웃 확인 쿠키는 플러그인이 좁은 Path를 지정한다. 그대로 나가면 브라우저가 버린다.
+    const endSession = await auth.handler(
+      new Request(`${WEB_ORIGIN}/api/auth/oauth2/end-session`, {
+        headers: { ...BROWSER_NAVIGATION_HEADERS, cookie: sessionCookies },
+      }),
+    );
+    storeCookies(endSession);
+    const signOut = await auth.handler(
+      new Request(`${WEB_ORIGIN}/api/auth/sign-out`, {
+        method: "POST",
+        headers: { origin: WEB_ORIGIN, cookie: sessionCookies },
+      }),
+    );
+    expect(signOut.status).toBe(200);
+    storeCookies(signOut);
+
+    const names = setCookieHeaders.map((header) => header.slice(0, header.indexOf("=")));
+    expect(names).toEqual(
+      expect.arrayContaining([
+        "__Host-better-auth.state",
+        "__Host-better-auth.session_token",
+        "__Host-better-auth.session_data",
+        "__Host-better-auth.session_token.oauth_logout_confirmation",
+      ]),
+    );
+    for (const header of setCookieHeaders) {
+      expect(header).toMatch(/^__Host-better-auth\./);
+      expect(header).toMatch(/; Path=\/(?:;|$)/);
+      expect(header).toMatch(/; Secure(?:;|$)/);
+      expect(header).not.toMatch(/; Domain=/i);
+    }
   });
 });

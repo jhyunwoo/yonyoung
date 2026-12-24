@@ -308,7 +308,7 @@ describe("auth routes", () => {
         method,
         headers: {
           cookie:
-            "__Secure-better-auth.session_token=t; __Secure-better-auth.session_data=d; better-auth.session_data.0=e; __Secure-better-auth.session_data =f;\tbetter-auth.session_data\t=g; better-auth.session_data.0x=h; theme=dark",
+            "__Host-better-auth.session_token=t; __Host-better-auth.session_data=d; better-auth.session_data.0=e; __Host-better-auth.session_data =f;\tbetter-auth.session_data\t=g; better-auth.session_data.0x=h; theme=dark",
         },
         ...(method === "POST" ? { body: "{}" } : {}),
       },
@@ -318,8 +318,8 @@ describe("auth routes", () => {
     const forwarded = handler.mock.calls[0]![0];
     expect(forwarded.headers.get("cookie")).toBe(
       kept
-        ? "__Secure-better-auth.session_token=t; __Secure-better-auth.session_data=d; better-auth.session_data.0=e; __Secure-better-auth.session_data =f;\tbetter-auth.session_data\t=g; better-auth.session_data.0x=h; theme=dark"
-        : "__Secure-better-auth.session_token=t; theme=dark",
+        ? "__Host-better-auth.session_token=t; __Host-better-auth.session_data=d; better-auth.session_data.0=e; __Host-better-auth.session_data =f;\tbetter-auth.session_data\t=g; better-auth.session_data.0x=h; theme=dark"
+        : "__Host-better-auth.session_token=t; theme=dark",
     );
     if (method === "POST") {
       expect(await forwarded.text()).toBe("{}");
