@@ -175,7 +175,8 @@ describe("MCP 인가 redirect_uri 허용 목록", () => {
 });
 
 describe("MCP 인가 중 로그인", () => {
-  it("로그인하지 않은 사용자가 Google 로그인을 마치면 동의 화면으로 가고, 쿠키는 모두 __Host- 다", async () => {
+  // 등록부터 로그아웃까지 한 번만 거치고, 아래 테스트는 여기서 남긴 결과만 본다.
+  const runLoginFlow = async () => {
     const registration = await auth.handler(
       new Request(`${WEB_ORIGIN}/api/auth/oauth2/register`, {
         method: "POST",
@@ -250,10 +251,8 @@ describe("MCP 인가 중 로그인", () => {
 
     expect(callback.status).toBe(302);
     const next = new URL(callback.headers.get("location")!, WEB_ORIGIN);
-    expect(next.pathname).toBe("/auth/mcp-consent");
-    expect(next.searchParams.get("client_id")).toBe(clientId);
-
     storeCookies(callback);
+
     const readSessionUser = async (cookie: string) => {
       const response = await auth.handler(
         new Request(`${WEB_ORIGIN}/api/auth/get-session`, { headers: { cookie } }),
@@ -262,10 +261,12 @@ describe("MCP 인가 중 로그인", () => {
       return session?.user.email ?? null;
     };
     const sessionCookies = cookieHeader();
-    expect(await readSessionUser(sessionCookies)).toBe("member@example.test");
-    // 이름을 바꾸기 전에 받은 쿠키와, 접두사 없이 심은 쿠키는 로그인으로 보지 않는다.
-    expect(await readSessionUser(sessionCookies.replaceAll("__Host-", "__Secure-"))).toBeNull();
-    expect(await readSessionUser(sessionCookies.replaceAll("__Host-", ""))).toBeNull();
+    // 로그아웃하면 세션이 지워지므로 그 전에 읽어 둔다.
+    const sessionUsers = {
+      host: await readSessionUser(sessionCookies),
+      secure: await readSessionUser(sessionCookies.replaceAll("__Host-", "__Secure-")),
+      unprefixed: await readSessionUser(sessionCookies.replaceAll("__Host-", "")),
+    };
 
     // OAuth 로그아웃 확인 쿠키는 플러그인이 좁은 Path를 지정한다. 그대로 나가면 브라우저가 버린다.
     const endSession = await auth.handler(
@@ -283,6 +284,33 @@ describe("MCP 인가 중 로그인", () => {
     expect(signOut.status).toBe(200);
     storeCookies(signOut);
 
+    return { clientId, next, sessionUsers };
+  };
+
+  let flow: Awaited<ReturnType<typeof runLoginFlow>>;
+  beforeAll(async () => {
+    try {
+      flow = await runLoginFlow();
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("로그인하지 않은 사용자가 Google 로그인을 마치면 동의 화면으로 간다", () => {
+    expect(flow.next.pathname).toBe("/auth/mcp-consent");
+    expect(flow.next.searchParams.get("client_id")).toBe(flow.clientId);
+  });
+
+  it("로그인하며 받은 쿠키로 세션을 읽는다", () => {
+    expect(flow.sessionUsers.host).toBe("member@example.test");
+  });
+
+  it("이름을 바꾸기 전에 받은 쿠키와 접두사 없이 심은 쿠키는 로그인으로 보지 않는다", () => {
+    expect(flow.sessionUsers.secure).toBeNull();
+    expect(flow.sessionUsers.unprefixed).toBeNull();
+  });
+
+  it("로그인부터 로그아웃까지 심는 쿠키는 모두 Path=/, Secure, Domain 없는 __Host- 쿠키다", () => {
     const names = setCookieHeaders.map((header) => header.slice(0, header.indexOf("=")));
     expect(names).toEqual(
       expect.arrayContaining([
