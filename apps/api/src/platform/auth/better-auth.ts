@@ -356,7 +356,9 @@ export const createAuthWithEnv = (
     ],
     advanced: {
       trustedProxyHeaders: true,
-      // 같은 yonsei.ac.kr 아래의 다른 사이트가 Domain을 붙여 심은 쿠키를 브라우저가 거절하게 한다.
+      // 브라우저는 Domain을 붙인 __Host- 쿠키를 받지 않으므로, 같은 yonsei.ac.kr 아래의 다른 사이트가
+      // 같은 이름의 쿠키를 심지 못한다. 다만 이름 앞에 유니코드 공백을 붙이면 브라우저가 __Host-로 보지
+      // 않을 수 있어, 그런 쿠키는 cookie-names.ts가 Better Auth에 넘기기 전에 뺀다.
       // useSecureCookies는 이름 앞에 __Secure-를 덧붙이므로 끄고, Secure 속성은 아래에서 직접 켠다.
       // 이름을 바꾸면 auth.routes.ts의 SESSION_CACHE_COOKIE_PATTERN과 웹 proxy.ts도 함께 바꾼다.
       useSecureCookies: false,
