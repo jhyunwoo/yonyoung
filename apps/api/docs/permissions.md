@@ -147,6 +147,7 @@ recruiting-plan/current, graduation-snap, attachments, views(조회수), media(�
 - 인증: OAuth 2.1 액세스 토큰(JWT, `aud`=`MCP_RESOURCE_URL`, scope `mcp`) + `(사용자, 클라이언트)` 동의가 살아 있어야 한다.
 - `unverified`는 403. 역할은 매 요청 D1에서 다시 읽는다.
 - 도구 노출은 `@yonyoung/contracts/mcp` 카탈로그의 노출 조건을 따르며, 실행은 위 라우트를 그대로 호출하므로 이 문서의 모든 규칙이 그대로 적용된다.
+- 회장·부회장 임명은 MCP로 할 수 없다. `member_update`·`member_bulk_role`의 입력 스키마가 두 역할을 받지 않으며, 대시보드에서만 할 수 있다.
 - `src/tests/mcp-exposure.test.ts`가 노출 조건과 라우트 가드의 일치를 역할별로 검증한다. 라우트 가드를 바꾸면 이 테스트가 카탈로그 수정이 필요한지 알려 준다.
 - 업로드: MCP로는 사진과 파일을 받지 않는다. `activity_create`·`exhibition_create`는 대시보드 수정 화면 주소(`dashboard_url`)를 돌려주고, 사용자가 그 화면에서 직접 올린다.
 - 연결 관리(`/api/mcp/connections*`): 로그인한 사람이 **자기 연결만** 다룬다. `DELETE …/{clientId}/registration`은 내 연결을 해제하고, 다른 사람의 동의가 없을 때만 앱 등록까지 지운다. 내 동의가 없으면 404.

@@ -14,8 +14,6 @@ import { isHttpUrl } from "../../shared/validation/url";
 import { isAllowedMcpRedirectUri } from "./mcp-redirect";
 import { logBetterAuthMessage } from "./auth-logger";
 
-const LOCAL_HOSTNAME = "localhost";
-
 export const MCP_OAUTH_SCOPES = [
   "openid",
   "profile",
@@ -78,71 +76,9 @@ const assertSafePublicUserUrls = (user: unknown): void => {
   }
 };
 
-const isIpHostname = (hostname: string): boolean => {
-  return /^[0-9.]+$/.test(hostname) || hostname.includes(":");
-};
-
-const parseHostname = (value: string): string | undefined => {
-  try {
-    return new URL(value).hostname.toLowerCase();
-  } catch {
-    return undefined;
-  }
-};
-
 const parseHost = (value: string): string | undefined => {
   try {
     return new URL(value).host.toLowerCase();
-  } catch {
-    return undefined;
-  }
-};
-
-const MULTI_PART_PUBLIC_SUFFIXES = new Set([
-  "ac.kr",
-  "co.kr",
-  "go.kr",
-  "or.kr",
-  "ne.kr",
-  "re.kr",
-  "pe.kr",
-  "co.uk",
-  "ac.uk",
-  "org.uk",
-  "me.uk",
-  "co.jp",
-  "ac.jp",
-  "or.jp",
-  "ne.jp",
-  "com.au",
-  "org.au",
-  "edu.au",
-  "net.au",
-  "com.br",
-  "org.br",
-  "net.br",
-]);
-
-export const resolveCrossSubDomainCookieDomain = (
-  baseURL: string,
-): string | undefined => {
-  try {
-    const hostname = new URL(baseURL).hostname.toLowerCase();
-    if (hostname === LOCAL_HOSTNAME || isIpHostname(hostname)) {
-      return undefined;
-    }
-
-    const labels = hostname.split(".").filter(Boolean);
-    if (labels.length < 3) {
-      return undefined;
-    }
-
-    const lastTwo = labels.slice(-2).join(".");
-    if (MULTI_PART_PUBLIC_SUFFIXES.has(lastTwo) && labels.length < 5) {
-      return undefined;
-    }
-
-    return labels.slice(1).join(".");
   } catch {
     return undefined;
   }
@@ -168,45 +104,17 @@ export const resolveAuthAllowedHosts = (
   return [...hosts];
 };
 
-export const shouldEnableCrossSubDomainCookies = (
-  cookieDomain: string | undefined,
-  trustedOrigins: string[],
-): boolean => {
-  if (!cookieDomain) {
-    return false;
-  }
-
-  const normalizedCookieDomain = cookieDomain.toLowerCase();
-  const suffix = `.${normalizedCookieDomain}`;
-
-  return trustedOrigins.every((origin) => {
-    const hostname = parseHostname(origin);
-    if (!hostname) {
-      return false;
-    }
-
-    return hostname === normalizedCookieDomain || hostname.endsWith(suffix);
-  });
-};
-
 export const createAuthWithEnv = (
   database: D1Database,
   env: AuthRuntimeEnv,
 ) => {
   const db = createDb(database);
-  const crossSubDomainCookieDomain = resolveCrossSubDomainCookieDomain(
-    env.baseURL,
-  );
-  const enableCrossSubDomainCookies = shouldEnableCrossSubDomainCookies(
-    crossSubDomainCookieDomain,
-    env.trustedOrigins,
-  );
+  const useHostCookies = env.baseURL.startsWith("https://");
   const authAllowedHosts = resolveAuthAllowedHosts(
     env.baseURL,
     env.trustedOrigins,
   );
-  const useSecureCookies = env.baseURL.startsWith("https://");
-  const baseURLProtocol = useSecureCookies ? "https" : "http";
+  const baseURLProtocol = useHostCookies ? "https" : "http";
 
   return betterAuth({
     baseURL: {
@@ -353,20 +261,18 @@ export const createAuthWithEnv = (
     ],
     advanced: {
       trustedProxyHeaders: true,
-      useSecureCookies,
+      // 브라우저는 Domain을 붙인 __Host- 쿠키를 받지 않으므로, 같은 yonsei.ac.kr 아래의 다른 사이트가
+      // 같은 이름의 쿠키를 심지 못한다. 다만 이름 앞에 유니코드 공백을 붙이면 브라우저가 __Host-로 보지
+      // 않을 수 있어, 그런 쿠키는 cookie-names.ts가 Better Auth에 넘기기 전에 뺀다.
+      // useSecureCookies는 이름 앞에 __Secure-를 덧붙이므로 끄고, Secure 속성은 아래에서 직접 켠다.
+      // 이름을 바꾸면 auth.routes.ts의 SESSION_CACHE_COOKIE_PATTERN과 웹 proxy.ts도 함께 바꾼다.
+      useSecureCookies: false,
+      cookiePrefix: useHostCookies ? "__Host-better-auth" : "better-auth",
       defaultCookieAttributes: {
         httpOnly: true,
         sameSite: "lax",
-        secure: useSecureCookies,
+        secure: useHostCookies,
       },
-      ...(enableCrossSubDomainCookies && crossSubDomainCookieDomain
-        ? {
-            crossSubDomainCookies: {
-              enabled: true,
-              domain: crossSubDomainCookieDomain,
-            },
-          }
-        : {}),
     },
   });
 };

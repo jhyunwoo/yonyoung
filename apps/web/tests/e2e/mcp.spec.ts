@@ -214,6 +214,8 @@ test.describe("AI 연결", () => {
     );
 
     await expect(page.getByText("관리자 승인 대기 중")).toBeVisible();
+    // 처음 1초는 누구에게나 막혀 있으므로, 그 시간이 지난 뒤에도 막혀 있는지 본다.
+    await page.waitForTimeout(1_500);
     await expect(page.getByRole("button", { name: "허용" })).toBeDisabled();
   });
 

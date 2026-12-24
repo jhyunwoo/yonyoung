@@ -119,6 +119,81 @@ describe("쓰기 도구", () => {
   });
 });
 
+describe("MCP로 줄 수 있는 역할", () => {
+  const connectAsPresident = async () => {
+    const updateUser = vi.fn(async () => createUser({ id: IDs.otherUser, role: "manager" }));
+    const bulkUpdateUsersRole = vi.fn(async () => [
+      createUser({ id: IDs.otherUser, role: "manager" }),
+    ]);
+    const target = createUser({ id: IDs.otherUser, role: "regular_member" });
+    const client = await connectMcpClient(
+      createMcpTestApp({
+        getActor: () => createActor("president", IDs.president),
+        dataService: createDataServiceMock({
+          getUserById: async () => target,
+          listUsersByIds: async () => [target],
+          countUsersByRole: async () => 1,
+          updateUser,
+          bulkUpdateUsersRole,
+        }),
+      }),
+    );
+    return { client, updateUser, bulkUpdateUsersRole };
+  };
+
+  const roleCalls = (role: string) => [
+    { name: "member_update", arguments: { id: IDs.otherUser, data: { role } } },
+    { name: "member_bulk_role", arguments: { data: { userIds: [IDs.otherUser], role } } },
+  ];
+
+  it.each(["president", "vice_president"])("회장이 불러도 %s 역할은 줄 수 없다", async (role) => {
+    const { client, updateUser, bulkUpdateUsersRole } = await connectAsPresident();
+
+    for (const call of roleCalls(role)) {
+      const result = await client.callTool(call);
+      expect(result.isError).toBe(true);
+      expect(resultText(result)).toContain("role");
+    }
+    expect(updateUser).not.toHaveBeenCalled();
+    expect(bulkUpdateUsersRole).not.toHaveBeenCalled();
+  });
+
+  it.each(["manager", "new_member", "associate_member", "regular_member", "unverified"])(
+    "%s 역할은 줄 수 있다",
+    async (role) => {
+      const { client, updateUser, bulkUpdateUsersRole } = await connectAsPresident();
+
+      for (const call of roleCalls(role)) {
+        expect((await client.callTool(call)).isError).toBeFalsy();
+      }
+      expect(updateUser).toHaveBeenCalledTimes(1);
+      expect(bulkUpdateUsersRole).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("도구 설명과 입력 스키마가 회장·부회장 임명은 대시보드에서만 된다고 알린다", async () => {
+    const { client } = await connectAsPresident();
+    const { tools } = await client.listTools();
+
+    for (const name of ["member_update", "member_bulk_role"]) {
+      const tool = tools.find((candidate) => candidate.name === name)!;
+      expect(tool.description).toContain("회장·부회장 임명은 대시보드에서만");
+      const data = tool.inputSchema.properties!.data as {
+        additionalProperties?: boolean;
+        properties: { role: { enum: string[] } };
+      };
+      expect(data.properties.role.enum).toEqual([
+        "manager",
+        "new_member",
+        "associate_member",
+        "regular_member",
+        "unverified",
+      ]);
+      expect(data.additionalProperties).toBe(false);
+    }
+  });
+});
+
 describe("생성 도구와 대시보드 주소", () => {
   const activityData = {
     title: "봄 출사",

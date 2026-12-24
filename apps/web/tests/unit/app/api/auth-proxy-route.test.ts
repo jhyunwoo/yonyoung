@@ -42,7 +42,7 @@ describe("app/api/auth/[...path]/route", () => {
             headers: {
               "content-type": "application/json",
               "set-cookie":
-                "__Secure-better-auth.state=signed-state; Path=/; HttpOnly; Secure; SameSite=Lax",
+                "__Host-better-auth.state=signed-state; Path=/; HttpOnly; Secure; SameSite=Lax",
             },
           },
         ),
@@ -71,7 +71,7 @@ describe("app/api/auth/[...path]/route", () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get("set-cookie")).toContain(
-      "__Secure-better-auth.state=signed-state",
+      "__Host-better-auth.state=signed-state",
     );
 
     const [upstreamUrl, init] = fetchSpy.mock.calls[0] ?? [];
@@ -90,7 +90,7 @@ describe("app/api/auth/[...path]/route", () => {
           headers: {
             location: "https://yonyoung.yonsei.ac.kr/auth/sign-in",
             "set-cookie":
-              "__Secure-better-auth.session_token=session; Path=/; HttpOnly; Secure; SameSite=Lax",
+              "__Host-better-auth.session_token=session; Path=/; HttpOnly; Secure; SameSite=Lax",
           },
         }),
     );
@@ -102,7 +102,7 @@ describe("app/api/auth/[...path]/route", () => {
       {
         method: "GET",
         headers: {
-          cookie: "__Secure-better-auth.state=signed-state",
+          cookie: "__Host-better-auth.state=signed-state",
         },
       },
     );
@@ -116,7 +116,7 @@ describe("app/api/auth/[...path]/route", () => {
       "https://yonyoung.yonsei.ac.kr/auth/sign-in",
     );
     expect(response.headers.get("set-cookie")).toContain(
-      "__Secure-better-auth.session_token=session",
+      "__Host-better-auth.session_token=session",
     );
 
     const [upstreamUrl, init] = fetchSpy.mock.calls[0] ?? [];
@@ -124,7 +124,7 @@ describe("app/api/auth/[...path]/route", () => {
     expect(upstreamUrl).toBe(
       "https://api.example.com/api/auth/callback/google?code=oauth-code&state=oauth-state",
     );
-    expect(headers.get("cookie")).toBe("__Secure-better-auth.state=signed-state");
+    expect(headers.get("cookie")).toBe("__Host-better-auth.state=signed-state");
     expect(headers.get("x-forwarded-host")).toBe("yonyoung.yonsei.ac.kr");
     expect(headers.get("x-forwarded-proto")).toBe("https");
   });
@@ -191,7 +191,7 @@ describe("app/api/auth/[...path]/route", () => {
       method: "POST",
       headers: {
         "content-type": "application/x-www-form-urlencoded",
-        cookie: "__Secure-better-auth.session_token=session",
+        cookie: "__Host-better-auth.session_token=session",
       },
       body: "grant_type=authorization_code&code=abc",
     });

@@ -20,6 +20,12 @@ const KNOWN_REDIRECT_HOSTS = new Set([
   "chat.openai.com",
 ]);
 
+/**
+ * 두 번 클릭을 유도해 두 번째 클릭이 "허용"에 떨어지게 하는 공격을 줄이려고 잠깐 막는다. 이 화면을
+ * 뒤쪽 창에 미리 띄워 둘 수도 있으므로, 창이 다시 포커스를 받거나 보이게 될 때마다 새로 센다.
+ */
+const ALLOW_DELAY_MS = 1000;
+
 type LoadState =
   | { status: "loading" }
   | { status: "error"; message: string }
@@ -57,10 +63,32 @@ export default function McpConsentClient() {
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [submitting, setSubmitting] = useState<"accept" | "deny" | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [allowReady, setAllowReady] = useState(false);
 
   useEffect(() => {
     void readConsentContext().then(setState);
   }, []);
+
+  useEffect(() => {
+    if (state.status !== "ready") return;
+    const startTimer = () => setTimeout(() => setAllowReady(true), ALLOW_DELAY_MS);
+    let timer = startTimer();
+    const restart = () => {
+      clearTimeout(timer);
+      setAllowReady(false);
+      timer = startTimer();
+    };
+    const restartWhenVisible = () => {
+      if (document.visibilityState === "visible") restart();
+    };
+    window.addEventListener("focus", restart);
+    document.addEventListener("visibilitychange", restartWhenVisible);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("focus", restart);
+      document.removeEventListener("visibilitychange", restartWhenVisible);
+    };
+  }, [state.status]);
 
   const submit = async (accept: boolean) => {
     setSubmitting(accept ? "accept" : "deny");
@@ -109,6 +137,9 @@ export default function McpConsentClient() {
           허용하면 {redirectHost}(으)로 돌아갑니다.
         </p>
       ) : null}
+      <Alert tone="warning">
+        방금 직접 연결을 시작한 경우에만 허용하세요. 링크를 받아서 왔다면 거절하세요.
+      </Alert>
       {isKnownHost ? null : (
         <Alert tone="warning">
           Claude나 ChatGPT가 아닌 주소입니다. 직접 연결을 시작한 게 아니라면 거절하세요.
@@ -150,7 +181,7 @@ export default function McpConsentClient() {
       <div className="flex gap-2">
         <Button
           variant="primary"
-          disabled={isPending || submitting !== null}
+          disabled={isPending || !allowReady || submitting !== null}
           onClick={() => void submit(true)}
         >
           {submitting === "accept" ? "연결하는 중…" : "허용"}

@@ -49,18 +49,17 @@ import { resolveCorrelationId } from "@/shared/http/correlation-id";
  */
 /*
   Better Auth 세션 쿠키 이름은 `better-auth.session_token` 이고, HTTPS 에서는
-  `__Secure-` 접두사가 붙는다(apps/api/src/platform/auth/better-auth.ts 의 `useSecureCookies`).
-  접두사·prefix 설정이 바뀌어도 따라가도록 접미사로 판별한다.
+  `__Host-` 접두사가 붙는다(apps/api/src/platform/auth/better-auth.ts 의 `cookiePrefix`).
+  예전 이름(`__Secure-better-auth.session_token`)은 API 가 읽지 않으므로, 그것만 남은
+  브라우저를 로그인한 것으로 보지 않게 이름 전체로 판별한다.
 */
-const SESSION_COOKIE_SUFFIX = "session_token";
+const SESSION_COOKIE_NAMES: readonly string[] = [
+  "__Host-better-auth.session_token",
+  "better-auth.session_token",
+];
 
 const hasSessionCookie = (request: NextRequest): boolean =>
-  request.cookies
-    .getAll()
-    .some(
-      (cookie) =>
-        cookie.name.endsWith(SESSION_COOKIE_SUFFIX) && cookie.value.trim().length > 0,
-    );
+  SESSION_COOKIE_NAMES.some((name) => Boolean(request.cookies.get(name)?.value.trim()));
 
 const redirectToSignIn = (
   request: NextRequest,

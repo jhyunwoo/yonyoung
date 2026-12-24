@@ -1,6 +1,7 @@
 import { type OpenAPIHono } from "@hono/zod-openapi";
 import type { MiddlewareHandler } from "hono";
 import { createAuth } from "../../platform/auth/better-auth";
+import { dropNonPrintableCookieNames } from "../../platform/auth/cookie-names";
 import { resolveDocsEnabled } from "../../shared/env/runtime-env";
 import { resolveTrustedClientIp } from "../../shared/http/client-ip";
 import { notFound } from "../../shared/http/response";
@@ -29,7 +30,7 @@ const restoreSecFetchMode = (request: Request): Request => {
 
 // Better Auth는 이름 앞뒤의 공백을 잘라 내고, 쪼갠 쿠키의 번호(`.0`)는 느슨하게 읽는다.
 const SESSION_CACHE_COOKIE_PATTERN =
-  /^\s*(?:__Secure-)?better-auth\.session_data[^=]*=/;
+  /^\s*(?:__Host-)?better-auth\.session_data[^=]*=/;
 
 /**
  * 세션 캐시 쿠키(서명 쿠키, 5분)는 로그아웃한 뒤에도 남은 시간 동안 통한다. 쓰기와 OAuth 인가에서는
@@ -147,6 +148,9 @@ export function registerAuthRoutes(app: App) {
       ...c.env,
       BETTER_AUTH_URL: requestOrigin,
     });
-    return auth.handler(requireStoredSession(restoreSecFetchMode(c.req.raw)));
+    const request = new Request(c.req.raw, {
+      headers: dropNonPrintableCookieNames(c.req.raw.headers),
+    });
+    return auth.handler(requireStoredSession(restoreSecFetchMode(request)));
   });
 }
