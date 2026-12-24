@@ -68,8 +68,10 @@ inputs rather than repository-global invalidators.
 
 ## Remote cache
 
-Local caching works without credentials. CI is remote-cache ready: add the
-following GitHub settings to enable it without changing workflow files:
+Local caching works without credentials. CI does not use a remote cache: the
+workflows pass no `TURBO_TOKEN` or `TURBO_TEAM`. To enable it, add both GitHub
+settings and pass them only in the `env` of the steps that run `turbo`, never
+workflow-wide, so that dependency install scripts cannot read the token:
 
 - Actions secret `TURBO_TOKEN`
 - Actions variable `TURBO_TEAM`
