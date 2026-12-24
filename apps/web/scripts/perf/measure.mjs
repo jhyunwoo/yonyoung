@@ -2,7 +2,7 @@
 /*
   공개/대시보드 라우트의 런타임 성능을 재는 스크립트.
 
-  production 빌드(`next start`)와 mock API 가 이미 떠 있다고 가정한다.
+  production 빌드(`vite preview`)와 mock API 가 이미 떠 있다고 가정한다.
   개발 서버 수치는 프로덕션 동작과 무관하므로 절대 사용하지 않는다.
 
   사용:

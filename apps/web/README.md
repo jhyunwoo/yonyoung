@@ -17,14 +17,14 @@
 | E2E                  | Playwright, Chromium, axe-core                               |
 | 품질 관리            | ESLint, Prettier, GitHub Actions                             |
 | 이미지               | `next/image` custom loader, Cloudflare Image Transformations |
-| 운영                 | Oracle Cloud, Dokploy, Docker, 외부 `yonyoung-api`           |
+| 운영                 | Cloudflare Workers(vinext), 별도 Worker `yonyoung-api`       |
 
 ## 빠른 시작
 
 ### 요구 사항
 
 - Node.js `22.24.0` (저장소 루트 `.nvmrc`)
-- pnpm `12.8.1` (저장소 루트 `package.json#packageManager`)
+- pnpm `12.10.1` (저장소 루트 `package.json#packageManager`)
 - 전체 E2E 테스트를 실행할 경우 Chromium과 Linux 런타임 라이브러리
 
 ### TypeScript 6과 7을 함께 설치하는 이유
@@ -261,20 +261,18 @@ monorepo 루트 `.github/workflows/ci.yml`은 `main`·`dev` push, 두 브랜치�
 
 같은 PR/ref에 새 커밋이 올라오면 이전 실행은 concurrency 설정으로 취소됩니다. GitHub Actions의 pnpm 버전은 `package.json#packageManager` 한 곳에서만 관리하므로 workflow에 별도 `version`을 다시 쓰지 마십시오.
 
-현재 배포는 GitHub Actions가 서버에 직접 접속하는 방식이 아니라 Dokploy의 저장소 연동이 담당하며, 저장소 루트의 `Dockerfile`로 이미지를 빌드합니다. Dokploy의 build context는 monorepo 루트여야 하고 scoped Web build를 사용합니다. 실제 Dokploy 배포 성공 여부와 health check는 별도 운영 화면에서 확인해야 합니다.
+배포는 CI가 하지 않습니다. `main`에 병합해도 아무것도 배포되지 않으며, `vinext-cloudflare deploy`로 Worker `yonyoung-web`에 직접 올립니다. 절차는 저장소 루트의 `docs/deployment-and-cutover.md`에 있습니다.
 
 ## 배포 시 주의 사항
 
 - 빌드와 런타임 모두 `API_BASE_URL`이 필요합니다.
 - `NEXT_PUBLIC_SITE_URL`은 사용자가 접근하는 HTTPS 공개 origin이어야 합니다.
 - reverse proxy가 원래 host/protocol을 보존하도록 구성해야 OAuth cookie와 callback origin이 일치합니다.
-- 배포 이미지는 monorepo 루트 context에서 `pnpm install --frozen-lockfile`, `pnpm turbo run build --filter=@yonyoung/web...`를 실행하고 `apps/web`에서 `next start`로 띄웁니다. Node 버전은 `Dockerfile`의 `FROM` 줄이 정합니다.
-- 이미지 빌드에 쓰는 값은 Dokploy의 Build Time Arguments로, `SENTRY_AUTH_TOKEN`은 Build-time Secrets로 넘깁니다. 목록은 `docs/deployment-and-cutover.md`에 있습니다.
+- 공개 값은 빌드할 때 코드에 들어가므로 배포 명령을 실행하기 전에 export 합니다. 목록은 저장소 루트의 `docs/deployment-and-cutover.md`에 있습니다.
 - 빌드 시점에 API가 닿아야 활동·전시 상세가 사전 렌더링됩니다. API가 닿지 않아도 빌드는 통과하지만(플레이스홀더 param으로 폴백) 상세 페이지가 하나도 구워지지 않고 sitemap에도 정적 경로만 남습니다.
 - 게시물 OG 이미지를 빌드 시점 PNG로 굽기 위해서는 `NEXT_PUBLIC_IMAGE_CDN_BASE_URL` 호스트도 빌드 중에 닿아야 합니다. 닿지 않으면 대표 사진을 못 받아 해당 OG 라우트만 요청 시점 렌더링(`ƒ`)으로 내려갑니다 — 내용은 그대로 맞고 다음 빌드에서 자동으로 정적으로 돌아옵니다.
-- Turbopack의 빌드 파일시스템 캐시는 16.3부터 기본으로 켜져 있지만 `.next/cache`에 저장됩니다. 컨테이너 이미지 빌드는 매번 깨끗한 레이어에서 시작하므로, 이 캐시로 빌드를 빠르게 하려면 Dokploy에서 `.next/cache`를 볼륨으로 마운트해야 합니다. 마운트하지 않을 계획이면 `next.config.ts`에 `experimental.turbopackFileSystemCacheForBuild: false`를 넣어 읽히지 않을 캐시를 쓰는 비용을 없앨 수 있습니다.
 - 새 환경 변수를 추가하면 `.env.example`, `server/env.ts`, 배포 환경, README를 함께 갱신하십시오.
-- 테스트 통과는 실제 Google 로그인, Dokploy 배포, 검색엔진 색인, 실사용 Core Web Vitals 성공을 의미하지 않습니다.
+- 테스트 통과는 실제 Google 로그인, Cloudflare 배포, 검색엔진 색인, 실사용 Core Web Vitals 성공을 의미하지 않습니다.
 
 ## 생성 파일과 저장소 관리
 

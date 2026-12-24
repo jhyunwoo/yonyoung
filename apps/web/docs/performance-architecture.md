@@ -299,9 +299,8 @@ IBM Plex Sans KR(SIL OFL 1.1) 하나로 라틴 · 숫자 · 한글을 그린다.
 `turbopackFileSystemCacheForBuild` 모두 기본 `true`). 설정을 추가하지 않았다 —
 이미 켜져 있는 것을 다시 쓰면 나중에 기본값이 바뀔 때 오히려 발목을 잡는다.
 
-효과는 실측했다: 콜드 87.8s → 웜 33.4s (컴파일 44s → 10.7s). 배포 환경에서
-`.next/cache` 를 보존하면 그대로 얻는 이득이다(`docs/deployment-and-cutover.md` 의
-Dokploy 체크리스트에 `.next/cache` 항목이 있다).
+효과는 실측했다: 콜드 87.8s → 웜 33.4s (컴파일 44s → 10.7s). 지금 배포 빌드는
+vinext(Vite)라 이 캐시를 쓰지 않는다.
 
 **React Compiler 는 켜지 않는다.** 근거와 실측치는 `next.config.ts` 주석에 있다.
 요약하면 Babel 포트 +63% / Rust 포트 +29% 빌드 시간에 번들은 늘고, 공개 라우트에는
@@ -345,14 +344,13 @@ Worker 로 배포되며 웹 앞단 구성은 외부 대시보드에 있다. 배�
 
 ```bash
 # 1) 프로덕션 서버 + mock API 기동
-pnpm build && pnpm start --hostname 127.0.0.1 --port 3005 &
 pnpm tsx tests/e2e/mock-api/server.ts &
+export API_BASE_URL=http://127.0.0.1:4010 NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3005
+pnpm exec vite build --mode e2e
+pnpm exec vite preview --mode e2e --host 127.0.0.1 --port 3005 &
 
 # 2) 런타임 측정 (LCP/CLS/INP 재료, 웜 네비게이션, 프리페치 수, 업스트림 API 호출 수)
 node scripts/perf/measure.mjs --out perf.json --profile mobile
-
-# 3) 번들 측정 (프리렌더된 HTML 이 실제로 부르는 스크립트 기준)
-node scripts/perf/measure-bundles.mjs .next
 ```
 
 `scripts/perf/measure.mjs` 는 Slow 4G + CPU 4배 스로틀을 기본으로 쓴다. 개발 머신
