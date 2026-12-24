@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 
 const consentMock = vi.hoisted(() => vi.fn());
 
@@ -64,18 +63,22 @@ describe("McpConsentClient", () => {
   });
 
   it("허용 처리 중 예외가 나면 버튼을 다시 쓸 수 있게 하고 안내를 보여준다", async () => {
+    vi.useFakeTimers();
     stubContext();
     consentMock.mockRejectedValue(new Error("boom"));
     render(<McpConsentClient />);
-    const allow = (await screen.findByRole("button", {
-      name: "허용",
-    })) as HTMLButtonElement;
-    await waitFor(() => expect(allow.disabled).toBe(false), { timeout: 2000 });
-    await userEvent.click(allow);
-    expect(
-      await screen.findByText("처리하지 못했습니다. 다시 시도해 주세요."),
-    ).toBeTruthy();
-    await waitFor(() => expect(allow.disabled).toBe(false));
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    const allow = screen.getByRole<HTMLButtonElement>("button", { name: "허용" });
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(allow.disabled).toBe(false);
+
+    fireEvent.click(allow);
+    expect(allow.disabled).toBe(true);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+
+    expect(consentMock).toHaveBeenCalledWith({ accept: true });
+    expect(screen.getByText("처리하지 못했습니다. 다시 시도해 주세요.")).toBeTruthy();
+    expect(allow.disabled).toBe(false);
   });
 
   it("돌아갈 주소가 Claude나 ChatGPT가 아니면 경고한다", async () => {
@@ -129,6 +132,65 @@ describe("McpConsentClient", () => {
 
     await act(() => vi.advanceTimersByTimeAsync(1));
     expect(allow.disabled).toBe(false);
+  });
+
+  // 두 번 클릭 공격은 동의 화면을 뒤쪽 창에 미리 띄워 두고, 첫 클릭에 앞쪽 창을 닫는다.
+  it.each([
+    ["창이 다시 포커스를 받으면", () => fireEvent.focus(window)],
+    ["화면이 다시 보이면", () => fireEvent(document, new Event("visibilitychange"))],
+  ])("%s 허용을 다시 1초 동안 막고 거절은 바로 할 수 있다", async (_label, comeBack) => {
+    vi.useFakeTimers();
+    stubContext();
+    render(<McpConsentClient />);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    const allow = screen.getByRole<HTMLButtonElement>("button", { name: "허용" });
+    const deny = screen.getByRole<HTMLButtonElement>("button", { name: "거절" });
+    expect(allow.disabled).toBe(false);
+
+    comeBack();
+    expect(allow.disabled).toBe(true);
+    expect(deny.disabled).toBe(false);
+
+    // 1초가 지나기 전에 또 돌아오면 그때부터 다시 센다.
+    await act(() => vi.advanceTimersByTimeAsync(600));
+    comeBack();
+    await act(() => vi.advanceTimersByTimeAsync(999));
+    expect(allow.disabled).toBe(true);
+    expect(deny.disabled).toBe(false);
+
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    expect(allow.disabled).toBe(false);
+  });
+
+  it("화면이 가려질 때는 새로 세지 않는다", async () => {
+    vi.useFakeTimers();
+    stubContext();
+    render(<McpConsentClient />);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+
+    const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    fireEvent(document, new Event("visibilitychange"));
+    visibility.mockRestore();
+
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "허용" }).disabled).toBe(
+      false,
+    );
+  });
+
+  it("화면을 떠나면 타이머와 리스너를 남기지 않는다", async () => {
+    vi.useFakeTimers();
+    stubContext();
+    const { unmount } = render(<McpConsentClient />);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    fireEvent.focus(window);
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
+
+    fireEvent.focus(window);
+    fireEvent(document, new Event("visibilitychange"));
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("승인 대기 사용자는 1초가 지나도 허용할 수 없다", async () => {
