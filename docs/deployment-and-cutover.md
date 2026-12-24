@@ -2,57 +2,6 @@
 
 ## Independent build and deployment
 
-### Web / Dokploy / Dockerfile
-
-Dokploy builds the root `Dockerfile` with the monorepo root as the Docker
-context, so the lockfile and internal packages are available. The `FROM` line
-pins Node by tag and digest (`node:24.24.0-bookworm-slim`); change the Node
-version there, tag and digest together. Node's bundled Corepack installs the
-pnpm version pinned in `package.json#packageManager`. Install, build and runtime
-all run as the non-root `node` user (uid 1000).
-
-The image runs these steps:
-
-```bash
-pnpm install --frozen-lockfile
-pnpm turbo run build --filter=@yonyoung/web...
-node node_modules/next/dist/bin/next start # in apps/web; port is $PORT or 3000
-```
-
-The Dockerfile reads its build values only from build arguments and one build
-secret. Set them in the application's Environment tab in Dokploy:
-
-- **Build Time Arguments**: `API_BASE_URL`, `NEXT_PUBLIC_SITE_URL`,
-  `NEXT_PUBLIC_IMAGE_CDN_BASE_URL`, and whichever of `NEXT_PUBLIC_SENTRY_DSN`,
-  `NEXT_PUBLIC_SENTRY_ENVIRONMENT`, `SENTRY_DSN`, `SENTRY_ENVIRONMENT`,
-  `SENTRY_RELEASE`, `SENTRY_ORG` and `SENTRY_PROJECT` the environment uses;
-- **Build-time Secrets**: `SENTRY_AUTH_TOKEN`. Do not pass it as a build
-  argument, which stays in the image history;
-- **Environment Variables** (runtime): unchanged, including `API_BASE_URL` and
-  `PROXY_CLIENT_IP_SECRET`.
-
-Do not configure `apps/web` as an isolated build context. `turbo prune` is not
-part of the image build: like the Nixpacks build it replaces, the image consumes
-the complete workspace directly. `turbo prune` is used for the API
-production-dependency audit, where a pruned graph materially improves scope.
-Add a pruned Docker context only after measuring the resulting
-layer/build-context improvement.
-
-#### Switching a Dokploy application from Nixpacks
-
-Switch the demo application (branch `dev`) first, then production.
-
-1. In the build settings choose build type **Dockerfile**, with Dockerfile path
-   `Dockerfile` and Docker context path `.`; leave the build stage empty.
-2. Fill in Build Time Arguments and Build-time Secrets as listed above.
-3. Keep the container port at 3000.
-4. If a volume is mounted over `/app/apps/web/.next/cache`, recreate it or
-   change its owner to uid 1000: the process no longer runs as root.
-5. Deploy, check that `node -v` in the container prints `v24.24.0`, and run the
-   smoke tests.
-
-Both applications were switched on 2026-12-19, and `nixpacks.toml` was removed.
-
 ### API / Cloudflare
 
 From the monorepo root:
@@ -74,10 +23,9 @@ domain moved on 2026-12-21 (see "School domain cutover" below), and the branch
 that held this work was merged into `dev` and `main` on 2026-12-22. Merging into
 `main` deploys nothing by itself: deploy the API and the web by hand.
 
-The root `Dockerfile` no longer works: `turbo run build` produces a vinext build
-instead of `.next`, so `next start` in the image fails. On 2026-12-22 the Dokploy
-applications were already gone, so Dokploy is not a rollback target any more. To
-roll back, put the previous version of the Worker back
+The former Dokploy applications are gone and the root `Dockerfile` was removed on
+2026-12-24, so the old Node server is not a rollback target any more. To roll
+back, put the previous version of the Worker back
 (`wrangler rollback <version id> --name yonyoung-web`).
 
 Bindings: `ASSETS`, `CACHE_BODIES` (R2 bucket `yonyoung-web-response-store`) and
@@ -89,7 +37,7 @@ Store, `CF_VERSION_METADATA`, `API` (service binding to
 `yonyoung.yonsei.ac.kr/*`. workers.dev is off.
 
 Build values are inlined at build time, so export them before building, with
-the same values Dokploy uses: `API_BASE_URL`, `NEXT_PUBLIC_SITE_URL`
+the production values: `API_BASE_URL`, `NEXT_PUBLIC_SITE_URL`
 (`https://yonyoung.yonsei.ac.kr`), `NEXT_PUBLIC_IMAGE_CDN_BASE_URL`,
 `NEXT_PUBLIC_IMAGE_TRANSFORM_SAME_ORIGIN=true` (images are transformed through
 the site's own `/cdn-cgi/image`, so the browser opens no second connection;
@@ -161,12 +109,11 @@ After the main record moves:
      per-isolate cache. Dokploy (one Node process) refreshed at once. If that
      delay is not acceptable, the tag store has to move to a strongly
      consistent store (Durable Object or D1).
-4. Keep Dokploy running through the observation window.
 
-Rollback: ask the school to set the main record back to `A 129.154.50.184`
-(Dokploy). Removing the `yonyoung.yonsei.ac.kr/*` route does not help: the
-fallback origin is the same Worker. Within Cloudflare, rolling back a bad
-Worker version is `wrangler rollback --name yonyoung-web`.
+Rollback: `wrangler rollback --name yonyoung-web`. Do not set the main record
+back to `A 129.154.50.184`: the old server no longer serves the site. Removing
+the `yonyoung.yonsei.ac.kr/*` route does not help either: the fallback origin is
+the same Worker.
 
 ## Deployment impact
 
@@ -202,16 +149,6 @@ These settings cannot be inferred from Git and must be confirmed during cutover.
 - compare D1, KV, R2, Analytics Engine and rate-limit bindings with the config;
 - confirm Worker routes and custom domains still target `yonyoung-api`;
 - confirm the `PublicApi` entrypoint remains available and caching is enabled.
-
-### Dokploy / Dockerfile
-
-- connect `jhyunwoo/yonyoung` and the intended branch;
-- set build type Dockerfile, Dockerfile path `Dockerfile`, Docker context path `.`;
-- set the build arguments and the build secret listed above;
-- carry forward every existing web environment variable and domain;
-- preserve health checks, deployment webhook, volumes and `.next/cache` decision;
-- verify the deployment trigger includes the root `Dockerfile`, `apps/web` and
-  its internal dependencies.
 
 ### Pending data migration
 
@@ -387,8 +324,8 @@ These are off by default; the service behaves as before until they are set.
   the sign-in limit is off, and anyone can skip the public cache with
   `?fresh=1`. Generate one random value (32+ characters) and
   set it as the Worker secret `PROXY_CLIENT_IP_SECRET`
-  (`wrangler secret put PROXY_CLIENT_IP_SECRET`) and as the Dokploy web
-  environment variable of the same name. The API only trusts the forwarded
+  (`wrangler secret put PROXY_CLIENT_IP_SECRET`) on both the API and the web
+  Worker. The API only trusts the forwarded
   IP when the values match.
 - **Cloudflare rate limiting rule.** The `moveto.kr` zone has one rule,
   `yonyoung API flood guard (per IP, generous)`, under Security > Security rules:
