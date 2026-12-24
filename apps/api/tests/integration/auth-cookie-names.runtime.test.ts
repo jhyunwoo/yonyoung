@@ -2,6 +2,7 @@ import { applyD1Migrations, env, type D1Migration } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
 import { createApp } from "../../src/app/createApp";
 import { createAuth } from "../../src/platform/auth/better-auth";
+import { dropNonPrintableCookieNames } from "../../src/platform/auth/cookie-names";
 
 const WEB_ORIGIN = "https://web.example.test";
 const SECRET = "test-secret-that-is-at-least-32-characters-long";
@@ -81,11 +82,26 @@ describe("세션 쿠키 이름", () => {
     expect(update.status).toBe(200);
   });
 
+  it("값에 한글이 든 다른 쿠키와 정상 이름은 그대로 둔다", async () => {
+    const cookie = `nickname=연영=회; theme=dark;\t${COOKIE_NAME}=${victim.cookieValue}`;
+    const filter = (value: string) =>
+      dropNonPrintableCookieNames(new Headers({ cookie: value })).get("cookie");
+
+    expect(filter(cookie)).toBe(cookie);
+    expect(filter(`\x0b${COOKIE_NAME}=planted;${cookie}`)).toBe(cookie);
+    expect(await readAuthSessionUserId(cookie)).toBe(victim.id);
+    expect((await send("GET", "/api/users/me", cookie)).status).toBe(200);
+  });
+
   // 브라우저는 이런 이름을 __Host- 로 보지 않아 형제 도메인이 Domain을 붙여 심을 수 있지만,
   // Better Auth는 이름을 trim()해 정상 세션 쿠키로 읽는다.
   describe.each([
     ["U+00A0", "\u00a0"],
     ["U+2000", "\u2000"],
+    ["U+FEFF", "\ufeff"],
+    ["U+2028", "\u2028"],
+    ["VT", "\x0b"],
+    ["FF", "\x0c"],
   ])("이름 앞에 %s 를 붙인 쿠키", (_label, space) => {
     const planted = () => `${space}${COOKIE_NAME}=${attacker.cookieValue}`;
 

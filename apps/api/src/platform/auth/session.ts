@@ -4,7 +4,7 @@ import { normalizeRole } from "../../shared/authorization/policy";
 import { type Actor } from "../../shared/authorization/types";
 import { generations, user, userGenerations } from "../db/schema";
 import { createAuth } from "./better-auth";
-import { dropNonAsciiCookieNames } from "./cookie-names";
+import { dropNonPrintableCookieNames } from "./cookie-names";
 import type { HonoAppEnv } from "../../shared/env/bindings";
 import { getDbClient, resolveD1Database } from "../db/client";
 
@@ -35,7 +35,7 @@ export const getActorFromSession = async (
   const auth = createAuth(database, c.env);
   const isMutation = !SAFE_METHODS.has(c.req.method.toUpperCase());
   const sessionResult = await auth.api.getSession({
-    headers: dropNonAsciiCookieNames(c.req.raw.headers),
+    headers: dropNonPrintableCookieNames(c.req.raw.headers),
     ...(isMutation ? { query: { disableCookieCache: true } } : {}),
   });
 

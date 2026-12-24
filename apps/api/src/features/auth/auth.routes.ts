@@ -1,7 +1,7 @@
 import { type OpenAPIHono } from "@hono/zod-openapi";
 import type { MiddlewareHandler } from "hono";
 import { createAuth } from "../../platform/auth/better-auth";
-import { dropNonAsciiCookieNames } from "../../platform/auth/cookie-names";
+import { dropNonPrintableCookieNames } from "../../platform/auth/cookie-names";
 import { resolveDocsEnabled } from "../../shared/env/runtime-env";
 import { resolveTrustedClientIp } from "../../shared/http/client-ip";
 import { notFound } from "../../shared/http/response";
@@ -149,7 +149,7 @@ export function registerAuthRoutes(app: App) {
       BETTER_AUTH_URL: requestOrigin,
     });
     const request = new Request(c.req.raw, {
-      headers: dropNonAsciiCookieNames(c.req.raw.headers),
+      headers: dropNonPrintableCookieNames(c.req.raw.headers),
     });
     return auth.handler(requireStoredSession(restoreSecFetchMode(request)));
   });
