@@ -170,7 +170,9 @@ describe("McpConsentClient", () => {
     await act(() => vi.advanceTimersByTimeAsync(0));
     await act(() => vi.advanceTimersByTimeAsync(1000));
 
-    const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    const visibility = vi
+      .spyOn(document, "visibilityState", "get")
+      .mockReturnValue("hidden");
     fireEvent(document, new Event("visibilitychange"));
     visibility.mockRestore();
 
