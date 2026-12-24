@@ -15,6 +15,17 @@ pnpm executes Wrangler in `apps/api`, preserving all relative config, asset and
 migration paths. The Wrangler `name` remains `yonyoung-api`; changing the npm
 package name must never be confused with changing Worker identity.
 
+The production API must keep `workers.dev` and Preview URLs off
+(`"workers_dev": false, "preview_urls": false` in `apps/api/wrangler.jsonc`; they
+were turned off in the dashboard on 2026-12-24). An open `workers.dev` address
+bypasses the rate limiting rule of the `moveto.kr` zone, and version addresses
+keep old code, from before security fixes, answering with production data. Do
+not remove the two keys: the config has no routes, so without `workers_dev` the
+next `wrangler deploy` turns the address on again. Environments inherit both
+keys; only `env.demo` turns `workers.dev` on, because the demo uses that
+address. The web Worker sets the same two values in
+`apps/web/cloudflare.config.ts`.
+
 ### Web / Cloudflare Workers (vinext)
 
 The web app builds with vinext and runs as the Worker `yonyoung-web`

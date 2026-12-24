@@ -49,6 +49,10 @@ export default defineConfig(({ mode }) => {
       name: target.worker,
       entrypoint: "vinext/server/fetch-handler",
       compatibilityDate: "2026-12-20",
+      // 운영은 라우트로, 데모는 커스텀 도메인으로만 받는다. previewUrls 를 빼면 배포가 기존 값을
+      // 그대로 두므로 둘 다 적는다.
+      workersDev: false,
+      previewUrls: false,
       // 원격 이미지 크기 측정은 리다이렉트를 따라가지 않으려고 fetch 에 redirect: "error" 를 쓴다
       // (features/media/server/remote-image-dimensions.ts). Workers 는 이 플래그 없이는 그 값을
       // 거부해 측정이 늘 실패했고, 실패 캐시 수명(minutes) 때문에 홈·전시 목록이 1분마다 다시 렌더됐다.

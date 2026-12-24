@@ -7,6 +7,10 @@
   "name": "yonyoung-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-07-15",
+  // 운영 API 는 api.yonyoung.moveto.kr 로만 받는다. 값을 빼면 다음 배포가 workers.dev 를 다시 켠다.
+  // 두 값은 env 로 상속된다(docs/deployment-and-cutover.md).
+  "workers_dev": false,
+  "preview_urls": false,
   "assets": {
     "binding": "ASSETS",
     "directory": "./public",
@@ -240,6 +244,9 @@
       ],
     },
     "demo": {
+      // 데모 API 는 workers.dev 주소로 쓴다. 버전 주소는 상속된 값대로 끄지만 분명히 적어 둔다.
+      "workers_dev": true,
+      "preview_urls": false,
       // demo는 dev.yonyoung.moveto.kr 데모용이다. yonyoung-db-dev와 yonyoung-storage-dev에는
       // scripts/demo-seed 가 만든 가짜 데이터와 사진만 넣는다. 운영 데이터·파일을 바꾸거나 지우지
       // 않는다. 정리 cron은 돌리지 않는다.
