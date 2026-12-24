@@ -50,7 +50,7 @@ Application-specific architecture remains documented in
 
 - Node `22.24.0` (see `.nvmrc`)
 - Corepack
-- pnpm `12.8.1`, pinned by the root `packageManager` field
+- pnpm `12.10.1`, pinned by the root `packageManager` field
 
 ```bash
 nvm use

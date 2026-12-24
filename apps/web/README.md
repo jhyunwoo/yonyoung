@@ -24,7 +24,7 @@
 ### 요구 사항
 
 - Node.js `22.24.0` (저장소 루트 `.nvmrc`)
-- pnpm `12.8.1` (저장소 루트 `package.json#packageManager`)
+- pnpm `12.10.1` (저장소 루트 `package.json#packageManager`)
 - 전체 E2E 테스트를 실행할 경우 Chromium과 Linux 런타임 라이브러리
 
 ### TypeScript 6과 7을 함께 설치하는 이유
