@@ -64,5 +64,6 @@ describe("인증 쿠키 이름", () => {
       attributes: { secure: false, path: "/" },
     });
     expect(cookies.every((cookie) => cookie.name.startsWith("better-auth."))).toBe(true);
+    expect(cookies.every((cookie) => cookie.attributes.domain === undefined)).toBe(true);
   });
 });
