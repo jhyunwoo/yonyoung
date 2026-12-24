@@ -130,4 +130,17 @@ describe("McpConsentClient", () => {
     await act(() => vi.advanceTimersByTimeAsync(1));
     expect(allow.disabled).toBe(false);
   });
+
+  it("승인 대기 사용자는 1초가 지나도 허용할 수 없다", async () => {
+    vi.useFakeTimers();
+    stubContext({ overview: { ...context.overview, role: "unverified" } });
+    render(<McpConsentClient />);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+
+    expect(screen.getByText("관리자 승인 대기 중")).toBeTruthy();
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "허용" }).disabled).toBe(
+      true,
+    );
+  });
 });
