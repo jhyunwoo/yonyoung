@@ -14,8 +14,6 @@ import { isHttpUrl } from "../../shared/validation/url";
 import { isAllowedMcpRedirectUri } from "./mcp-redirect";
 import { logBetterAuthMessage } from "./auth-logger";
 
-const LOCAL_HOSTNAME = "localhost";
-
 export const MCP_OAUTH_SCOPES = [
   "openid",
   "profile",
@@ -78,71 +76,9 @@ const assertSafePublicUserUrls = (user: unknown): void => {
   }
 };
 
-const isIpHostname = (hostname: string): boolean => {
-  return /^[0-9.]+$/.test(hostname) || hostname.includes(":");
-};
-
-const parseHostname = (value: string): string | undefined => {
-  try {
-    return new URL(value).hostname.toLowerCase();
-  } catch {
-    return undefined;
-  }
-};
-
 const parseHost = (value: string): string | undefined => {
   try {
     return new URL(value).host.toLowerCase();
-  } catch {
-    return undefined;
-  }
-};
-
-const MULTI_PART_PUBLIC_SUFFIXES = new Set([
-  "ac.kr",
-  "co.kr",
-  "go.kr",
-  "or.kr",
-  "ne.kr",
-  "re.kr",
-  "pe.kr",
-  "co.uk",
-  "ac.uk",
-  "org.uk",
-  "me.uk",
-  "co.jp",
-  "ac.jp",
-  "or.jp",
-  "ne.jp",
-  "com.au",
-  "org.au",
-  "edu.au",
-  "net.au",
-  "com.br",
-  "org.br",
-  "net.br",
-]);
-
-export const resolveCrossSubDomainCookieDomain = (
-  baseURL: string,
-): string | undefined => {
-  try {
-    const hostname = new URL(baseURL).hostname.toLowerCase();
-    if (hostname === LOCAL_HOSTNAME || isIpHostname(hostname)) {
-      return undefined;
-    }
-
-    const labels = hostname.split(".").filter(Boolean);
-    if (labels.length < 3) {
-      return undefined;
-    }
-
-    const lastTwo = labels.slice(-2).join(".");
-    if (MULTI_PART_PUBLIC_SUFFIXES.has(lastTwo) && labels.length < 5) {
-      return undefined;
-    }
-
-    return labels.slice(1).join(".");
   } catch {
     return undefined;
   }
@@ -168,43 +104,12 @@ export const resolveAuthAllowedHosts = (
   return [...hosts];
 };
 
-export const shouldEnableCrossSubDomainCookies = (
-  cookieDomain: string | undefined,
-  trustedOrigins: string[],
-): boolean => {
-  if (!cookieDomain) {
-    return false;
-  }
-
-  const normalizedCookieDomain = cookieDomain.toLowerCase();
-  const suffix = `.${normalizedCookieDomain}`;
-
-  return trustedOrigins.every((origin) => {
-    const hostname = parseHostname(origin);
-    if (!hostname) {
-      return false;
-    }
-
-    return hostname === normalizedCookieDomain || hostname.endsWith(suffix);
-  });
-};
-
 export const createAuthWithEnv = (
   database: D1Database,
   env: AuthRuntimeEnv,
 ) => {
   const db = createDb(database);
-  const crossSubDomainCookieDomain = resolveCrossSubDomainCookieDomain(
-    env.baseURL,
-  );
   const useHostCookies = env.baseURL.startsWith("https://");
-  // __Host- 쿠키에는 Domain을 붙일 수 없어 하위 도메인끼리 나눌 수 없다.
-  const enableCrossSubDomainCookies =
-    !useHostCookies &&
-    shouldEnableCrossSubDomainCookies(
-      crossSubDomainCookieDomain,
-      env.trustedOrigins,
-    );
   const authAllowedHosts = resolveAuthAllowedHosts(
     env.baseURL,
     env.trustedOrigins,
@@ -368,14 +273,6 @@ export const createAuthWithEnv = (
         sameSite: "lax",
         secure: useHostCookies,
       },
-      ...(enableCrossSubDomainCookies && crossSubDomainCookieDomain
-        ? {
-            crossSubDomainCookies: {
-              enabled: true,
-              domain: crossSubDomainCookieDomain,
-            },
-          }
-        : {}),
     },
   });
 };

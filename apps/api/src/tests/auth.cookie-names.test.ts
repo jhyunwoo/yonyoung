@@ -31,7 +31,7 @@ const readAuthCookies = async (baseURL: string) => {
 
 describe("인증 쿠키 이름", () => {
   // dev.yonyoung.moveto.kr 은 하위 도메인끼리 쿠키를 나눌 수 있는 주소다. __Host- 쿠키에는
-  // Domain 을 붙일 수 없으므로 HTTPS 에서는 그 설정도 꺼져 있어야 한다.
+  // Domain 을 붙일 수 없으므로 이런 주소에서도 Domain 이 없어야 한다.
   it.each(["https://yonyoung.yonsei.ac.kr", "https://dev.yonyoung.moveto.kr"])(
     "%s 에서는 모두 __Host- 로 시작하고 Secure, Path=/, Domain 없음을 지킨다",
     async (baseURL) => {
