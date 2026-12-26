@@ -55,10 +55,14 @@ export const ApiLinktreeSchema = z
 
 export const ApiCreateLinktreeSchema = z
   .object({
-    name: z.string().min(1).openapi({
-      description: "생성할 링크트리 이름",
-      example: "공식 채널",
-    }),
+    name: z
+      .string()
+      .min(1)
+      .max(200, "이름은 200자까지 쓸 수 있습니다.")
+      .openapi({
+        description: "생성할 링크트리 이름",
+        example: "공식 채널",
+      }),
   })
   .openapi("ApiCreateLinktreeInput");
 
@@ -67,10 +71,14 @@ export const ApiUpdateLinktreeSchema =
 
 export const ApiCreateLinktreeItemSchema = z
   .object({
-    name: z.string().min(1).openapi({
-      description: "링크 아이템 이름",
-      example: "YouTube",
-    }),
+    name: z
+      .string()
+      .min(1)
+      .max(200, "이름은 200자까지 쓸 수 있습니다.")
+      .openapi({
+        description: "링크 아이템 이름",
+        example: "YouTube",
+      }),
     link: httpUrlInputField("링크 아이템 URL", "https://youtube.com/@yonyoung"),
   })
   .openapi("ApiCreateLinktreeItemInput");

@@ -83,10 +83,14 @@ export const ApiActivitySchema = z
 
 export const ApiCreateActivitySchema = z
   .object({
-    title: z.string().min(1).openapi({
-      description: "활동 제목",
-      example: "봄 정기전 준비 모임",
-    }),
+    title: z
+      .string()
+      .min(1)
+      .max(200, "제목은 200자까지 쓸 수 있습니다.")
+      .openapi({
+        description: "활동 제목",
+        example: "봄 정기전 준비 모임",
+      }),
     description: z.string().min(1).openapi({
       description: "활동 설명 리치텍스트 HTML 본문",
       example: "<p>정기전 작품 선정 및 역할 분담을 진행했습니다.</p>",
@@ -119,10 +123,15 @@ export const ApiCreateActivitySchema = z
 
 export const ApiUpdateActivitySchema = z
   .object({
-    title: z.string().min(1).optional().openapi({
-      description: "활동 제목",
-      example: "봄 정기전 준비 모임",
-    }),
+    title: z
+      .string()
+      .min(1)
+      .max(200, "제목은 200자까지 쓸 수 있습니다.")
+      .optional()
+      .openapi({
+        description: "활동 제목",
+        example: "봄 정기전 준비 모임",
+      }),
     description: z.string().min(1).optional().openapi({
       description: "활동 설명 리치텍스트 HTML 본문",
       example: "<p>정기전 작품 선정 및 역할 분담을 진행했습니다.</p>",
