@@ -60,16 +60,31 @@ const readActivityUploadValues = (
       ]
     : [];
 
-/** 이 활동에 남이 올린 파일의 주소를 새로 넣지 못하게 한다. */
-const assertOwnActivityUploads = (
+/**
+ * 이 활동에 남이 올린 파일의 주소를 새로 넣지 못하게 한다. 커버와 세부 사진은 서로 주소를
+ * 옮길 수 있지만, 본문은 이전 본문과만 비교한다. 남의 사진 주소를 본문에 베껴 두면
+ * 올린 사람이 그 사진을 지워도 파일이 계속 공개된다.
+ */
+const assertOwnActivityUploads = async (
   ports: ActivityServicePorts,
   actor: Actor,
   id: string,
-  next: readonly unknown[],
-) =>
-  assertNoForeignUploadKeys(actor.id, next, async () =>
-    readActivityUploadValues(await ports.getData().getActivityById(id)),
-  );
+  next: { images: readonly unknown[]; description?: string },
+) => {
+  const readCurrent = () => ports.getData().getActivityById(id);
+  await assertNoForeignUploadKeys(actor.id, next.images, async () => {
+    const current = await readCurrent();
+    return current
+      ? [
+          current.coverImageUrl,
+          current.detailImages.map((image) => image.imageUrl),
+        ]
+      : [];
+  });
+  await assertNoForeignUploadKeys(actor.id, [next.description], async () => [
+    (await readCurrent())?.description,
+  ]);
+};
 
 // 세부 이미지 변경은 어떤 연산이든 상위 활동의 detailImages 수정으로 기록한다.
 const recordDetailImageAudit = (
@@ -143,10 +158,10 @@ export const updateActivity = async (
     "활동 종료 시각은 시작 시각보다 빠를 수 없습니다.",
   );
 
-  await assertOwnActivityUploads(ports, actor, id, [
-    patch.coverImageUrl,
-    patch.description,
-  ]);
+  await assertOwnActivityUploads(ports, actor, id, {
+    images: [patch.coverImageUrl],
+    description: patch.description,
+  });
 
   const dataService = ports.getData();
   const before =
@@ -213,7 +228,9 @@ export const addActivityImage = async (
   id: string,
   input: z.output<typeof ApiCreateActivityImageSchema>,
 ) => {
-  await assertOwnActivityUploads(ports, actor, id, [input.imageUrl]);
+  await assertOwnActivityUploads(ports, actor, id, {
+    images: [input.imageUrl],
+  });
 
   const dataService = ports.getData();
   const data = await dataService.addActivityImage(id, input);
@@ -232,9 +249,9 @@ export const addActivityImages = async (
   id: string,
   input: z.output<typeof ApiCreateActivityImageBatchSchema>,
 ) => {
-  await assertOwnActivityUploads(ports, actor, id, [
-    input.map((item) => item.imageUrl),
-  ]);
+  await assertOwnActivityUploads(ports, actor, id, {
+    images: input.map((item) => item.imageUrl),
+  });
 
   const dataService = ports.getData();
   const data = await dataService.addActivityImages(id, input);
@@ -253,9 +270,9 @@ export const updateActivityImages = async (
   id: string,
   input: z.output<typeof ApiUpdateActivityImageBatchSchema>,
 ) => {
-  await assertOwnActivityUploads(ports, actor, id, [
-    input.map((item) => item.imageUrl),
-  ]);
+  await assertOwnActivityUploads(ports, actor, id, {
+    images: input.map((item) => item.imageUrl),
+  });
 
   const dataService = ports.getData();
   const before = input.some((item) => item.imageUrl !== undefined)
@@ -283,7 +300,9 @@ export const updateActivityImage = async (
     throw AppError.badRequest("수정할 필드를 하나 이상 전달해야 합니다.");
   }
 
-  await assertOwnActivityUploads(ports, actor, id, [input.imageUrl]);
+  await assertOwnActivityUploads(ports, actor, id, {
+    images: [input.imageUrl],
+  });
 
   const dataService = ports.getData();
   const before =

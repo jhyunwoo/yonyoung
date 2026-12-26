@@ -29,10 +29,28 @@ const EXAMPLES = {
   "내 키에 겹쳐 적은 남의 키": `https://example.com/users/${IDs.manager}/profile/${FOREIGN}`,
 };
 
-const activity = createActivity({ coverImageUrl: mediaUrl(EXISTING) });
-const exhibition = createExhibition({ coverImageUrl: mediaUrl(EXISTING) });
+// 회장이 올려 본문에만, 세부 사진에만, 다른 링크에만 걸려 있는 파일
+const IN_DESCRIPTION = `activities/${IDs.president}/detail/4a7d9b3f-6c2e-4d8f-8b5a-3e9f7c2d1b82-body.jpg`;
+const IN_DETAIL = `activities/${IDs.president}/detail/5b8eac40-7d3f-4e90-9c6b-4fa08d3e2c93-detail.jpg`;
+const IN_OTHER_LINK = `users/${IDs.president}/profile/6c9fbd51-8e40-4fa1-8d7c-50b19e4f3da4-link.jpg`;
+const describedIn = (url: string) => `<p><a href="${url}">자료</a></p>`;
+
+const description = `${describedIn(mediaUrl(EXISTING))}${describedIn(mediaUrl(IN_DESCRIPTION))}`;
+const activity = createActivity({
+  coverImageUrl: mediaUrl(EXISTING),
+  description,
+  detailImages: [createActivityImage({ imageUrl: mediaUrl(IN_DETAIL) })],
+});
+const exhibition = createExhibition({
+  coverImageUrl: mediaUrl(EXISTING),
+  description,
+  detailImages: [createExhibitionImage({ imageUrl: mediaUrl(IN_DETAIL) })],
+});
 const linktree = createLinktree({
-  items: [createLinktreeItem({ link: mediaUrl(EXISTING) })],
+  items: [
+    createLinktreeItem({ link: mediaUrl(EXISTING) }),
+    createLinktreeItem({ id: "other-item", link: mediaUrl(IN_OTHER_LINK) }),
+  ],
 });
 
 const createApp = () => {
@@ -84,7 +102,6 @@ type Case = [
 ];
 
 const range = { startDate: 1, endDate: 2, generationId: IDs.generation };
-const describedIn = (url: string) => `<p><a href="${url}">자료</a></p>`;
 
 const mediaCases = (
   label: string,
@@ -202,4 +219,38 @@ describe("남이 올린 파일의 주소", () => {
       expect(await send(method, path, body(mediaUrl(EXISTING)))).toBeLessThan(300);
     },
   );
+
+  // 회장이 사진을 지워도 본문에 베껴 둔 주소가 남으면 파일이 계속 공개된다.
+  const copyCases = updateCases.filter(([label]) => !label.includes("생성"));
+  it.each(copyCases.filter(([label]) => label.endsWith("본문")))(
+    "%s에 같은 항목의 세부 사진 주소를 베껴 넣을 수 없다",
+    async (_label, method, path, body) => {
+      const { send, writeCount } = createApp();
+      expect(await send(method, path, body(mediaUrl(IN_DETAIL)))).toBe(400);
+      expect(writeCount()).toBe(0);
+      expect(await send(method, path, body(mediaUrl(IN_DESCRIPTION)))).toBeLessThan(300);
+    },
+  );
+
+  it.each(copyCases.filter(([label]) => /커버|사진/.test(label)))(
+    "%s에 같은 항목의 본문에만 있던 주소는 넣을 수 없고, 세부 사진 주소는 넣을 수 있다",
+    async (_label, method, path, body) => {
+      const { send, writeCount } = createApp();
+      expect(await send(method, path, body(mediaUrl(IN_DESCRIPTION)))).toBe(400);
+      expect(writeCount()).toBe(0);
+      expect(await send(method, path, body(mediaUrl(IN_DETAIL)))).toBeLessThan(300);
+    },
+  );
+
+  it("링크 수정에 같은 모음의 다른 링크 주소를 베껴 넣을 수 없다", async () => {
+    const { send, writeCount } = createApp();
+    expect(
+      await send(
+        "PATCH",
+        `/api/linktree/${IDs.linktree}/items/${IDs.linktreeItem}`,
+        { link: mediaUrl(IN_OTHER_LINK) },
+      ),
+    ).toBe(400);
+    expect(writeCount()).toBe(0);
+  });
 });

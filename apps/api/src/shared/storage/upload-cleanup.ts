@@ -25,7 +25,8 @@ const readIssuedKeys = (values: readonly unknown[]): string[] =>
 /**
  * 남이 올린 파일의 주소를 새로 적는 쓰기를 거절한다. 살아 있는 행에 적힌 키는 쓰는 중인 파일로
  * 세므로, 남의 키를 적어 두면 주인이나 회장단이 지운 파일이 R2에 남아 계속 공개된다.
- * 이미 그 항목에 있던 키는 허용한다 — 다른 운영진이 올린 사진을 그대로 두고 고치는 경우다.
+ * 이미 그 자리에 있던 키(`readCurrent`)는 허용한다 — 다른 운영진이 올린 사진을 그대로 두고
+ * 고치는 경우다. 다른 자리에 있던 키까지 돌려주면 베껴 둔 주소가 지운 파일을 남긴다.
  */
 export const assertNoForeignUploadKeys = async (
   actorId: string,

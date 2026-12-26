@@ -342,7 +342,7 @@ export const registerLinktreeRoutes = (
     const dataService = dependencies.getDataService(c);
     await assertNoForeignUploadKeys(actor.id, [body.link], async () => {
       const linktree = await dataService.getLinktreeById(params.id);
-      return linktree?.items.map((item) => item.link) ?? [];
+      return [linktree?.items.find((item) => item.id === params.itemId)?.link];
     });
     const data = await dataService.updateLinktreeItem(
       params.id,

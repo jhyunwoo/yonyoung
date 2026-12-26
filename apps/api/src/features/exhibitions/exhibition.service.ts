@@ -61,16 +61,31 @@ const readExhibitionUploadValues = (
       ]
     : [];
 
-/** 이 전시에 남이 올린 파일의 주소를 새로 넣지 못하게 한다. */
-const assertOwnExhibitionUploads = (
+/**
+ * 이 전시에 남이 올린 파일의 주소를 새로 넣지 못하게 한다. 커버와 세부 사진은 서로 주소를
+ * 옮길 수 있지만, 본문은 이전 본문과만 비교한다. 남의 사진 주소를 본문에 베껴 두면
+ * 올린 사람이 그 사진을 지워도 파일이 계속 공개된다.
+ */
+const assertOwnExhibitionUploads = async (
   ports: ExhibitionServicePorts,
   actor: Actor,
   id: string,
-  next: readonly unknown[],
-) =>
-  assertNoForeignUploadKeys(actor.id, next, async () =>
-    readExhibitionUploadValues(await ports.getData().getExhibitionById(id)),
-  );
+  next: { images: readonly unknown[]; description?: string },
+) => {
+  const readCurrent = () => ports.getData().getExhibitionById(id);
+  await assertNoForeignUploadKeys(actor.id, next.images, async () => {
+    const current = await readCurrent();
+    return current
+      ? [
+          current.coverImageUrl,
+          current.detailImages.map((image) => image.imageUrl),
+        ]
+      : [];
+  });
+  await assertNoForeignUploadKeys(actor.id, [next.description], async () => [
+    (await readCurrent())?.description,
+  ]);
+};
 
 // 세부 이미지 변경은 어떤 연산이든 상위 전시의 detailImages 수정으로 기록한다.
 const recordDetailImageAudit = (
@@ -152,10 +167,10 @@ export const updateExhibition = async (
     "전시 종료 시각은 시작 시각보다 빠를 수 없습니다.",
   );
 
-  await assertOwnExhibitionUploads(ports, actor, id, [
-    patch.coverImageUrl,
-    patch.description,
-  ]);
+  await assertOwnExhibitionUploads(ports, actor, id, {
+    images: [patch.coverImageUrl],
+    description: patch.description,
+  });
 
   const dataService = ports.getData();
   const before =
@@ -214,7 +229,9 @@ export const addExhibitionImage = async (
   id: string,
   input: z.output<typeof ApiCreateExhibitionImageSchema>,
 ) => {
-  await assertOwnExhibitionUploads(ports, actor, id, [input.imageUrl]);
+  await assertOwnExhibitionUploads(ports, actor, id, {
+    images: [input.imageUrl],
+  });
 
   const dataService = ports.getData();
   const data = await dataService.addExhibitionImage(id, input);
@@ -233,9 +250,9 @@ export const addExhibitionImages = async (
   id: string,
   input: z.output<typeof ApiCreateExhibitionImageBatchSchema>,
 ) => {
-  await assertOwnExhibitionUploads(ports, actor, id, [
-    input.map((item) => item.imageUrl),
-  ]);
+  await assertOwnExhibitionUploads(ports, actor, id, {
+    images: input.map((item) => item.imageUrl),
+  });
 
   const dataService = ports.getData();
   const data = await dataService.addExhibitionImages(id, input);
@@ -254,9 +271,9 @@ export const updateExhibitionImages = async (
   id: string,
   input: z.output<typeof ApiUpdateExhibitionImageBatchSchema>,
 ) => {
-  await assertOwnExhibitionUploads(ports, actor, id, [
-    input.map((item) => item.imageUrl),
-  ]);
+  await assertOwnExhibitionUploads(ports, actor, id, {
+    images: input.map((item) => item.imageUrl),
+  });
 
   const dataService = ports.getData();
   const before = input.some((item) => item.imageUrl !== undefined)
@@ -284,7 +301,9 @@ export const updateExhibitionImage = async (
     throw AppError.badRequest("수정할 필드를 하나 이상 전달해야 합니다.");
   }
 
-  await assertOwnExhibitionUploads(ports, actor, id, [input.imageUrl]);
+  await assertOwnExhibitionUploads(ports, actor, id, {
+    images: [input.imageUrl],
+  });
 
   const dataService = ports.getData();
   const before =
