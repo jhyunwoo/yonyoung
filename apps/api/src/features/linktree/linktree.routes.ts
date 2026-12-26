@@ -35,6 +35,7 @@ import {
   ApiItemIdParamSchema,
 } from "../../shared/openapi/common.contract";
 import { AppError } from "../../shared/errors/AppError";
+import { assertNoForeignUploadKeys } from "../../shared/storage/upload-cleanup";
 
 type App = OpenAPIHono<HonoAppEnv>;
 
@@ -289,6 +290,7 @@ export const registerLinktreeRoutes = (
 
     const params = readValidated(c, "param", ApiIdParamSchema);
     const body = readValidated(c, "json", ApiCreateLinktreeItemSchema);
+    await assertNoForeignUploadKeys(actor.id, [body.link]);
 
     const dataService = dependencies.getDataService(c);
     const data = await dataService.addLinktreeItem(params.id, body);
@@ -317,6 +319,10 @@ export const registerLinktreeRoutes = (
     }
 
     const dataService = dependencies.getDataService(c);
+    await assertNoForeignUploadKeys(actor.id, [body.link], async () => {
+      const linktree = await dataService.getLinktreeById(params.id);
+      return linktree?.items.map((item) => item.link) ?? [];
+    });
     const data = await dataService.updateLinktreeItem(
       params.id,
       params.itemId,

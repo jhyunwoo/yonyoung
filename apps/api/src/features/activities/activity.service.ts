@@ -2,7 +2,10 @@ import type { z } from "zod";
 import type { Actor } from "../../shared/authorization/types";
 import { requireMeaningfulRichText } from "../../shared/content/rich-text";
 import { AppError } from "../../shared/errors/AppError";
-import { readBeforeUploadCleanup } from "../../shared/storage/upload-cleanup";
+import {
+  assertNoForeignUploadKeys,
+  readBeforeUploadCleanup,
+} from "../../shared/storage/upload-cleanup";
 import { assertDateRangePatch } from "../../shared/validation/date-range";
 import type { AttachmentRepository } from "../attachments/attachment.model";
 import type { AuditRepository } from "../audit/audit.model";
@@ -57,6 +60,17 @@ const readActivityUploadValues = (
       ]
     : [];
 
+/** 이 활동에 남이 올린 파일의 주소를 새로 넣지 못하게 한다. */
+const assertOwnActivityUploads = (
+  ports: ActivityServicePorts,
+  actor: Actor,
+  id: string,
+  next: readonly unknown[],
+) =>
+  assertNoForeignUploadKeys(actor.id, next, async () =>
+    readActivityUploadValues(await ports.getData().getActivityById(id)),
+  );
+
 // 세부 이미지 변경은 어떤 연산이든 상위 활동의 detailImages 수정으로 기록한다.
 const recordDetailImageAudit = (
   dataService: Pick<AuditRepository, "createAuditLog">,
@@ -81,6 +95,7 @@ export const createActivity = async (
     input.description,
     DESCRIPTION_REQUIRED_MESSAGE,
   );
+  await assertNoForeignUploadKeys(actor.id, [input.coverImageUrl, description]);
 
   const dataService = ports.getData();
   const data = await dataService.createActivity({ ...input, description });
@@ -127,6 +142,11 @@ export const updateActivity = async (
     () => ports.getData().getActivityById(id),
     "활동 종료 시각은 시작 시각보다 빠를 수 없습니다.",
   );
+
+  await assertOwnActivityUploads(ports, actor, id, [
+    patch.coverImageUrl,
+    patch.description,
+  ]);
 
   const dataService = ports.getData();
   const before =
@@ -193,6 +213,8 @@ export const addActivityImage = async (
   id: string,
   input: z.output<typeof ApiCreateActivityImageSchema>,
 ) => {
+  await assertOwnActivityUploads(ports, actor, id, [input.imageUrl]);
+
   const dataService = ports.getData();
   const data = await dataService.addActivityImage(id, input);
   if (!data) {
@@ -210,6 +232,10 @@ export const addActivityImages = async (
   id: string,
   input: z.output<typeof ApiCreateActivityImageBatchSchema>,
 ) => {
+  await assertOwnActivityUploads(ports, actor, id, [
+    input.map((item) => item.imageUrl),
+  ]);
+
   const dataService = ports.getData();
   const data = await dataService.addActivityImages(id, input);
   if (!data) {
@@ -227,6 +253,10 @@ export const updateActivityImages = async (
   id: string,
   input: z.output<typeof ApiUpdateActivityImageBatchSchema>,
 ) => {
+  await assertOwnActivityUploads(ports, actor, id, [
+    input.map((item) => item.imageUrl),
+  ]);
+
   const dataService = ports.getData();
   const before = input.some((item) => item.imageUrl !== undefined)
     ? await readBeforeUploadCleanup(() => dataService.getActivityById(id))
@@ -252,6 +282,8 @@ export const updateActivityImage = async (
   if (Object.keys(input).length === 0) {
     throw AppError.badRequest("수정할 필드를 하나 이상 전달해야 합니다.");
   }
+
+  await assertOwnActivityUploads(ports, actor, id, [input.imageUrl]);
 
   const dataService = ports.getData();
   const before =
