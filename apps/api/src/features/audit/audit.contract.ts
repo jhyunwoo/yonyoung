@@ -22,6 +22,7 @@ const ApiAuditResourceTypeSchema = z
     "attachment",
     "site_settings",
     "graduation_snap",
+    "recruiting_plan",
   ])
   .openapi("ApiAuditResourceType");
 
@@ -60,8 +61,12 @@ export const ApiAuditParamSchema = z
       return;
     }
 
-    const uuidResult = z.string().uuid().safeParse(value.resourceId);
-    if (!uuidResult.success) {
+    // 모집 계획은 연도가 기본 키다.
+    const idSchema =
+      value.resourceType === "recruiting_plan"
+        ? z.string().regex(/^\d{4}$/)
+        : z.string().uuid();
+    if (!idSchema.safeParse(value.resourceId).success) {
       context.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["resourceId"],

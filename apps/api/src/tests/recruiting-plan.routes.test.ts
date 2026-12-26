@@ -375,4 +375,46 @@ describe("recruiting plan routes", () => {
       recruitmentEndAt: new Date("2030-03-31T23:59:59.000Z"),
     });
   });
+
+  it("모집 계획을 저장하면 누가 바꿨는지 감사 로그를 남긴다", async () => {
+    const createAuditLog = fn(async () => undefined);
+    const app = createTestApp({
+      actor: createActor("president", IDs.president),
+      dataService: createDataServiceMock({
+        getCurrentRecruitingPlan: async () => null,
+        upsertCurrentRecruitingPlan: async () =>
+          createRecruitingPlan({ year: 2030 }),
+        createAuditLog,
+      }),
+    });
+
+    const response = await app.request("/api/recruiting-plan/current", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        title: "2030 모집",
+        content: "<p>본문</p>",
+        promotionImageUrls: [],
+        recruitmentStartAt: Date.parse("2030-03-01T00:00:00.000Z"),
+        recruitmentEndAt: Date.parse("2030-03-31T00:00:00.000Z"),
+      }),
+    });
+
+    expect(response.status).toBe(200);
+    expect(createAuditLog).toHaveBeenCalledWith(
+      expect.objectContaining({
+        resourceType: "recruiting_plan",
+        resourceId: "2030",
+        action: "update",
+        actorId: IDs.president,
+        changedFields: [
+          "content",
+          "promotionImageUrls",
+          "recruitmentEndAt",
+          "recruitmentStartAt",
+          "title",
+        ],
+      }),
+    );
+  });
 });

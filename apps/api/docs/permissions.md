@@ -78,6 +78,7 @@ C=생성, R=조회, U=수정, D=삭제. ✔=가능, ✖=불가.
 ### 모집 계획 — `/api/recruiting-plan`
 
 - 조회/업서트 모두 회장단 전용. 공개 조회는 `/api/public/recruiting-plan/current`.
+- 저장하면 `recruiting_plan` 감사 로그(resourceId는 모집 연도)를 남긴다.
 
 ### 졸업스냅 페이지 내용 — `/api/graduation-snap`
 
@@ -118,7 +119,7 @@ scope에 따라 다른 정책 리소스를 따른다 (`src/features/attachments/
 
 - resourceType별로 매핑된 리소스의 `read` 권한을 요구한다
   (예: `activity` 로그는 `activity.read`, `attachment` 로그는 `site_setting.read`).
-- `user`·`site_settings`·`graduation_snap` 로그는 그 리소스의 `update` 권한까지 요구한다(회장단).
+- `user`·`site_settings`·`graduation_snap`·`recruiting_plan` 로그는 그 리소스의 `update` 권한까지 요구한다(회장단).
 - 부장 이상(`isManagerLikeRole`)만 조회 가능.
 
 ### 대시보드 통계 — `/api/admin/dashboard`, `/api/admin/page-views/*`

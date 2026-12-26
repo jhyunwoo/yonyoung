@@ -16,6 +16,7 @@ export const apiAuditResourceTypeSchema = z.enum([
   "attachment",
   "site_settings",
   "graduation_snap",
+  "recruiting_plan",
 ]);
 
 export type ApiAuditResourceType = z.infer<typeof apiAuditResourceTypeSchema>;
