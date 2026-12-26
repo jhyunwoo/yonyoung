@@ -36,19 +36,54 @@ const CLIENT_AUTH_METHODS = [
   "client_secret_post",
 ] as const;
 
-const rejectKeySignedClientRegistration = createAuthMiddleware(async (ctx) => {
-  const method = (
-    ctx.body as { token_endpoint_auth_method?: unknown } | undefined
-  )?.token_endpoint_auth_method;
+/**
+ * 등록에서 저장할 항목. 나머지는 버린다(RFC 7591은 서버가 항목을 무시하는 것을 허용한다).
+ * 특히 backchannel_logout_uri를 저장하면 로그아웃할 때 API Worker가 등록한 쪽이 정한 주소로 요청을 보낸다.
+ */
+const CLIENT_METADATA_FIELDS = new Set([
+  "redirect_uris",
+  "client_name",
+  "client_uri",
+  "scope",
+  "grant_types",
+  "response_types",
+  "token_endpoint_auth_method",
+  "application_type",
+  "dpop_bound_access_tokens",
+]);
+const CLIENT_METADATA_MAX_LENGTH = 4 * 1024;
+
+const invalidClientMetadata = (description: string) =>
+  new APIError("BAD_REQUEST", {
+    error: "invalid_client_metadata",
+    error_description: description,
+  });
+
+const restrictClientRegistration = (body: Record<string, unknown>): void => {
+  const method = body.token_endpoint_auth_method;
   if (
-    ctx.path === "/oauth2/register" &&
     method !== undefined &&
     !(CLIENT_AUTH_METHODS as readonly unknown[]).includes(method)
   ) {
-    throw new APIError("BAD_REQUEST", {
-      error: "invalid_client_metadata",
-      error_description: `token_endpoint_auth_method must be one of ${CLIENT_AUTH_METHODS.join(", ")}`,
-    });
+    throw invalidClientMetadata(
+      `token_endpoint_auth_method must be one of ${CLIENT_AUTH_METHODS.join(", ")}`,
+    );
+  }
+
+  // 훅이 돌려준 body는 원래 body에 합쳐질 뿐이라 항목을 뺄 수 없다. 받은 객체에서 직접 지운다.
+  for (const field of Object.keys(body)) {
+    if (!CLIENT_METADATA_FIELDS.has(field)) {
+      delete body[field];
+    }
+  }
+  if (JSON.stringify(body).length > CLIENT_METADATA_MAX_LENGTH) {
+    throw invalidClientMetadata("client metadata is too large");
+  }
+};
+
+const guardOAuthRequest = createAuthMiddleware(async (ctx) => {
+  if (ctx.path === "/oauth2/register" && ctx.body) {
+    restrictClientRegistration(ctx.body as Record<string, unknown>);
   }
 });
 
@@ -129,19 +164,21 @@ export const createAuthWithEnv = (
     // 학번·연락처를 바꿀 수 있어 막는다. 웹은 이 엔드포인트를 쓰지 않는다.
     // /oauth2/create-client는 로그인한 누구나(승인 대기 포함) OAuth 클라이언트 행을 만들 수 있게
     // 한다. 클라이언트는 익명 등록(/oauth2/register)으로만 만들고, 그 경로는 횟수를 제한한다.
+    // /oauth2/update-client는 등록할 때 막은 항목(backchannel_logout_uri 등)을 나중에 넣을 수 있게 한다.
     // 계정 연결·Google 토큰 조회는 웹이 쓰지 않는다. /link-social은 승인 전 계정도 횟수 제한 없이
     // D1에 행을 남길 수 있고, 토큰 조회는 훔친 세션으로 Google 토큰까지 얻게 한다.
     disabledPaths: [
       "/token",
       "/update-user",
       "/oauth2/create-client",
+      "/oauth2/update-client",
       "/link-social",
       "/unlink-account",
       "/get-access-token",
       "/refresh-token",
       "/account-info",
     ],
-    hooks: { before: rejectKeySignedClientRegistration },
+    hooks: { before: guardOAuthRequest },
     secret: env.secret,
     trustedOrigins: env.trustedOrigins,
     database: drizzleAdapter(db, {

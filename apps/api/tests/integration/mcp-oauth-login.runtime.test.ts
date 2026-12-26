@@ -4,13 +4,14 @@ import { createAuthWithEnv } from "../../src/platform/auth/better-auth";
 
 const WEB_ORIGIN = "https://web.example.test";
 const CLIENT_REDIRECT_URI = "https://claude.ai/api/mcp/auth_callback";
+const SECRET = "test-secret-that-is-at-least-32-characters-long";
 const db = env.db as D1Database;
 
 // 플러그인 init이 oauth_resource를 읽으므로 마이그레이션 뒤에 만든다.
 const createTestAuth = () =>
   createAuthWithEnv(db, {
     baseURL: WEB_ORIGIN,
-    secret: "test-secret-that-is-at-least-32-characters-long",
+    secret: SECRET,
     trustedOrigins: [WEB_ORIGIN],
     googleClientId: "google-id",
     googleClientSecret: "google-secret",
@@ -126,6 +127,56 @@ describe("MCP 클라이언트 등록", () => {
       });
     },
   );
+});
+
+describe("MCP 클라이언트 등록 항목", () => {
+  const register = (metadata: object) =>
+    auth.handler(
+      new Request(`${WEB_ORIGIN}/api/auth/oauth2/register`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          client_name: "Claude",
+          redirect_uris: [CLIENT_REDIRECT_URI],
+          token_endpoint_auth_method: "none",
+          ...metadata,
+        }),
+      }),
+    );
+
+  // backchannel_logout_uri를 저장하면 로그아웃할 때 API Worker가 그 주소로 요청을 보낸다.
+  it("연결에 쓰지 않는 항목은 저장하지 않는다", async () => {
+    const registration = await register({
+      scope: "openid mcp",
+      backchannel_logout_uri: "https://evil.example/logout",
+      backchannel_logout_session_required: true,
+      post_logout_redirect_uris: ["https://evil.example/bye"],
+      contacts: ["padding"],
+      software_statement: "padding",
+    });
+    expect(registration.status).toBe(201);
+    const { client_id: clientId } = (await registration.json()) as { client_id: string };
+
+    const row = await db
+      .prepare("SELECT * FROM oauth_client WHERE client_id = ?")
+      .bind(clientId)
+      .first();
+    expect(row).toMatchObject({
+      name: "Claude",
+      redirect_uris: JSON.stringify([CLIENT_REDIRECT_URI]),
+      backchannel_logout_uri: null,
+      backchannel_logout_session_required: null,
+      post_logout_redirect_uris: null,
+      contacts: null,
+      software_statement: null,
+    });
+  });
+
+  it("저장할 항목이 4KB를 넘으면 받지 않는다", async () => {
+    const registration = await register({ client_name: "x".repeat(4096) });
+    expect(registration.status).toBe(400);
+    expect(await registration.json()).toMatchObject({ error: "invalid_client_metadata" });
+  });
 });
 
 describe("MCP 인가 redirect_uri 허용 목록", () => {
