@@ -2,7 +2,8 @@ import { type NextRequest, NextResponse } from "next/server";
 import { resolveCorrelationId } from "@/shared/http/correlation-id";
 
 /**
- * 대시보드 요청의 추적 헤더 전파 담당.
+ * 대시보드 요청의 추적 헤더 전파 담당. 자바스크립트 없는 폼 POST 도 여기서 거절한다
+ * (`isFormPostWithoutAction`).
  *
  * ## 예전 구조와 왜 바꿨는가
  *
@@ -74,7 +75,29 @@ const redirectToSignIn = (
   return response;
 };
 
+const isMultipart = (request: NextRequest): boolean =>
+  Boolean(request.headers.get("content-type")?.startsWith("multipart/form-data"));
+
+/**
+ * 액션 헤더가 없는 multipart POST. vinext 는 이런 요청을 자바스크립트 없는 폼으로 보고 본문을 기한
+ * 없이 끝까지 읽는다. 이 사이트에는 그런 폼이 없다. 모든 폼은 onSubmit 으로 처리하고, 서버 액션은
+ * 헤더를 붙여 부르며, `/api` 밖의 라우트 핸들러는 GET 만 받는다. 그래서 읽지 않고 거절한다.
+ * 액션 id 는 vinext(app-rsc-handler)와 같은 순서로 읽는다.
+ */
+const isFormPostWithoutAction = (request: NextRequest): boolean =>
+  request.method === "POST" &&
+  isMultipart(request) &&
+  !(request.headers.get("x-rsc-action") ?? request.headers.get("next-action"));
+
 export function proxy(request: NextRequest): NextResponse {
+  if (isFormPostWithoutAction(request)) {
+    return new NextResponse(null, { status: 404 });
+  }
+  // 아래 게이트는 대시보드만 본다. 다른 경로는 multipart 일 때만 여기로 온다(matcher).
+  if (isMultipart(request) && !request.nextUrl.pathname.startsWith("/dashboard")) {
+    return NextResponse.next();
+  }
+
   const requestId = resolveCorrelationId(request.headers.get("x-request-id"));
   const traceId = resolveCorrelationId(request.headers.get("x-trace-id"));
 
@@ -98,5 +121,12 @@ export function proxy(request: NextRequest): NextResponse {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*"],
+  matcher: [
+    "/dashboard/:path*",
+    // 공개 페이지의 보통 요청에는 프록시가 돌지 않게 multipart 요청만 고른다.
+    {
+      source: "/((?!api/).*)",
+      has: [{ type: "header", key: "content-type", value: "multipart/form-data.*" }],
+    },
+  ],
 };
