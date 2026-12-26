@@ -109,4 +109,32 @@ describe("features/seo/server/og-cover-image", () => {
     ).resolves.toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
+
+  it("stops reading a cover once it passes the size cap", async () => {
+    const chunk = new Uint8Array(1024 * 1024);
+    let sent = 0;
+    const cancel = vi.fn();
+    fetchMock.mockResolvedValue(
+      new Response(
+        new ReadableStream<Uint8Array>({
+          pull: (controller) => {
+            sent += 1;
+            if (sent > 20) {
+              controller.close();
+              return;
+            }
+            controller.enqueue(chunk);
+          },
+          cancel,
+        }),
+        { headers: { "content-type": "image/jpeg" } },
+      ),
+    );
+
+    await expect(
+      loadOgCoverImage(`${SITE_URL}/api/public/media/activities/photo.jpg?sig=abc`),
+    ).resolves.toBeNull();
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(sent).toBeLessThan(8);
+  });
 });
