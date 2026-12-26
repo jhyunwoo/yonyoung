@@ -1,5 +1,6 @@
 declare module "cloudflare:test" {
   export function createExecutionContext(): ExecutionContext;
+  export function createScheduledController(): ScheduledController;
   export function waitOnExecutionContext(ctx: ExecutionContext): Promise<void>;
   export const env: Record<string, unknown>;
   export interface D1Migration {

@@ -2,6 +2,7 @@ import { instrumentSentryHandler } from "./shared/observability/sentry-handler";
 import { WorkerEntrypoint } from "cloudflare:workers";
 import { createApp } from "./app/createApp";
 import type { Bindings } from "./shared/env/bindings";
+import { purgeStaleOAuthRows } from "./platform/auth/oauth-cleanup";
 import { createDb, resolveD1Database } from "./platform/db/client";
 import { resolveR2Bucket } from "./platform/storage/r2-client";
 import { runR2OrphanSweep } from "./platform/storage/orphan-sweep";
@@ -91,8 +92,8 @@ const monitoredGateway = instrumentSentryHandler({
 });
 
 /**
- * 매일 한 번 R2 고아 객체를 정리한다(`wrangler.jsonc`의 triggers.crons).
- * 기본은 dry-run이며 `R2_ORPHAN_SWEEP_ENABLED="true"`일 때만 실제로 삭제한다.
+ * 매일 한 번 R2 고아 객체와 오래된 방문 기록·OAuth 행을 정리한다(`wrangler.jsonc`의 triggers.crons).
+ * R2 정리는 기본이 dry-run이며 `R2_ORPHAN_SWEEP_ENABLED="true"`일 때만 실제로 삭제한다.
  */
 const scheduled: ExportedHandlerScheduledHandler<Bindings> = async (
   _controller,
@@ -131,6 +132,16 @@ const scheduled: ExportedHandlerScheduledHandler<Bindings> = async (
         error: error instanceof Error ? error.message : String(error),
       });
     }),
+  );
+  ctx.waitUntil(
+    purgeStaleOAuthRows(resolveD1Database(env), Date.now()).catch(
+      (error: unknown) => {
+        logger.error({
+          event: "oauth.cleanup.failed",
+          error: error instanceof Error ? error.message : String(error),
+        });
+      },
+    ),
   );
 };
 
