@@ -339,4 +339,27 @@ describe("매일 도는 OAuth 정리", () => {
       .first<{ replay: string | null }>();
     expect(rotated?.replay).toBeNull();
   });
+
+  it("전에 등록된 앱의 로그아웃 알림 주소를 지운다", async () => {
+    await seedClient("backchannel", ["backchannel-user"], Date.now());
+    await db
+      .prepare(
+        "UPDATE oauth_client SET backchannel_logout_uri = 'https://evil.example/logout', backchannel_logout_session_required = 1 WHERE client_id = 'backchannel'",
+      )
+      .run();
+
+    await runScheduled();
+
+    expect(
+      await db
+        .prepare(
+          "SELECT name, backchannel_logout_uri, backchannel_logout_session_required FROM oauth_client WHERE client_id = 'backchannel'",
+        )
+        .first(),
+    ).toEqual({
+      name: "Claude",
+      backchannel_logout_uri: null,
+      backchannel_logout_session_required: null,
+    });
+  });
 });
