@@ -311,6 +311,31 @@ describe("auth routes", () => {
     expect(handler).toHaveBeenCalledTimes(status === 200 ? 1 : 0);
   });
 
+  it("오류 화면은 요청이 정한 설명 문구를 보여주지 않는다", async () => {
+    const handler = vi.fn(async () => new Response("ok", { status: 200 }));
+    mockCreateAuth.mockReturnValue({ handler } as never);
+    const app = new OpenAPIHono<HonoAppEnv>();
+    registerAuthRoutes(app);
+
+    const response = await app.request(
+      "/api/auth/error?error=invalid_client&error_description=Call%20010-0000-0000",
+      {},
+      bindings,
+    );
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe(
+      "/api/auth/error?error=invalid_client",
+    );
+    expect(handler).not.toHaveBeenCalled();
+
+    const shown = await app.request(
+      "/api/auth/error?error=invalid_client",
+      {},
+      bindings,
+    );
+    expect(shown.status).toBe(200);
+  });
+
   // 런타임은 요청 URL을 정규화하지 않고 넘긴다. Hono는 그 경로 그대로 라우팅하지만
   // Better Auth는 `..`를 접은 경로로 라우팅하므로, 정규화되지 않은 경로는 경로별 보호를 건너뛴다.
   it("정규화되지 않은 경로는 Better Auth에 넘기지 않는다", async () => {

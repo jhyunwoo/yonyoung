@@ -166,6 +166,18 @@ export function registerAuthRoutes(app: App) {
     ),
   );
 
+  // Better Auth의 오류 화면은 error_description을 그대로 보여준다. 공식 도메인에서 누구나 정한 문구가
+  // 보이지 않게 설명을 떼고, 글자가 제한된 오류 코드만 남긴다.
+  app.get("/api/auth/error", async (c, next) => {
+    const url = new URL(c.req.url);
+    if (!url.searchParams.has("error_description")) {
+      await next();
+      return;
+    }
+    url.searchParams.delete("error_description");
+    return c.redirect(`${url.pathname}${url.search}`);
+  });
+
   app.on(["GET", "POST"], "/api/auth/*", async (c) => {
     const requestOrigin = new URL(c.req.url).origin;
     const auth = createAuth(resolveD1Database(c.env), {
