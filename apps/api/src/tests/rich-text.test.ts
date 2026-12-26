@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AppError } from "../shared/errors/AppError";
 import {
+  RICH_TEXT_MAX_LENGTH,
   hasMeaningfulRichTextHtml,
   requireMeaningfulRichText,
   sanitizeRichTextHtml,
@@ -83,5 +84,44 @@ describe("rich-text sanitize helpers", () => {
     })();
     expect(error).toBeInstanceOf(AppError);
     expect(error).toMatchObject({ httpStatus: 400, message: "설명 없음" });
+  });
+
+  // xss의 속성 파서는 공백마다 태그 전체를 다시 치환해, 막지 않으면 이 입력에 수십 초가 걸린다.
+  it.each([
+    ["속성이 수만 개인 태그 하나", `<a${" href".repeat(20_000)}>x</a>`],
+    [
+      "속성이 많은 태그 여러 개",
+      `<a href="https://example.com"${" rel".repeat(99)}>x</a>`.repeat(230),
+    ],
+    ["따옴표로 이어 붙인 속성", `<a ${'href=""'.repeat(14_000)}>x</a>`],
+    ["공백만 긴 태그", `<a${" ".repeat(99_000)}>x</a>`],
+  ])("%s도 빠르게 sanitize 한다", (_name, html) => {
+    const startedAt = performance.now();
+    const once = sanitizeRichTextHtml(html);
+    sanitizeRichTextHtml(once);
+
+    expect(performance.now() - startedAt).toBeLessThan(2_000);
+    expect(once).toContain("x</a>");
+  });
+
+  it("공백이 많은 태그는 태그만 남기고, 평범한 긴 링크는 그대로 둔다", () => {
+    expect(
+      sanitizeRichTextHtml(`<p${" data-x".repeat(101)}>본문</p>`),
+    ).toBe("<p>본문</p>");
+
+    const link = `<a href="https://example.com/?q=${"a".repeat(2_000)}">링크</a>`;
+    expect(sanitizeRichTextHtml(link)).toBe(link);
+  });
+
+  it("너무 긴 본문은 저장하지 않는다", () => {
+    const longest = `<p>${"가".repeat(RICH_TEXT_MAX_LENGTH - 7)}</p>`;
+    expect(requireMeaningfulRichText(longest, "설명 없음")).toBe(longest);
+    expect(() =>
+      requireMeaningfulRichText(`${longest}가`, "설명 없음"),
+    ).toThrow("본문이 너무 깁니다");
+    // 입력은 짧아도 rel 값이 채워지며 저장할 값이 한도를 넘는다.
+    expect(() =>
+      requireMeaningfulRichText("<a rel>x</a>".repeat(5_000), "설명 없음"),
+    ).toThrow("본문이 너무 깁니다");
   });
 });
