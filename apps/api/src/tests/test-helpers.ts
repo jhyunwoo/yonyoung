@@ -278,6 +278,7 @@ export const createDataServiceMock = (
     listAuditLogs: async () => [],
     getLatestAuditActor: async () => null,
     listLatestAuditActors: async () => ({}),
+    listLinktrees: async () => [],
     listUsers: async () => [],
     listUsersByIds: async () => [],
     listUsersByGenerationIds: async () => [],

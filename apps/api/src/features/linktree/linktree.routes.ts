@@ -40,6 +40,13 @@ import { assertNoForeignUploadKeys } from "../../shared/storage/upload-cleanup";
 type App = OpenAPIHono<HonoAppEnv>;
 
 /**
+ * 목록은 페이지 없이 전부 돌려주고 링크 45개마다 D1 조회가 늘어난다. 공개 링크 페이지가
+ * 요청당 조회 한도에 걸려 멈추지 않게 전체 개수를 묶는다.
+ */
+const MAX_LINKTREES = 100;
+const MAX_LINKTREE_ITEMS = 500;
+
+/**
  * 이 feature 가 실제로 쓰는 것만 선언한다.
  * 애플리케이션 전체 dependency bag 을 받으면 무엇에 의존하는지 파일을 다 읽어야 알 수 있다.
  */
@@ -209,6 +216,11 @@ export const registerLinktreeRoutes = (
     const body = readValidated(c, "json", ApiCreateLinktreeSchema);
 
     const dataService = dependencies.getDataService(c);
+    if ((await dataService.listLinktrees()).length >= MAX_LINKTREES) {
+      throw AppError.badRequest(
+        `링크 모음은 ${MAX_LINKTREES}개까지 만들 수 있습니다.`,
+      );
+    }
     const data = await dataService.createLinktree(body);
     await recordAuditLog({
       dataService,
@@ -293,6 +305,15 @@ export const registerLinktreeRoutes = (
     await assertNoForeignUploadKeys(actor.id, [body.link]);
 
     const dataService = dependencies.getDataService(c);
+    const itemCount = (await dataService.listLinktrees()).reduce(
+      (total, linktree) => total + linktree.items.length,
+      0,
+    );
+    if (itemCount >= MAX_LINKTREE_ITEMS) {
+      throw AppError.badRequest(
+        `링크는 모두 합쳐 ${MAX_LINKTREE_ITEMS}개까지 만들 수 있습니다.`,
+      );
+    }
     const data = await dataService.addLinktreeItem(params.id, body);
     if (!data) {
       throw AppError.notFound("링크트리를 찾을 수 없습니다.");

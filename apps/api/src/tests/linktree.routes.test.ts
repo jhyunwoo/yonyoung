@@ -699,4 +699,37 @@ describe("linktree routes",() => {
     expect(updateItemResponse.status).toBe(400);
     expect(await updateItemResponse.text()).toContain("Malformed");
   });
+
+  // 목록은 전부 돌려주므로 개수에 끝이 없으면 공개 링크 페이지를 멈출 수 있다.
+  it("링크 모음은 100개, 링크는 모두 합쳐 500개까지만 만들 수 있다", async () => {
+    const post = async (groupCount: number, itemsPerGroup: number, path: string, body: unknown) => {
+      const app = createTestApp({
+        actor: createActor("manager", IDs.manager),
+        dataService: createDataServiceMock({
+          listLinktrees: async () =>
+            Array.from({ length: groupCount }, () =>
+              createLinktree({
+                items: Array.from({ length: itemsPerGroup }, () => createLinktreeItem()),
+              }),
+            ),
+          createLinktree: async () => createLinktree(),
+          addLinktreeItem: async () => createLinktreeItem(),
+        }),
+      });
+      const response = await app.request(path, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      return response.status;
+    };
+    const group = { name: "공식 채널" };
+    const item = { name: "인스타그램", link: "https://example.com" };
+    const itemsPath = `/api/linktree/${IDs.linktree}/items`;
+
+    expect(await post(99, 0, "/api/linktree", group)).toBe(201);
+    expect(await post(100, 0, "/api/linktree", group)).toBe(400);
+    expect(await post(2, 249, itemsPath, item)).toBe(201);
+    expect(await post(2, 250, itemsPath, item)).toBe(400);
+  });
 });
