@@ -54,7 +54,7 @@ export default async function ArchiveRecordsPage() {
         <PageTitleHero
           eyebrow="Archive"
           title="활동 기록"
-          description="출사와 프로젝트, 교류 활동을 사진과 함께 기록합니다."
+          description="연세대학교 사진동아리 연영회의 출사와 프로젝트, 교류 활동을 사진과 함께 기록합니다."
         />
 
         {activities.length === 0 ? (

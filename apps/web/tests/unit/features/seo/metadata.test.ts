@@ -35,4 +35,18 @@ describe("public search metadata", () => {
       expect(page.title).toContain("대학교 사진 동아리");
     }
   });
+
+  // 사진이 검색 결과와 Google Discover 에 큰 미리보기로 나오게 한다.
+  it("allows large image previews in search results", () => {
+    expect(createPageMetadata(PAGE_SEO.about).robots).toEqual({
+      "max-image-preview": "large",
+    });
+  });
+
+  it("names the graduation snap pages the way people search for them", () => {
+    for (const page of [PAGE_SEO.graduationSnap, PAGE_SEO.graduationSnapPortfolio]) {
+      expect(page.title).toContain("연세대 졸업스냅");
+      expect(page.title).toContain("연영회");
+    }
+  });
 });

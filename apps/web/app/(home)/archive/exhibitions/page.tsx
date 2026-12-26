@@ -53,7 +53,7 @@ export default async function ArchiveExhibitionsPage() {
         <PageTitleHero
           eyebrow="Exhibitions"
           title="전시회"
-          description="정기 사진전과 신인 사진전, 보도 사진전의 기록을 소개합니다."
+          description="연세대학교 사진동아리 연영회의 정기 사진전과 신인 사진전, 보도 사진전의 기록을 소개합니다."
         />
 
         {exhibitions.length === 0 ? (

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { HERO_ACTIVITY_ID } from "./mock-api/seed";
 
 test.use({ javaScriptEnabled: false });
 
@@ -83,4 +84,27 @@ test("exhibition events carry the venue address for event search results", async
     name: "연세대학교 학생회관",
     address: "서울특별시 서대문구 연세로 50",
   });
+});
+
+test("public pages allow large image previews and missing posts stay out of the index", async ({
+  request,
+}) => {
+  const page = await (await request.get("/about")).text();
+  expect(page).toContain('<meta name="robots" content="max-image-preview:large"');
+
+  for (const path of ["/archive/records/nope", "/archive/exhibitions/nope"]) {
+    const missing = await request.get(path);
+    expect(missing.status()).toBe(404);
+    expect(await missing.text()).toContain('content="noindex"');
+  }
+});
+
+test("archive details link to their neighbours in the served HTML", async ({
+  request,
+}) => {
+  const html = await (await request.get("/archive/records/act-2")).text();
+  const nav = /<nav aria-label="다른 활동 기록".*?<\/nav>/s.exec(html)?.[0];
+  expect(nav).toContain('href="/archive/records/act-1"');
+  // 모의 API 는 시드 순서 그대로 준다. act-2 다음은 HERO_ACTIVITY_ID 다.
+  expect(nav).toContain(`href="/archive/records/${HERO_ACTIVITY_ID}"`);
 });
