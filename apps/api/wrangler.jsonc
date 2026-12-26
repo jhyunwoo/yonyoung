@@ -99,6 +99,15 @@
         "period": 60,
       },
     },
+    // OAuth 토큰 발급·갱신. src/features/auth/auth.routes.ts
+    {
+      "name": "OAUTH_TOKEN_RATE_LIMITER",
+      "namespace_id": "817941625",
+      "simple": {
+        "limit": 60,
+        "period": 60,
+      },
+    },
     // 익명 로그인 시작(sign-in). src/features/auth/auth.routes.ts
     {
       "name": "AUTH_SIGN_IN_RATE_LIMITER",
@@ -232,6 +241,15 @@
             "period": 60,
           },
         },
+        // OAuth 토큰 발급·갱신. src/features/auth/auth.routes.ts
+        {
+          "name": "OAUTH_TOKEN_RATE_LIMITER",
+          "namespace_id": "817941626",
+          "simple": {
+            "limit": 60,
+            "period": 60,
+          },
+        },
         // 익명 로그인 시작(sign-in). src/features/auth/auth.routes.ts
         {
           "name": "AUTH_SIGN_IN_RATE_LIMITER",
@@ -350,6 +368,15 @@
           "namespace_id": "817941618",
           "simple": {
             "limit": 5,
+            "period": 60,
+          },
+        },
+        // OAuth 토큰 발급·갱신. src/features/auth/auth.routes.ts
+        {
+          "name": "OAUTH_TOKEN_RATE_LIMITER",
+          "namespace_id": "817941626",
+          "simple": {
+            "limit": 60,
             "period": 60,
           },
         },

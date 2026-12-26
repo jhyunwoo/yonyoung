@@ -218,6 +218,60 @@ describe("auth routes", () => {
     });
   });
 
+  describe("OAuth 토큰 발급 횟수 제한", () => {
+    const requestToken = (
+      app: OpenAPIHono<HonoAppEnv>,
+      env: HonoAppEnv["Bindings"],
+    ) =>
+      app.request(
+        "/api/auth/oauth2/token",
+        {
+          method: "POST",
+          headers: {
+            "content-type": "application/x-www-form-urlencoded",
+            "cf-connecting-ip": "203.0.113.7",
+          },
+          body: "grant_type=refresh_token",
+        },
+        env,
+      );
+
+    it("한도를 넘으면 429로 막고 Better Auth를 부르지 않는다", async () => {
+      const handler = vi.fn(async () => new Response("ok", { status: 200 }));
+      mockCreateAuth.mockReturnValue({ handler } as never);
+      const limit = vi.fn(async () => ({ success: false }));
+      const app = new OpenAPIHono<HonoAppEnv>();
+      registerAuthRoutes(app);
+
+      const response = await requestToken(app, {
+        ...bindings,
+        PROXY_CLIENT_IP_SECRET: "shared-secret-for-client-ip",
+        OAUTH_TOKEN_RATE_LIMITER: { limit } as unknown as RateLimit,
+      });
+
+      expect(response.status).toBe(429);
+      expect(limit).toHaveBeenCalledWith({ key: "oauth-token:203.0.113.7" });
+      expect(handler).not.toHaveBeenCalled();
+    });
+
+    // 로그인 시작과 같은 이유다. 한 사람이 전원의 MCP 연결 갱신을 막을 수 있으면 안 된다.
+    it("방문자를 구분할 수 없는 구성에서는 한도를 적용하지 않는다", async () => {
+      const handler = vi.fn(async () => new Response("ok", { status: 200 }));
+      mockCreateAuth.mockReturnValue({ handler } as never);
+      const limit = vi.fn(async () => ({ success: false }));
+      const app = new OpenAPIHono<HonoAppEnv>();
+      registerAuthRoutes(app);
+
+      const response = await requestToken(app, {
+        ...bindings,
+        OAUTH_TOKEN_RATE_LIMITER: { limit } as unknown as RateLimit,
+      });
+
+      expect(response.status).toBe(200);
+      expect(limit).not.toHaveBeenCalled();
+    });
+  });
+
   // 런타임은 요청 URL을 정규화하지 않고 넘긴다. Hono는 그 경로 그대로 라우팅하지만
   // Better Auth는 `..`를 접은 경로로 라우팅하므로, 정규화되지 않은 경로는 경로별 보호를 건너뛴다.
   it("정규화되지 않은 경로는 Better Auth에 넘기지 않는다", async () => {

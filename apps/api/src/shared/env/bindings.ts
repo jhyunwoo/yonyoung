@@ -13,6 +13,8 @@ type RuntimeBindingOverrides = {
   PAGE_VIEW_RATE_LIMITER?: RateLimit;
   /** 익명 OAuth 클라이언트 등록(DCR) 횟수 제한 */
   OAUTH_REGISTER_RATE_LIMITER?: RateLimit;
+  /** OAuth 토큰 발급·갱신 횟수 제한 */
+  OAUTH_TOKEN_RATE_LIMITER?: RateLimit;
   /** 익명 로그인 시작(sign-in) 횟수 제한 */
   AUTH_SIGN_IN_RATE_LIMITER?: RateLimit;
   /** 회원 프로필 업로드 URL 발급 횟수 제한(회원별) */

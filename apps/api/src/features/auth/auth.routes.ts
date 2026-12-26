@@ -142,6 +142,21 @@ export function registerAuthRoutes(app: App) {
     ),
   );
 
+  // 리프레시 토큰은 갱신할 때마다 D1에 행이 하나 늘어난다. 정상 클라이언트는 한 시간에 한 번 갱신한다.
+  // claude.ai는 여러 사람의 갱신을 같은 서버 IP로 보내므로 한도를 넉넉히 둔다.
+  // PROXY_CLIENT_IP_SECRET이 있을 때만 적용하는 이유는 로그인 시작과 같다.
+  app.post(
+    "/api/auth/oauth2/token",
+    limitByClientIp(
+      (env) =>
+        env.PROXY_CLIENT_IP_SECRET?.trim()
+          ? env.OAUTH_TOKEN_RATE_LIMITER
+          : undefined,
+      "oauth-token",
+      "토큰 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+    ),
+  );
+
   app.on(["GET", "POST"], "/api/auth/*", async (c) => {
     const requestOrigin = new URL(c.req.url).origin;
     const auth = createAuth(resolveD1Database(c.env), {
