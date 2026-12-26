@@ -107,7 +107,7 @@ export const resolveImageProbeUrl = (
   if (
     cdnBase &&
     candidate.origin === cdnBase.origin &&
-    !candidate.pathname.startsWith("/cdn-cgi/")
+    !isCloudflareReservedPath(candidate.pathname)
   ) {
     return candidate.toString();
   }

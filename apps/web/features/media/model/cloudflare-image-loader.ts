@@ -67,11 +67,21 @@ const resolveCdnOrigin = (cdnBaseUrl: string): string | null => {
 };
 
 /**
- * R2 오브젝트 경로가 아니라 Cloudflare 전용 경로(`/cdn-cgi/`)를 가리키는지 봅니다. 공개 미디어 주소의
- * 키 자리에 이 경로를 넣으면 CDN 의 변환·진단 엔드포인트를 부르게 됩니다.
+ * R2 오브젝트 경로가 아니라 Cloudflare 전용 경로(`/cdn-cgi/`)를 가리킬 수 있는지 봅니다. 공개 미디어
+ * 주소의 키 자리에 이 경로를 넣으면 CDN 의 변환·진단 엔드포인트를 부르게 됩니다. 점 구간(`..`)은 붙인
+ * 뒤에 줄어들어 그 경로로 갈 수 있고, 풀 수 없는 인코딩은 무엇을 가리키는지 알 수 없어 함께 거릅니다.
  */
-export const isCloudflareReservedPath = (objectPath: string): boolean =>
-  /^(?:\/|%2f)*cdn(?:-|%2d)cgi(?:\/|%2f|$)/i.test(objectPath);
+export const isCloudflareReservedPath = (objectPath: string): boolean => {
+  try {
+    const decoded = decodeURIComponent(objectPath);
+    return (
+      /^[\\/]*cdn-cgi(?:[\\/]|$)/i.test(decoded) ||
+      /(?:^|[\\/])\.{1,2}(?:[\\/]|$)/.test(decoded)
+    );
+  } catch {
+    return true;
+  }
+};
 
 /**
  * src에서 R2 오브젝트 경로를 추출합니다.

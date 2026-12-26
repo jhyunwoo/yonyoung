@@ -64,6 +64,29 @@ describe("features/seo/server/og-cover-image", () => {
     );
   });
 
+  it.each(["/cdn-cgi/image/width=9999/a.jpg", "//cdn-cgi/trace", "/%63dn-cgi/trace"])(
+    "does not fetch the CDN's own endpoints (%s)",
+    (path) => {
+      expect(
+        resolveTrustedOgCoverUrl(`${CDN_URL}${path}`, {
+          siteUrl: SITE_URL,
+          cdnBaseUrl: CDN_URL,
+        }),
+      ).toBeNull();
+    },
+  );
+
+  it("transforms a legacy direct CDN object URL", () => {
+    expect(
+      resolveTrustedOgCoverUrl(`${CDN_URL}/activities/photo%201.jpg`, {
+        siteUrl: SITE_URL,
+        cdnBaseUrl: CDN_URL,
+      }),
+    ).toBe(
+      `${CDN_URL}/cdn-cgi/image/format=jpeg,fit=cover,metadata=none,onerror=redirect,width=1200,height=630,quality=80/activities/photo%201.jpg`,
+    );
+  });
+
   it("allows only the configured site media path when the CDN is disabled", () => {
     expect(
       resolveTrustedOgCoverUrl("/api/public/media/activities/photo.jpg?sig=abc", {

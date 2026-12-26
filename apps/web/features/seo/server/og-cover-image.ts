@@ -85,10 +85,7 @@ export const resolveTrustedOgCoverUrl = (
     return candidate.toString();
   }
 
-  if (cdnOrigin && candidate.origin === cdnOrigin) {
-    return candidate.toString();
-  }
-
+  // CDN 의 오브젝트는 위에서 변환 URL 이 됐다. 여기까지 온 CDN 주소는 전용 경로(/cdn-cgi/)라 받지 않는다.
   return null;
 };
 
