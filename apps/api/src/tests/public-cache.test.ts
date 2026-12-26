@@ -628,4 +628,57 @@ describe("public cache helpers", () => {
       expect(kv.put).not.toHaveBeenCalled();
     });
   });
+
+  describe("캐시에 없는 공개 읽기의 방문자별 한도", () => {
+    const SECRET = "shared-secret-for-client-ip-0001";
+    const read = (
+      input: { limited: boolean; secret?: string; url?: string; headers?: HeadersInit },
+      kv = createKvMock(),
+    ) => {
+      vi.stubGlobal("caches", undefined);
+      const limit = vi.fn(async () => ({ success: !input.limited }));
+      const build = vi.fn(async () => Response.json({ data: "v1" }));
+      const context = createContext({
+        url: input.url,
+        kv: kv.binding,
+        proxySecret: input.secret,
+        headers: { "cf-connecting-ip": "203.0.113.7", ...input.headers },
+      });
+      (context.env as Record<string, unknown>).PUBLIC_READ_RATE_LIMITER = { limit };
+      return { kv, limit, build, run: () => respondWithPublicCache(context, build) };
+    };
+
+    it("한도를 넘으면 원본을 읽지 않고 429로 거절한다", async () => {
+      const { limit, build, run } = read({ limited: true, secret: SECRET });
+
+      await expect(run()).rejects.toMatchObject({ httpStatus: 429 });
+      expect(limit).toHaveBeenCalledWith({ key: "public-read:203.0.113.7" });
+      expect(build).not.toHaveBeenCalled();
+    });
+
+    it("캐시에 있는 응답은 한도를 쓰지 않는다", async () => {
+      const first = read({ limited: false, secret: SECRET });
+      await first.run();
+      const second = read({ limited: true, secret: SECRET }, first.kv);
+
+      expect((await second.run()).status).toBe(200);
+      expect(second.limit).not.toHaveBeenCalled();
+    });
+
+    it("웹 서버의 fresh 읽기와 비밀이 없는 구성에는 걸지 않는다", async () => {
+      const fresh = read({
+        limited: true,
+        secret: SECRET,
+        url: "https://example.com/api/public/activities?fresh=1",
+        headers: { "x-yonyoung-proxy-auth": SECRET },
+      });
+      expect((await fresh.run()).status).toBe(200);
+      expect(fresh.limit).not.toHaveBeenCalled();
+
+      // 비밀이 없으면 웹을 거친 방문자가 모두 한 IP로 보여 서로의 한도를 쓴다.
+      const noSecret = read({ limited: true });
+      expect((await noSecret.run()).status).toBe(200);
+      expect(noSecret.limit).not.toHaveBeenCalled();
+    });
+  });
 });

@@ -635,6 +635,25 @@ describe("GET /api/admin/page-views/insights", () => {
     await expectErrorCode(response, "FORBIDDEN");
   });
 
+  it("회원별 요청 한도를 넘으면 D1을 읽지 않고 429를 돌려준다", async () => {
+    const getVisitorInsights = fn(async () => ({}) as never);
+    const limit = fn(async () => ({ success: false }));
+    const app = createTestApp({
+      actor: createActor("regular_member", IDs.member),
+      dataService: createDataServiceMock({ getVisitorInsights }),
+    });
+
+    const response = await app.request(
+      "/api/admin/page-views/insights",
+      undefined,
+      { VISITOR_INSIGHTS_RATE_LIMITER: { limit } as never },
+    );
+
+    expect(response.status).toBe(429);
+    expect(limit).toHaveBeenCalledWith({ key: `visitor-insights:${IDs.member}` });
+    expect(getVisitorInsights).not.toHaveBeenCalled();
+  });
+
   it("기간과 세그먼트를 해석해 넘긴다", async () => {
     const getVisitorInsights = fn(async () => ({}) as never);
     const app = createTestApp({

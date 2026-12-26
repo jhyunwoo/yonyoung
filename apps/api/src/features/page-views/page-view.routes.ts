@@ -163,6 +163,7 @@ const getVisitorInsightsRoute = createRoute({
     400: errorResponses[400],
     401: errorResponses[401],
     403: errorResponses[403],
+    429: errorResponses[429],
   },
 });
 
@@ -369,6 +370,16 @@ export const registerPageViewRoutes = (
 
     if (!canReadPageViewStats(actor.role)) {
       throw AppError.forbidden();
+    }
+
+    // 한 번에 이벤트를 많게는 20만 행 읽는다. 한도 확인 실패와 바인딩이 없는 환경은 통과시킨다.
+    const admission = await c.env?.VISITOR_INSIGHTS_RATE_LIMITER?.limit({
+      key: `visitor-insights:${actor.id}`,
+    }).catch(() => undefined);
+    if (admission?.success === false) {
+      throw AppError.tooManyRequests(
+        "방문자 분석 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+      );
     }
 
     const query = readValidated(c, "query", ApiVisitorInsightsQuerySchema);

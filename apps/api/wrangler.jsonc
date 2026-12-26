@@ -126,6 +126,24 @@
         "period": 60,
       },
     },
+    // 캐시에 없는 공개 읽기. 학교 공용 IP를 함께 쓰는 방문자를 막지 않게 넉넉히 둔다. src/shared/http/public-cache.ts
+    {
+      "name": "PUBLIC_READ_RATE_LIMITER",
+      "namespace_id": "817941631",
+      "simple": {
+        "limit": 600,
+        "period": 60,
+      },
+    },
+    // 방문자 분석 조회. src/features/page-views/page-view.routes.ts
+    {
+      "name": "VISITOR_INSIGHTS_RATE_LIMITER",
+      "namespace_id": "817941633",
+      "simple": {
+        "limit": 30,
+        "period": 60,
+      },
+    },
   ],
   "vars": {
     "BETTER_AUTH_URL": "https://yonyoung.yonsei.ac.kr",
@@ -241,6 +259,24 @@
             "period": 60,
           },
         },
+        // 캐시에 없는 공개 읽기. 학교 공용 IP를 함께 쓰는 방문자를 막지 않게 넉넉히 둔다. src/shared/http/public-cache.ts
+        {
+          "name": "PUBLIC_READ_RATE_LIMITER",
+          "namespace_id": "817941632",
+          "simple": {
+            "limit": 600,
+            "period": 60,
+          },
+        },
+        // 방문자 분석 조회. src/features/page-views/page-view.routes.ts
+        {
+          "name": "VISITOR_INSIGHTS_RATE_LIMITER",
+          "namespace_id": "817941634",
+          "simple": {
+            "limit": 30,
+            "period": 60,
+          },
+        },
       ],
     },
     "demo": {
@@ -341,6 +377,24 @@
           "namespace_id": "817941624",
           "simple": {
             "limit": 600,
+            "period": 60,
+          },
+        },
+        // 캐시에 없는 공개 읽기. 학교 공용 IP를 함께 쓰는 방문자를 막지 않게 넉넉히 둔다. src/shared/http/public-cache.ts
+        {
+          "name": "PUBLIC_READ_RATE_LIMITER",
+          "namespace_id": "817941632",
+          "simple": {
+            "limit": 600,
+            "period": 60,
+          },
+        },
+        // 방문자 분석 조회. src/features/page-views/page-view.routes.ts
+        {
+          "name": "VISITOR_INSIGHTS_RATE_LIMITER",
+          "namespace_id": "817941634",
+          "simple": {
+            "limit": 30,
             "period": 60,
           },
         },
