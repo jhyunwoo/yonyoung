@@ -159,6 +159,16 @@ describe("buildImageUrl", () => {
       ).toBeNull();
     });
 
+    it.each([
+      "/api/public/media/cdn-cgi/image/width=10/a.jpg",
+      "/api/public/media//cdn-cgi/trace",
+      "https://evil.example/api/public/media/CDN%2Dcgi/trace",
+    ])("Cloudflare 전용 경로를 가리키는 %s 는 null을 반환한다", (src) => {
+      expect(
+        buildCloudflareTransformUrl(src, "https://media.example.com", { width: 640 }),
+      ).toBeNull();
+    });
+
     it("CDN 베이스 URL이 없으면 null을 반환한다", () => {
       expect(
         buildCloudflareTransformUrl(`/api/public/media/${OBJECT_KEY}`, undefined, {

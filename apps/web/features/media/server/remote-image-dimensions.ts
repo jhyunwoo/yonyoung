@@ -1,5 +1,6 @@
 import "server-only";
 import { cacheLife } from "next/cache";
+import { isCloudflareReservedPath } from "@/features/media/model/cloudflare-image-loader";
 import type { ImageDimensions } from "@/features/media/model/parse-image-dimensions";
 import { parseImageDimensions } from "@/features/media/model/parse-image-dimensions";
 import { logger } from "@/server/observability/logger";
@@ -93,7 +94,7 @@ export const resolveImageProbeUrl = (
 
   if (candidate.pathname.startsWith(PUBLIC_MEDIA_PATH_PREFIX)) {
     const objectPath = candidate.pathname.slice(PUBLIC_MEDIA_PATH_PREFIX.length);
-    if (!objectPath) {
+    if (!objectPath || isCloudflareReservedPath(objectPath)) {
       return null;
     }
     if (cdnBaseUrl) {
