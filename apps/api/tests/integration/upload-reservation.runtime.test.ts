@@ -1,6 +1,9 @@
 import { applyD1Migrations, env, type D1Migration } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
-import { holdCapacityForDeletedUploads } from "../../src/features/uploads/upload-capacity.service";
+import {
+  holdCapacityForDeletedUploads,
+  reserveStorageCapacityForUpload,
+} from "../../src/features/uploads/upload-capacity.service";
 import { createD1UploadReservationStore } from "../../src/features/uploads/upload-reservation";
 
 const db = env.db as D1Database;
@@ -62,6 +65,20 @@ describe("D1 업로드 예약 저장소", () => {
     expect(
       await holdCapacityForDeletedUploads(store, [object(12, mib)], "president"),
     ).toHaveLength(1);
+
+    await expect(
+      reserveStorageCapacityForUpload(
+        {
+          reservations: () => store,
+          readTotalUsageBytes: async () => ({
+            totalUsageBytes: 0,
+            complete: true,
+            observedAt: Date.now(),
+          }),
+        },
+        { actorId, fileSize: mib, grantTtlMs: 60_000, capacityTtlMs: 120_000 },
+      ),
+    ).rejects.toThrow(/지운 파일.*(오전|오후) \d{1,2}:\d{2} 이후/);
 
     const held = await db
       .prepare(

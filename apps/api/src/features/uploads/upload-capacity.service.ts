@@ -31,6 +31,51 @@ export type ActiveUploadReservation = {
   store: UploadReservationStore;
 };
 
+const KOREAN_TIME = new Intl.DateTimeFormat("ko-KR", {
+  timeZone: "Asia/Seoul",
+  hour: "numeric",
+  minute: "2-digit",
+});
+
+/**
+ * 방금 지운 파일의 용량 때문에 한도에 걸렸으면 언제 다시 올릴 수 있는지 알려 준다.
+ * 동시 업로드 수나 진행 중인 업로드 때문이면 원래 안내를 그대로 쓴다.
+ */
+const readLimitMessage = async (
+  store: UploadReservationStore,
+  input: { actorId: string; fileSize: number },
+  error: UploadReservationLimitError,
+): Promise<string> => {
+  const now = Date.now();
+  const active = await store.listActive(input.actorId, now).catch(() => []);
+  let requiredBytes = active.reduce(
+    (total, reservation) => total + reservation.fileSize,
+    input.fileSize,
+  );
+  if (requiredBytes <= UPLOAD_RESERVATION_MAX_BYTES_PER_ACTOR) {
+    return error.message;
+  }
+
+  // 슬롯을 반납한 예약만 정해진 시각에 풀린다.
+  const releasing = active
+    .filter((reservation) => reservation.grantExpiresAt <= now)
+    .sort((a, b) => a.expiresAt - b.expiresAt);
+  let waitsForDeletedUpload = false;
+  for (const reservation of releasing) {
+    waitsForDeletedUpload ||= reservation.id.startsWith(
+      DELETED_UPLOAD_HOLD_ID_PREFIX,
+    );
+    requiredBytes -= reservation.fileSize;
+    if (requiredBytes <= UPLOAD_RESERVATION_MAX_BYTES_PER_ACTOR) {
+      const availableAt = Math.ceil(reservation.expiresAt / 60_000) * 60_000;
+      return waitsForDeletedUpload
+        ? `최근에 올렸다가 지운 파일의 용량이 아직 돌아오지 않았습니다. ${KOREAN_TIME.format(availableAt)} 이후에 다시 올려 주세요.`
+        : error.message;
+    }
+  }
+  return error.message;
+};
+
 /**
  * 업로드 URL을 내주기 전에 버킷 용량을 선점한다. 용량 상태를 확신할 수 없으면
  * 업로드를 허용하지 않는다(fail-closed) — 한도를 넘긴 채로 발급하면 되돌릴 방법이 없다.
@@ -52,7 +97,9 @@ export const reserveStorageCapacityForUpload = async (
     await store.assertActorCapacity(input.actorId, input.fileSize, Date.now());
   } catch (error) {
     if (error instanceof UploadReservationLimitError) {
-      throw AppError.conflict(error.message);
+      throw AppError.conflict(
+        await readLimitMessage(ports.reservations(), input, error),
+      );
     }
     throw AppError.internalWithReason(
       "업로드 용량 예약 상태를 확인할 수 없어 업로드를 차단했습니다.",
@@ -112,7 +159,7 @@ export const reserveStorageCapacityForUpload = async (
     return { id, store };
   } catch (error) {
     if (error instanceof UploadReservationLimitError) {
-      throw AppError.conflict(error.message);
+      throw AppError.conflict(await readLimitMessage(store, input, error));
     }
     if (error instanceof UploadStorageCapacityError) {
       throw AppError.payloadTooLarge(error.message);
