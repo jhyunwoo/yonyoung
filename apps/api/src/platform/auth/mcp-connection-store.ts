@@ -110,7 +110,10 @@ const parseStringArray = (value: string | null): string[] => {
   }
 };
 
-/** 내 동의를 지우고 내 토큰을 폐기하는 문장들. 첫 문장이 지운 동의 수를 센다. */
+/**
+ * 내 동의를 지우고 내 토큰을 폐기하는 문장들. 첫 문장이 지운 동의 수를 센다.
+ * 아직 토큰으로 바꾸지 않은 인가 코드(최대 10분)도 지운다. 남기면 해제한 뒤에 새 토큰을 받을 수 있다.
+ */
 const prepareRevocation = (
   database: ConnectionDatabase,
   userId: string,
@@ -130,6 +133,18 @@ const prepareRevocation = (
       "UPDATE oauth_access_token SET revoked = ? WHERE user_id = ? AND client_id = ? AND revoked IS NULL",
     )
     .bind(now, userId, clientId),
+  database
+    .prepare(
+      `
+      DELETE FROM verification
+      WHERE CASE WHEN json_valid(value) THEN
+        json_extract(value, '$.type') = 'authorization_code'
+        AND json_extract(value, '$.userId') = ?
+        AND json_extract(value, '$.query.client_id') = ?
+      END
+      `,
+    )
+    .bind(userId, clientId),
 ];
 
 /**

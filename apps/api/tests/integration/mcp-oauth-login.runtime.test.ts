@@ -295,6 +295,19 @@ describe("MCP 연결 동의", () => {
       refresh_token: expect.any(String),
     });
   });
+
+  it("연결을 해제하면 아직 쓰지 않은 인가 코드로도 토큰을 받을 수 없다", async () => {
+    const { userId, cookie } = await signIn("disconnected", "regular_member");
+    const { clientId, oauthQuery } = await startAuthorization(cookie);
+    const other = await startAuthorization(cookie);
+
+    const code = await readCode(await answer(cookie, oauthQuery, true));
+    const otherCode = await readCode(await answer(cookie, other.oauthQuery, true));
+    await createD1McpConnectionStore(db).revoke(userId, clientId, Date.now());
+
+    expect((await exchangeCode(clientId, code!)).status).toBe(400);
+    expect((await exchangeCode(other.clientId, otherCode!)).status).toBe(200);
+  });
 });
 
 describe("MCP 인가 redirect_uri 허용 목록", () => {
