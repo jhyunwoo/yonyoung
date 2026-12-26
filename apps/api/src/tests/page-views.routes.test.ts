@@ -448,6 +448,23 @@ describe("방문자 이벤트 기록", () => {
     );
   });
 
+  it("승인 대기 계정은 로그인했어도 회원으로 세지 않는다", async () => {
+    const recordAnalyticsEvent = fn(async () => undefined);
+    const app = createTestApp({
+      actor: createActor("unverified", IDs.member),
+      dataService: createDataServiceMock({
+        recordPageView: async () => undefined,
+        recordAnalyticsEvent,
+      }),
+    });
+
+    await post(app, { pageType: "home", ...VISIT });
+
+    expect(recordAnalyticsEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ isMember: false }),
+    );
+  });
+
   it("세션 중간 페이지뷰는 유입 경로를 비우고, 비로그인은 회원이 아니다", async () => {
     const recordAnalyticsEvent = fn(async () => undefined);
     const app = createTestApp({

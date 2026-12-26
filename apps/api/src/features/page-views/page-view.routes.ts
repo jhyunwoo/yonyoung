@@ -255,7 +255,9 @@ export const registerPageViewRoutes = (
       const { visitorId, sessionId, pageviewId } = parsed.data;
       let isMember = false;
       try {
-        isMember = (await dependencies.resolveActor(c)) !== null;
+        // 누구나 가입해 승인 대기 계정을 만들 수 있으므로 승인된 계정만 회원으로 센다.
+        const actor = await dependencies.resolveActor(c);
+        isMember = actor !== null && actor.role !== "unverified";
       } catch {
         // 세션 조회가 실패해도 방문 기록은 남긴다.
       }
