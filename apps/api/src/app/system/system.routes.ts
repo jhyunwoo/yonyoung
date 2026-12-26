@@ -71,6 +71,10 @@ export const registerSystemRoutes = (
 
   app.openapi(readinessRoute, async (c) => {
     c.header("Cache-Control", "no-store, no-cache, must-revalidate");
+    // GET이라 CSRF 검사를 거치지 않지만 D1·R2에 시험용 값을 쓴다. 다른 사이트의 링크로는 돌리지 않는다.
+    if (c.req.header("sec-fetch-site")?.trim().toLowerCase() === "cross-site") {
+      throw AppError.forbidden();
+    }
     const actor = await requireAuthenticatedActor(c, dependencies);
 
     if (!isManagerLikeRole(actor.role)) {

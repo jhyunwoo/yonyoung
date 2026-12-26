@@ -158,6 +158,32 @@ describe("health routes", () => {
     expect(runInfrastructureHealthChecksMock).toHaveBeenCalledTimes(1);
   });
 
+  // 다른 사이트의 링크도 로그인 쿠키를 싣는다. 이 점검은 D1·R2에 시험용 값을 쓴다.
+  it("다른 사이트에서 온 readiness 요청은 403이며 점검을 실행하지 않는다", async () => {
+    const app = createTestApp({ actor: createActor("manager", IDs.manager) });
+
+    const response = await app.request("/api/health/readiness", {
+      headers: { "sec-fetch-site": "cross-site" },
+    });
+
+    expect(response.status).toBe(403);
+    await expectErrorCode(response, "FORBIDDEN");
+    expect(runInfrastructureHealthChecksMock).not.toHaveBeenCalled();
+  });
+
+  it.each(["none", "same-origin", "same-site"])(
+    "sec-fetch-site 가 %s 인 readiness 요청은 받는다",
+    async (secFetchSite) => {
+      const app = createTestApp({ actor: createActor("manager", IDs.manager) });
+
+      const response = await app.request("/api/health/readiness", {
+        headers: { "sec-fetch-site": secFetchSite },
+      });
+
+      expect(response.status).toBe(200);
+    },
+  );
+
   it("공개 liveness는 다시 점검하는 동안 온 요청에 직전 결과를 준다", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     const app = createTestApp({ actor: null });
