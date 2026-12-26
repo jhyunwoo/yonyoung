@@ -299,6 +299,31 @@ describe("deleteUnreferencedObjects", () => {
       }
     });
 
+    it("R2가 한 객체의 조회에 실패해도 나머지는 정리한다", async () => {
+      const store = createMemoryUploadReservationStore();
+      const [broken, ...rest] = ownKeys(3, "flaky") as [string, ...string[]];
+      const remove = (deletedBy: string) => {
+        const bucket = createBucket(Date.now());
+        bucket.head.mockImplementation(async (key: string) => {
+          if (key === broken) {
+            throw new Error("R2 internal error");
+          }
+          return { key, size: MIB_50, uploaded: new Date() };
+        });
+        return deleteUnreferencedObjects({
+          database: createDatabase({}) as never,
+          bucket: bucket as never,
+          keys: [broken, ...rest],
+          holdCapacity: (objects) =>
+            holdCapacityForDeletedUploads(store, objects, deletedBy),
+        });
+      };
+
+      // 크기를 모르면 예약을 잡지 못한 것으로 본다: 본인이면 남기고, 다른 사람이면 지운다.
+      expect(await remove("user-1")).toEqual(rest);
+      expect(await remove("president-1")).toEqual([broken, ...rest]);
+    });
+
     it("동시 예약 슬롯은 차지하지 않는다", async () => {
       const store = createMemoryUploadReservationStore();
       for (const key of ownKeys(12, "one-by-one")) {

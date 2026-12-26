@@ -32,21 +32,26 @@ export const deleteUnreferencedObjects = async (input: {
     candidates,
   );
   const objects = await Promise.all(
-    unreferenced.map((key) => input.bucket.head(key)),
+    unreferenced.map(async (key) => {
+      try {
+        const object = await input.bucket.head(key);
+        return object
+          ? [{ key, size: object.size, uploadedAt: object.uploaded.getTime() }]
+          : [];
+      } catch (error) {
+        logger.warn({
+          event: "r2.removed_upload_cleanup.head_failed",
+          error: error instanceof Error ? error.message : String(error),
+        });
+        // 한 객체의 일시적 오류로 나머지 정리를 멈추지 않는다. 크기를 모르므로 방금 올린,
+        // 한도에 들어가지 않는 객체로 본다: 본인 삭제면 남기고, 다른 사람의 삭제면 지운다.
+        return [
+          { key, size: Number.POSITIVE_INFINITY, uploadedAt: Date.now() },
+        ];
+      }
+    }),
   );
-  const deletable = await input.holdCapacity(
-    objects.flatMap((object) =>
-      object
-        ? [
-            {
-              key: object.key,
-              size: object.size,
-              uploadedAt: object.uploaded.getTime(),
-            },
-          ]
-        : [],
-    ),
-  );
+  const deletable = await input.holdCapacity(objects.flat());
   if (deletable.length > 0) {
     await input.bucket.delete(deletable);
   }
