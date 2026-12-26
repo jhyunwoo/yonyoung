@@ -4,7 +4,7 @@ import { createAuth } from "../../platform/auth/better-auth";
 import { dropNonPrintableCookieNames } from "../../platform/auth/cookie-names";
 import { resolveDocsEnabled } from "../../shared/env/runtime-env";
 import { resolveTrustedClientIp } from "../../shared/http/client-ip";
-import { notFound } from "../../shared/http/response";
+import { forbidden, notFound } from "../../shared/http/response";
 import { resolveD1Database } from "../../platform/db/client";
 import type { HonoAppEnv } from "../../shared/env/bindings";
 
@@ -57,9 +57,15 @@ const requireStoredSession = (request: Request): Request => {
   return new Request(request, { headers });
 };
 
+// 브라우저가 붙이는 값이라 페이지가 바꿀 수 없다. 서버끼리 부르는 요청에는 헤더가 없다.
+const CROSS_ORIGIN_FETCH_SITES = new Set(["cross-site", "same-site"]);
+
 /**
  * 로그인 없이 D1에 쓰는 인증 경로의 방문자별 횟수 제한. 바인딩이 없는 환경(로컬·테스트)과
  * 한도 조회 실패는 통과시킨다 — 여기서 막히면 로그인·MCP 연결 자체가 불가능해진다.
+ *
+ * 다른 사이트의 페이지가 보낸 요청은 한도를 쓰기 전에 거절한다. 그러지 않으면 악성 페이지가 방문자의
+ * 브라우저로 요청을 보내 그 방문자의 로그인을 막을 수 있다. 웹은 이 경로를 같은 출처로만 부른다.
  */
 const limitByClientIp =
   (
@@ -68,6 +74,9 @@ const limitByClientIp =
     description: string,
   ): MiddlewareHandler<HonoAppEnv> =>
   async (c, next) => {
+    if (CROSS_ORIGIN_FETCH_SITES.has(c.req.header("sec-fetch-site") ?? "")) {
+      return forbidden(c, "교차 출처 요청은 허용되지 않습니다.");
+    }
     const limiter = readLimiter(c.env);
     if (limiter) {
       let allowed: boolean;

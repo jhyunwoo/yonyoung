@@ -272,6 +272,45 @@ describe("auth routes", () => {
     });
   });
 
+  // 악성 페이지가 방문자의 브라우저로 요청을 보내면 방문자 IP의 한도가 닳아 그 사람의 로그인이 막힌다.
+  it.each([
+    ["/api/auth/sign-in/social", "cross-site", 403],
+    ["/api/auth/oauth2/register", "cross-site", 403],
+    ["/api/auth/oauth2/token", "cross-site", 403],
+    ["/api/auth/sign-in/social", "same-site", 403],
+    ["/api/auth/sign-in/social", "same-origin", 200],
+    ["/api/auth/oauth2/register", undefined, 200],
+  ])("%s 에 sec-fetch-site 가 %s 이면 %i", async (path, site, status) => {
+    const handler = vi.fn(async () => new Response("ok", { status: 200 }));
+    mockCreateAuth.mockReturnValue({ handler } as never);
+    const limit = vi.fn(async () => ({ success: true }));
+    const limiter = { limit } as unknown as RateLimit;
+    const app = new OpenAPIHono<HonoAppEnv>();
+    registerAuthRoutes(app);
+
+    const response = await app.request(
+      path,
+      {
+        method: "POST",
+        headers: {
+          "cf-connecting-ip": "203.0.113.7",
+          ...(site ? { "sec-fetch-site": site } : {}),
+        },
+      },
+      {
+        ...bindings,
+        PROXY_CLIENT_IP_SECRET: "shared-secret-for-client-ip",
+        AUTH_SIGN_IN_RATE_LIMITER: limiter,
+        OAUTH_REGISTER_RATE_LIMITER: limiter,
+        OAUTH_TOKEN_RATE_LIMITER: limiter,
+      },
+    );
+
+    expect(response.status).toBe(status);
+    expect(limit).toHaveBeenCalledTimes(status === 200 ? 1 : 0);
+    expect(handler).toHaveBeenCalledTimes(status === 200 ? 1 : 0);
+  });
+
   // 런타임은 요청 URL을 정규화하지 않고 넘긴다. Hono는 그 경로 그대로 라우팅하지만
   // Better Auth는 `..`를 접은 경로로 라우팅하므로, 정규화되지 않은 경로는 경로별 보호를 건너뛴다.
   it("정규화되지 않은 경로는 Better Auth에 넘기지 않는다", async () => {
