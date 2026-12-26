@@ -56,7 +56,7 @@ const CLIENT_METADATA_FIELDS = new Set([
   "application_type",
   "dpop_bound_access_tokens",
 ]);
-const CLIENT_METADATA_MAX_LENGTH = 4 * 1024;
+const CLIENT_METADATA_MAX_BYTES = 4 * 1024;
 
 const invalidClientMetadata = (description: string) =>
   new APIError("BAD_REQUEST", {
@@ -81,7 +81,8 @@ const restrictClientRegistration = (body: Record<string, unknown>): void => {
       delete body[field];
     }
   }
-  if (JSON.stringify(body).length > CLIENT_METADATA_MAX_LENGTH) {
+  const size = new TextEncoder().encode(JSON.stringify(body)).byteLength;
+  if (size > CLIENT_METADATA_MAX_BYTES) {
     throw invalidClientMetadata("client metadata is too large");
   }
 };

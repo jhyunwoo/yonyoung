@@ -180,6 +180,12 @@ describe("MCP 클라이언트 등록 항목", () => {
     expect(await registration.json()).toMatchObject({ error: "invalid_client_metadata" });
   });
 
+  it("크기는 글자 수가 아니라 저장할 바이트로 잰다", async () => {
+    // 한글 한 글자는 UTF-8로 3바이트다.
+    expect((await register({ client_name: "가".repeat(1500) })).status).toBe(400);
+    expect((await register({ client_name: "가".repeat(1000) })).status).toBe(201);
+  });
+
   it.each(['"text"', "[]", "[1]", "1", "null"])(
     "본문이 객체가 아닌 JSON %s 이면 400으로 거절한다",
     async (body) => {
