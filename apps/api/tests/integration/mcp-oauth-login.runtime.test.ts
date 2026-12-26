@@ -2,6 +2,7 @@ import { applyD1Migrations, env, type D1Migration } from "cloudflare:test";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createAuthWithEnv } from "../../src/platform/auth/better-auth";
 import { createD1McpConnectionStore } from "../../src/platform/auth/mcp-connection-store";
+import { purgeStaleOAuthRows } from "../../src/platform/auth/oauth-cleanup";
 
 const WEB_ORIGIN = "https://web.example.test";
 const CLIENT_REDIRECT_URI = "https://claude.ai/api/mcp/auth_callback";
@@ -206,6 +207,24 @@ describe("MCP 연결 동의", () => {
     };
   };
 
+  const authorize = async (cookie: string, clientId: string) => {
+    const authorizeUrl = new URL(`${WEB_ORIGIN}/api/auth/oauth2/authorize`);
+    authorizeUrl.search = new URLSearchParams({
+      response_type: "code",
+      client_id: clientId,
+      redirect_uri: CLIENT_REDIRECT_URI,
+      scope: "openid mcp offline_access",
+      state: "client-state",
+      code_challenge: "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
+      code_challenge_method: "S256",
+      resource: "https://api.example.test/mcp",
+    }).toString();
+    const response = await auth.handler(
+      new Request(authorizeUrl, { headers: { ...BROWSER_NAVIGATION_HEADERS, cookie } }),
+    );
+    return new URL(response.headers.get("location")!, WEB_ORIGIN);
+  };
+
   /** 클라이언트를 등록하고 인가를 시작해, 동의 화면이 받는 서명된 쿼리를 돌려준다. */
   const startAuthorization = async (cookie: string) => {
     const registration = await auth.handler(
@@ -220,21 +239,7 @@ describe("MCP 연결 동의", () => {
       }),
     );
     const { client_id: clientId } = (await registration.json()) as { client_id: string };
-    const authorizeUrl = new URL(`${WEB_ORIGIN}/api/auth/oauth2/authorize`);
-    authorizeUrl.search = new URLSearchParams({
-      response_type: "code",
-      client_id: clientId,
-      redirect_uri: CLIENT_REDIRECT_URI,
-      scope: "openid mcp offline_access",
-      state: "client-state",
-      code_challenge: "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
-      code_challenge_method: "S256",
-      resource: "https://api.example.test/mcp",
-    }).toString();
-    const authorize = await auth.handler(
-      new Request(authorizeUrl, { headers: { ...BROWSER_NAVIGATION_HEADERS, cookie } }),
-    );
-    const consentUrl = new URL(authorize.headers.get("location")!, WEB_ORIGIN);
+    const consentUrl = await authorize(cookie, clientId);
     expect(consentUrl.pathname).toBe("/auth/mcp-consent");
     return { clientId, oauthQuery: consentUrl.search.slice(1) };
   };
@@ -294,6 +299,21 @@ describe("MCP 연결 동의", () => {
       access_token: expect.any(String),
       refresh_token: expect.any(String),
     });
+  });
+
+  it("승인 대기로 바뀐 계정은 정리 뒤에 동의 화면으로 돌아가 막힌다", async () => {
+    const { userId, cookie } = await signIn("demoted", "regular_member");
+    const { clientId, oauthQuery } = await startAuthorization(cookie);
+    expect((await answer(cookie, oauthQuery, true)).status).toBe(200);
+    await db.prepare("UPDATE user SET role = 'unverified' WHERE id = ?").bind(userId).run();
+    // 동의가 남아 있으면 동의 화면을 거치지 않고 코드가 나온다.
+    expect((await authorize(cookie, clientId)).searchParams.get("code")).toBeTruthy();
+
+    await purgeStaleOAuthRows(db, Date.now());
+
+    const consentUrl = await authorize(cookie, clientId);
+    expect(consentUrl.pathname).toBe("/auth/mcp-consent");
+    expect((await answer(cookie, consentUrl.search.slice(1), true)).status).toBe(403);
   });
 
   it("연결을 해제하면 아직 쓰지 않은 인가 코드로도 토큰을 받을 수 없다", async () => {

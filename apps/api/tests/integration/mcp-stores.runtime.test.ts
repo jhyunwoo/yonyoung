@@ -362,4 +362,23 @@ describe("매일 도는 OAuth 정리", () => {
       backchannel_logout_session_required: null,
     });
   });
+
+  it("승인되지 않았거나 삭제된 계정의 동의만 지운다", async () => {
+    await seedClient(
+      "consents",
+      ["role-member", "role-unverified", "role-null", "role-deleted"],
+      Date.now(),
+    );
+    await db.batch([
+      db.prepare("UPDATE user SET role = 'unverified' WHERE id = 'role-unverified'"),
+      db.prepare("UPDATE user SET role = NULL WHERE id = 'role-null'"),
+      db.prepare("UPDATE user SET deleted_at = 1 WHERE id = 'role-deleted'"),
+    ]);
+
+    await runScheduled();
+
+    expect(await listIds("oauth_consent", "consent-consents-")).toEqual([
+      "consent-consents-role-member",
+    ]);
+  });
 });

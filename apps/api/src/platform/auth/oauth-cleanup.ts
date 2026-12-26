@@ -11,6 +11,7 @@ const EXPIRED_TOKEN_GRACE_MS = DAY_MS;
  * - 새 토큰으로 교체된 리프레시 토큰: 교체된 지 7일이 지난 것. 그 안에 옛 토큰이 다시 쓰이면
  *   Better Auth가 도난으로 보고 연결을 끊으므로 바로 지우지 않는다.
  * - 등록: 7일이 지나도록 동의도 토큰도 없는 것.
+ * - 동의: 승인되지 않았거나 삭제된 계정의 것. 동의가 남아 있으면 인가가 동의 화면(역할 검사)을 건너뛴다.
  *
  * 등록할 때 더는 받지 않는 로그아웃 알림 주소도 전에 등록된 앱에서 지운다.
  */
@@ -35,6 +36,15 @@ export const purgeStaleOAuthRows = async (
       .bind(now),
     database.prepare(
       "UPDATE oauth_client SET backchannel_logout_uri = NULL, backchannel_logout_session_required = NULL WHERE backchannel_logout_uri IS NOT NULL",
+    ),
+    database.prepare(
+      `
+      DELETE FROM oauth_consent
+      WHERE user_id IN (
+        SELECT id FROM user
+        WHERE COALESCE(role, 'unverified') = 'unverified' OR deleted_at IS NOT NULL
+      )
+      `,
     ),
     database
       .prepare(
