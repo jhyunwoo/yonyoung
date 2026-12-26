@@ -701,9 +701,9 @@ describe("attachments routes", () => {
             listAttachments: listAttachments as never,
           }),
         });
-        const read = async (resourceId: string) => {
+        const read = async (resourceId: string, scope = "activity") => {
           const response = await app.request(
-            `/api/public/attachments?scope=activity&resourceId=${resourceId}`,
+            `/api/public/attachments?scope=${scope}&resourceId=${resourceId}`,
             undefined,
             {
               PUBLIC_API_CACHE: {
@@ -735,6 +735,17 @@ describe("attachments routes", () => {
 
         expect(await read(IDs.attachment)).toBe(0);
         expect(stored.size).toBe(0);
+      });
+
+      it("후원 자료는 resourceId를 지어내도 캐시 항목과 조회를 늘리지 않는다", async () => {
+        const { read, stored, listAttachments } = createCachedApp();
+
+        await read(IDs.activity, "site_donate");
+        await read(IDs.otherUuid, "site_donate");
+
+        expect(stored.size).toBe(1);
+        expect(listAttachments).toHaveBeenCalledTimes(1);
+        expect(listAttachments).toHaveBeenCalledWith("site_donate", null);
       });
     });
 

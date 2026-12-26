@@ -263,16 +263,21 @@ export const registerAttachmentRoutes = (
   app.openapi(listPublicAttachmentsRoute, async (c) => {
     // 활동 UUID를 지어내 부르는 요청마다 캐시 항목이 생기지 않게, 없는 활동의 결과는 저장하지 않는다.
     let resourceExists = true;
+    // resourceId는 활동 첨부에만 뜻이 있다. 후원 자료에 붙은 값은 조회와 캐시 키에서 모두 뺀다.
+    const query = readValidated(c, "query", ApiAttachmentListQuerySchema);
+    const isActivityScope = query.scope === "activity";
     return respondWithPublicCache(
       c,
       async () => {
-        const query = readValidated(c, "query", ApiAttachmentListQuerySchema);
-        const data = await listPublicAttachments(buildServicePorts(c), query);
+        const data = await listPublicAttachments(
+          buildServicePorts(c),
+          isActivityScope ? query : { scope: query.scope },
+        );
         resourceExists = data !== null;
         return ok(c, data ?? []);
       },
       {
-        keyQueryParams: ["scope", "resourceId"],
+        keyQueryParams: isActivityScope ? ["scope", "resourceId"] : ["scope"],
         shouldStore: () => resourceExists,
       },
     );
