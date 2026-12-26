@@ -31,13 +31,14 @@ import {
 } from "./page-view.model";
 import { classifyDevice, normalizeReferrerHost } from "./page-view-target";
 import {
-  allowsDetailedPageViewRecord,
+  DAILY_DETAILED_PAGE_VIEW_LIMIT,
   canReadPageViewStats,
   hasAnalyticsEventIds,
   isBotUserAgent,
 } from "./page-view.policy";
 import { readValidated } from "../../shared/http/validated-input";
 import { AppError } from "../../shared/errors/AppError";
+import { logger } from "../../shared/logging/logger";
 
 type App = OpenAPIHono<HonoAppEnv>;
 
@@ -209,15 +210,31 @@ export const registerPageViewRoutes = (
       return c.json({ ok: true } as const, 200);
     }
 
+    const visit = parsed.data;
+    const userAgent = c.req.header("user-agent");
+    const recordsEntry = visit.entry === true;
+    const recordsEvent =
+      hasAnalyticsEventIds(visit) && !isBotUserAgent(userAgent);
+
     // 방문 단위 기록(유입 경로·방문 이벤트)은 요청마다 행이 늘고 2년간 보관된다. 익명 요청이
-    // D1을 끝없이 채우지 못하도록, 하루 조회가 상한을 넘으면 집계 카운터만 올리고 나머지는 멈춘다.
+    // D1을 끝없이 채우지 못하도록, 하루 상한을 넘으면 집계 카운터만 올리고 나머지는 멈춘다.
     let detailAllowed = false;
-    try {
-      detailAllowed = allowsDetailedPageViewRecord(
-        await dataService.getTodayPageViewTotal(),
-      );
-    } catch {
-      // 확인하지 못하면 방문 단위 기록을 남기지 않는다.
+    if (recordsEntry || recordsEvent) {
+      try {
+        const reserved = await dataService.reserveDetailedPageView(
+          DAILY_DETAILED_PAGE_VIEW_LIMIT,
+        );
+        detailAllowed = reserved !== null;
+        if (reserved === DAILY_DETAILED_PAGE_VIEW_LIMIT) {
+          // 마지막 한 건을 쓴 요청만 남기므로 하루에 한 번이다.
+          logger.warn({
+            event: "page_view.daily_detail_limit_reached",
+            limit: DAILY_DETAILED_PAGE_VIEW_LIMIT,
+          });
+        }
+      } catch {
+        // 확인하지 못하면 방문 단위 기록을 남기지 않는다.
+      }
     }
 
     try {
@@ -226,11 +243,11 @@ export const registerPageViewRoutes = (
       // fire-and-forget: 기록 실패는 무시
     }
 
-    if (detailAllowed && parsed.data.entry === true) {
+    if (detailAllowed && recordsEntry) {
       try {
         await dataService.recordPageViewEntry({
-          referrerHost: normalizeReferrerHost(parsed.data.referrerHost),
-          device: classifyDevice(c.req.header("user-agent")),
+          referrerHost: normalizeReferrerHost(visit.referrerHost),
+          device: classifyDevice(userAgent),
         });
       } catch {
         // fire-and-forget: 기록 실패는 무시
@@ -246,13 +263,8 @@ export const registerPageViewRoutes = (
       // fire-and-forget: 기록 실패는 무시
     }
 
-    const userAgent = c.req.header("user-agent");
-    if (
-      detailAllowed &&
-      hasAnalyticsEventIds(parsed.data) &&
-      !isBotUserAgent(userAgent)
-    ) {
-      const { visitorId, sessionId, pageviewId } = parsed.data;
+    if (detailAllowed && recordsEvent) {
+      const { visitorId, sessionId, pageviewId } = visit;
       let isMember = false;
       try {
         // 누구나 가입해 승인 대기 계정을 만들 수 있으므로 승인된 계정만 회원으로 센다.
@@ -270,8 +282,8 @@ export const registerPageViewRoutes = (
           pageType,
           resourceId,
           referrerHost:
-            parsed.data.sessionStart === true
-              ? normalizeReferrerHost(parsed.data.sessionReferrerHost)
+            visit.sessionStart === true
+              ? normalizeReferrerHost(visit.sessionReferrerHost)
               : null,
           device: classifyDevice(userAgent),
           isMember,

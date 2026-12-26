@@ -205,16 +205,16 @@ describe("page-views routes", () => {
       expect(recordView).not.toHaveBeenCalled();
     });
 
-    // 방문 단위 기록(유입 경로·방문 이벤트)은 요청마다 행이 늘고 2년간 보관된다. 하루 조회가
+    // 방문 단위 기록(유입 경로·방문 이벤트)은 요청마다 행이 늘고 2년간 보관된다. 하루 기록이
     // 상한을 넘으면(정상 트래픽으로는 닿지 않는 수치) 집계 카운터만 올리고 나머지는 멈춘다.
-    it("하루 조회가 상한을 넘으면 방문 단위 기록을 멈추고 집계만 올린다", async () => {
+    it("하루 방문 단위 기록이 상한을 넘으면 방문 단위 기록을 멈추고 집계만 올린다", async () => {
       const recordPageView = fn(async () => undefined);
       const recordPageViewEntry = fn(async () => undefined);
       const recordAnalyticsEvent = fn(async () => undefined);
       const app = createTestApp({
         actor: null,
         dataService: createDataServiceMock({
-          getTodayPageViewTotal: async () => 10_000,
+          reserveDetailedPageView: async () => null,
           recordPageView,
           recordPageViewEntry,
           recordAnalyticsEvent,
@@ -537,6 +537,25 @@ describe("방문자 이벤트 기록", () => {
     );
 
     expect(recordAnalyticsEvent).not.toHaveBeenCalled();
+  });
+
+  it("방문 단위 기록을 남기지 않는 요청은 하루 상한을 쓰지 않는다", async () => {
+    const reserveDetailedPageView = fn(async () => 1);
+    const app = createTestApp({
+      actor: null,
+      dataService: createDataServiceMock({
+        recordPageView: async () => undefined,
+        recordAnalyticsEvent: async () => undefined,
+        reserveDetailedPageView,
+      }),
+    });
+
+    await post(app, { pageType: "home" });
+    await post(app, { pageType: "home", ...VISIT }, "Googlebot/2.1");
+    expect(reserveDetailedPageView).not.toHaveBeenCalled();
+
+    await post(app, { pageType: "home", ...VISIT });
+    expect(reserveDetailedPageView).toHaveBeenCalledTimes(1);
   });
 
   it("회원 확인이 실패해도 비회원으로 기록한다", async () => {

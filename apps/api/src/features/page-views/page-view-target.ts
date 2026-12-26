@@ -1,5 +1,7 @@
 import type { PageViewDevice } from "./page-view.model";
 
+// 실제 유입 호스트는 이보다 짧다. 익명 요청이 긴 값으로 D1을 채우지 못하게 저장할 길이를 묶는다.
+const MAX_STORED_HOST_LENGTH = 100;
 const HOSTNAME_PATTERN = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 
 /**
@@ -13,7 +15,7 @@ export const normalizeReferrerHost = (raw: string | undefined): string => {
   }
 
   const host = trimmed.replace(/^(www|m)\./, "");
-  if (host.length > 253 || !HOSTNAME_PATTERN.test(host)) {
+  if (host.length > MAX_STORED_HOST_LENGTH || !HOSTNAME_PATTERN.test(host)) {
     return "other";
   }
   return host;

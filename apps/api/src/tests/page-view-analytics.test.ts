@@ -156,6 +156,9 @@ describe("normalizeReferrerHost", () => {
     ["localhost", "other"],
     ["evil.com/<script>", "other"],
     [`${"a".repeat(250)}.com`, "other"],
+    // 길이 100까지만 저장한다. 익명 요청이 정하는 값이라 행 크기를 묶어 둔다.
+    [`${"a".repeat(96)}.com`, `${"a".repeat(96)}.com`],
+    [`${"a".repeat(97)}.com`, "other"],
   ])("%s → %s", (raw, expected) => {
     expect(normalizeReferrerHost(raw)).toBe(expected);
   });

@@ -92,3 +92,18 @@ describe("D1 방문 분석 집계", () => {
     expect(result.entriesTrackedSince).toBe("2026-09-30");
   });
 });
+
+describe("방문 단위 기록의 하루 상한", () => {
+  it("동시에 요청해도 상한만큼만 허용하고, 조회수 합계는 상한을 쓰지 않는다", async () => {
+    const repository = createPageViewRepository(createDb(db));
+    await repository.recordPageView("home", undefined);
+    await repository.recordPageView("home", undefined);
+
+    const results = await Promise.all(
+      Array.from({ length: 8 }, () => repository.reserveDetailedPageView(3)),
+    );
+
+    expect(results.filter((count) => count !== null).sort()).toEqual([1, 2, 3]);
+    expect(await repository.reserveDetailedPageView(3)).toBeNull();
+  });
+});
