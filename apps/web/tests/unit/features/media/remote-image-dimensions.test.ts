@@ -74,14 +74,11 @@ describe("resolveImageProbeUrl", () => {
     "CDN%2Dcgi/trace",
     "%63dn-cgi/trace",
     "%E0%A4%A",
-  ])(
-    "공개 미디어 프록시 URL 로 CDN 의 변환 경로(%s)를 가리킬 수 없다",
-    (objectPath) => {
-      expect(
-        resolveImageProbeUrl(`${SITE_URL}/api/public/media/${objectPath}`, options),
-      ).toBeNull();
-    },
-  );
+  ])("공개 미디어 프록시 URL 로 CDN 의 변환 경로(%s)를 가리킬 수 없다", (objectPath) => {
+    expect(
+      resolveImageProbeUrl(`${SITE_URL}/api/public/media/${objectPath}`, options),
+    ).toBeNull();
+  });
 
   it.each(["//cdn-cgi/trace", "/cdn%2Dcgi/trace", "/%63dn-cgi/trace"])(
     "CDN 직접 URL 로도 변환 경로(%s)를 가리킬 수 없다",

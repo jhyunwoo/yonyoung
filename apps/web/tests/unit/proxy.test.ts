@@ -53,9 +53,12 @@ describe("proxy 폼 POST 거절", () => {
     ["/dashboard", { cookie: "__Host-better-auth.session_token=session" }],
     // vinext 는 x-rsc-action 을 먼저 읽고, 빈 값이면 액션이 없는 것으로 본다.
     ["/", { "x-rsc-action": "", "next-action": "id" }],
-  ])("액션 헤더가 없는 multipart POST(%s)는 본문을 읽지 않고 404 를 준다", (path, headers) => {
-    expect(post(path, headers).status).toBe(404);
-  });
+  ])(
+    "액션 헤더가 없는 multipart POST(%s)는 본문을 읽지 않고 404 를 준다",
+    (path, headers) => {
+      expect(post(path, headers).status).toBe(404);
+    },
+  );
 
   it.each(["x-rsc-action", "next-action"])(
     "%s 헤더가 있으면 대시보드 밖에서는 그대로 통과시킨다",
