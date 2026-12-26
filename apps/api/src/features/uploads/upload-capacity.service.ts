@@ -1,6 +1,7 @@
 import {
   PRESIGNED_URL_EXPIRES_IN_SECONDS,
   isUploadObjectKeyPrefixOwnedBy,
+  parseManagedObjectKey,
 } from "../../shared/storage/object-keys";
 import {
   UPLOAD_RESERVATION_OBSERVATION_MAX_AGE_MS,
@@ -163,6 +164,64 @@ export const holdUploadReservationUntilUrlExpiry = async (
   );
 };
 
+export type DeletedUpload = { key: string; size: number; uploadedAt: number };
+
+/**
+ * 지우려는 객체 가운데 업로드 URL이 아직 살아 있을 수 있는 것의 크기를 다시 예약으로 잡고,
+ * 지워도 되는 키를 돌려준다. presigned URL은 만료 전까지 몇 번이든 쓸 수 있어, 그냥 지우면
+ * 지운 뒤 같은 URL로 다시 올려 회원별·버킷 한도를 모두 넘길 수 있다.
+ * URL은 올리기 전에 발급되므로 올린 시각에 URL 수명을 더하면 이미 만료된 뒤다.
+ * 예약을 잡지 못한 객체는 지우지 않는다. 사용량에 그대로 잡히고, 고아 정리가 나중에 지운다.
+ */
+export const holdCapacityForDeletedUploads = async (
+  store: UploadReservationStore,
+  objects: readonly DeletedUpload[],
+): Promise<string[]> => {
+  const now = Date.now();
+  const holdUntil = (object: DeletedUpload): number =>
+    object.uploadedAt +
+    SINGLE_UPLOAD_GRANT_TTL_MS +
+    UPLOAD_RESERVATION_SETTLEMENT_GRACE_MS;
+
+  const deletableKeys: string[] = [];
+  const liveByActor = new Map<string, DeletedUpload[]>();
+  for (const object of objects) {
+    const actorId = parseManagedObjectKey(object.key)?.actorId;
+    if (!actorId || holdUntil(object) <= now) {
+      deletableKeys.push(object.key);
+    } else {
+      liveByActor.set(actorId, [...(liveByActor.get(actorId) ?? []), object]);
+    }
+  }
+
+  for (const [actorId, live] of liveByActor) {
+    const id = `deleted-upload:${crypto.randomUUID()}`;
+    try {
+      // 지운 만큼 버킷 사용량이 줄어 합계는 그대로다. 그래서 버킷 사용량은 0으로 두고
+      // 회원별 한도만 적용받는다.
+      await store.reserve({
+        id,
+        actorId,
+        fileSize: live.reduce((total, object) => total + object.size, 0),
+        observedUsedBytes: 0,
+        observedAt: now,
+        grantExpiresAt: now + UPLOAD_RESERVATION_SETTLEMENT_GRACE_MS,
+        expiresAt: now + 2 * UPLOAD_RESERVATION_SETTLEMENT_GRACE_MS,
+      });
+      // 새 업로드가 아니므로 동시 예약 슬롯은 바로 반납한다.
+      await store.settle(id, Math.max(...live.map(holdUntil)));
+      deletableKeys.push(...live.map((object) => object.key));
+    } catch (error) {
+      logger.warn({
+        event: "upload.delete.capacity_hold_failed",
+        objectCount: live.length,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+  return deletableKeys;
+};
+
 /**
  * 단일 PUT 업로드에는 R2가 알려주는 완료 신호가 없다. 정산 호출이 없으면 예약이
  * presign 서명 수명(1시간) 내내 동시 예약 슬롯을 붙들어, 업로드가 모두 성공해도
@@ -192,7 +251,8 @@ export const settleSingleUpload = async (
 
   // outcome은 클라이언트의 주장일 뿐이다. 용량을 일찍 풀어도 되는지는 이 예약이 내준
   // 객체가 예약한 크기로 실제 올라왔는지로만 판단한다. 올라온 뒤에는 같은 URL로 같은 키를
-  // 같은 크기로 덮어쓸 수밖에 없어 사용량이 더 늘지 않는다.
+  // 같은 크기로 덮어쓸 수밖에 없어 사용량이 더 늘지 않는다. 그 객체를 지울 때는
+  // holdCapacityForDeletedUploads가 용량을 다시 잡는다.
   let uploadedSize: number | null = null;
   let lookupFailed = false;
   const isBoundToObjectKey = isUploadObjectKeyPrefixOwnedBy(

@@ -12,8 +12,12 @@ import { findUnreferencedObjectKeys } from "./orphan-sweep";
 
 export const deleteUnreferencedObjects = async (input: {
   database: Pick<D1Database, "prepare">;
-  bucket: Pick<R2Bucket, "delete">;
+  bucket: Pick<R2Bucket, "head" | "delete">;
   keys: readonly string[];
+  /** 지울 객체의 용량을 업로드 URL이 만료될 때까지 잡아 두고, 지워도 되는 키를 돌려준다. */
+  holdCapacity: (
+    objects: { key: string; size: number; uploadedAt: number }[],
+  ) => Promise<string[]>;
 }): Promise<string[]> => {
   const candidates = input.keys.filter(
     (key) => parseManagedObjectKey(key) !== null,
@@ -27,13 +31,29 @@ export const deleteUnreferencedObjects = async (input: {
     input.database,
     candidates,
   );
-  if (unreferenced.length > 0) {
-    await input.bucket.delete(unreferenced);
+  const objects = await Promise.all(
+    unreferenced.map((key) => input.bucket.head(key)),
+  );
+  const deletable = await input.holdCapacity(
+    objects.flatMap((object) =>
+      object
+        ? [
+            {
+              key: object.key,
+              size: object.size,
+              uploadedAt: object.uploaded.getTime(),
+            },
+          ]
+        : [],
+    ),
+  );
+  if (deletable.length > 0) {
+    await input.bucket.delete(deletable);
   }
   logger.info({
     event: "r2.removed_upload_cleanup.completed",
     candidateCount: candidates.length,
-    deletedCount: unreferenced.length,
+    deletedCount: deletable.length,
   });
-  return unreferenced;
+  return deletable;
 };
