@@ -32,6 +32,32 @@ test.describe("빌드 뒤 새 기록", () => {
     expect(og.headers()["content-type"]).toBe("image/png");
   });
 
+  // 첫 방문자의 응답이 캐시에 남아 뒤에 온 미리보기 봇에게도 나간다. 카카오톡·네이버 봇은 JS 를
+  // 실행하지 않으므로 그때도 메타 태그가 <head> 안에 있어야 한다.
+  test("브라우저가 먼저 연 새 기록도 미리보기 봇이 head 에서 메타 태그를 읽는다", async ({
+    request,
+  }) => {
+    const created = await request.post(`${MOCK_API}/api/activities`, {
+      headers: { "x-mock-role": "president", "content-type": "application/json" },
+      data: { title: "미리보기 확인 기록", description: "메타 태그 위치 확인" },
+    });
+    const { data } = (await created.json()) as { data: { id: string } };
+    const url = `/archive/records/${data.id}`;
+
+    await (await request.get(url)).text();
+    for (const userAgent of [
+      "facebookexternalhit/1.1; kakaotalk-scrap/1.0; +https://devtalk.kakao.com/t/scrap/33984",
+      "Mozilla/5.0 (compatible; Yeti/1.1; +https://naver.me/spd)",
+    ]) {
+      const response = await request.get(url, { headers: { "user-agent": userAgent } });
+      expect(response.status()).toBe(200);
+      const head = (await response.text()).split("</head>")[0];
+      expect(head).toContain("<title>미리보기 확인 기록 | 연영회 활동 기록</title>");
+      expect(head).toContain('property="og:title"');
+      expect(head).toContain('property="og:image"');
+    }
+  });
+
   test("새 전시의 상세 페이지와 OG 이미지도 10초 안에 렌더된다", async ({ request }) => {
     const created = await request.post(`${MOCK_API}/api/exhibitions`, {
       headers: { "x-mock-role": "president", "content-type": "application/json" },

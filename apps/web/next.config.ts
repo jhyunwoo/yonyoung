@@ -160,6 +160,10 @@ const nextConfig: NextConfig = {
   // generateStaticParams에 없는 id도 즉시 App Shell을 받는 ISR 동작의 전제 조건이기도 하다.
   partialPrefetching: true,
   poweredByHeader: false,
+  // 메타 태그를 모두에게 <head> 에 넣어 보낸다(스트리밍 메타데이터 끄기). 기본값은 봇에게만 그렇게
+  // 하는데, 새로 쓴 글은 첫 방문자의 응답이 캐시에 남는다. 그 방문자가 브라우저면 메타 태그가
+  // <body> 에 든 HTML 을 카카오톡·네이버 봇도 받아 미리보기와 검색 정보가 비었다.
+  htmlLimitedBots: /.*/,
   images: {
     // R2 미디어는 Cloudflare 엣지에서 변환한다 (features/media/model/cloudflare-image-loader.ts).
     // NEXT_PUBLIC_IMAGE_CDN_BASE_URL이 없거나 변환 대상이 아니면 원본 src를 그대로 반환한다.

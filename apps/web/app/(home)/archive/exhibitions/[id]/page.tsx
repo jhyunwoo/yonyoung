@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import {
   getPublicExhibitionById,
   getUnavailableDetail,
+  listPublicExhibitions,
 } from "@/features/public/server/public-read-service";
 import { formatKoreanDateCompact } from "@/shared/utils/date-formatters";
 import { summarizeRichTextHtml } from "@/features/media/model/rich-text";
@@ -24,6 +25,7 @@ import {
   eyebrowClass,
   pageTitleClass,
 } from "@/app/(home)/_components/public-ui";
+import AdjacentPosts from "@/app/(home)/_components/adjacent-posts";
 import {
   PhotoGallery,
   toDetailGalleryItems,
@@ -101,6 +103,8 @@ async function ExhibitionDetailContent({ params }: ExhibitionDetailPageProps) {
     notFound();
   }
 
+  const exhibitions = await listPublicExhibitions();
+
   const siteUrl = resolveSiteUrl();
   const pageUrl = `${siteUrl}/archive/exhibitions/${exhibition.id}`;
   const description = buildExhibitionDescription(
@@ -165,6 +169,13 @@ async function ExhibitionDetailContent({ params }: ExhibitionDetailPageProps) {
         fallbackAspect={2 / 3}
         refAspect={0.75}
         data-testid="exhibition-detail-gallery"
+      />
+
+      <AdjacentPosts
+        posts={exhibitions}
+        currentId={exhibition.id}
+        basePath="/archive/exhibitions"
+        label="다른 전시"
       />
     </>
   );

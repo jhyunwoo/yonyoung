@@ -7,6 +7,7 @@ import {
   getPublicActivityById,
   getPublicAttachments,
   getUnavailableDetail,
+  listPublicActivities,
 } from "@/features/public/server/public-read-service";
 import { formatKoreanDateRange } from "@/shared/utils/date-formatters";
 import { summarizeRichTextHtml } from "@/features/media/model/rich-text";
@@ -25,6 +26,7 @@ import {
   PhotoGallery,
   toDetailGalleryItems,
 } from "@/app/(home)/_components/photo-gallery";
+import AdjacentPosts from "@/app/(home)/_components/adjacent-posts";
 import { AttachmentList } from "@/app/(home)/_components/attachment-list";
 import {
   backLinkClass,
@@ -95,7 +97,10 @@ async function RecordDetailContent({ params }: RecordDetailPageProps) {
 
   // 활동이 있는지 본 뒤에 읽는다. 첨부 목록은 없는 활동에도 빈 배열로 성공하므로, 함께 읽으면 지어낸
   // id 마다 며칠짜리 캐시 항목이 쌓인다.
-  const attachments = await getPublicAttachments("activity", id);
+  const [attachments, activities] = await Promise.all([
+    getPublicAttachments("activity", id),
+    listPublicActivities(),
+  ]);
 
   const siteUrl = resolveSiteUrl();
   const pageUrl = `${siteUrl}/archive/records/${activity.id}`;
@@ -161,6 +166,13 @@ async function RecordDetailContent({ params }: RecordDetailPageProps) {
           />
         </section>
       ) : null}
+
+      <AdjacentPosts
+        posts={activities}
+        currentId={activity.id}
+        basePath="/archive/records"
+        label="다른 활동 기록"
+      />
     </>
   );
 }

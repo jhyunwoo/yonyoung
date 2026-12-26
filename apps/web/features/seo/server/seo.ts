@@ -41,6 +41,8 @@ export const createPageMetadata = (input: PageMetadataInput): Metadata => {
     alternates: {
       canonical: canonicalUrl,
     },
+    // Google 이 검색 결과와 Discover 에 기본 크기보다 큰 사진 미리보기를 쓰게 허용한다.
+    robots: { "max-image-preview": "large" },
     openGraph: {
       type: input.type ?? "website",
       locale: "ko_KR",
