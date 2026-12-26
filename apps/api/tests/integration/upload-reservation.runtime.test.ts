@@ -49,16 +49,19 @@ describe("D1 업로드 예약 저장소", () => {
     // 하나씩 지워도 동시 예약 슬롯(10개)에 걸리지 않는다.
     for (let index = 0; index < 11; index += 1) {
       expect(
-        await holdCapacityForDeletedUploads(store, [object(index, mib)]),
+        await holdCapacityForDeletedUploads(store, [object(index, mib)], actorId),
       ).toHaveLength(1);
     }
     expect(
-      await holdCapacityForDeletedUploads(store, [object(11, 1013 * mib)]),
+      await holdCapacityForDeletedUploads(store, [object(11, 1013 * mib)], actorId),
     ).toHaveLength(1);
-    // 1GiB를 넘기면 지울 수 없다.
+    // 1GiB를 넘기면 본인은 지울 수 없고, 다른 사람은 예약 없이 지운다.
     expect(
-      await holdCapacityForDeletedUploads(store, [object(12, mib)]),
+      await holdCapacityForDeletedUploads(store, [object(12, mib)], actorId),
     ).toEqual([]);
+    expect(
+      await holdCapacityForDeletedUploads(store, [object(12, mib)], "president"),
+    ).toHaveLength(1);
 
     const held = await db
       .prepare(
@@ -68,5 +71,41 @@ describe("D1 업로드 예약 저장소", () => {
       .first<{ expires_at: number; bytes: number }>();
     expect(held?.bytes).toBe(1024 * mib);
     expect(held?.expires_at).toBeGreaterThan(Date.now() + 59 * 60 * 1000);
+  });
+
+  it("업로드 예약이 살아 있는 객체를 지우면 그 예약을 이어 받아 두 번 세지 않는다", async () => {
+    const store = createD1UploadReservationStore(db);
+    const actorId = "actor-3";
+    const now = Date.now();
+    const fileSize = 600 * 1024 * 1024;
+    const id = `activities/${actorId}/detail/8f14e45f-ceea-467a-9575-9b5a4a4c5678`;
+    await store.reserve({
+      id,
+      actorId,
+      fileSize,
+      observedUsedBytes: 0,
+      observedAt: now,
+      grantExpiresAt: now + 60 * 60 * 1000,
+      expiresAt: now + 24 * 60 * 60 * 1000,
+    });
+
+    const key = `${id}-big.jpg`;
+    expect(
+      await holdCapacityForDeletedUploads(
+        store,
+        [{ key, size: fileSize, uploadedAt: now }],
+        actorId,
+      ),
+    ).toEqual([key]);
+
+    expect(await store.get(id)).toBeNull();
+    const active = await store.listActive(actorId, Date.now());
+    expect(active).toHaveLength(1);
+    expect(active[0]).toMatchObject({
+      fileSize,
+      expiresAt: now + 62 * 60 * 1000,
+    });
+    // 슬롯도 반납한다.
+    expect(active[0]?.grantExpiresAt).toBeLessThanOrEqual(Date.now());
   });
 });

@@ -1,5 +1,7 @@
 import { R2_STORAGE_LIMIT_BYTES } from "../../platform/storage/r2-usage";
 import {
+  DELETED_UPLOAD_HOLD_ID_PREFIX,
+  UPLOAD_RESERVATION_MAX_BYTES_PER_ACTOR,
   UPLOAD_RESERVATION_OBSERVATION_MAX_AGE_MS,
   UploadReservationLimitError,
   UploadStorageCapacityError,
@@ -7,8 +9,8 @@ import {
   type UploadReservationStore,
 } from "./upload.model";
 
+export { UPLOAD_RESERVATION_MAX_BYTES_PER_ACTOR };
 export const UPLOAD_RESERVATION_MAX_ACTIVE_PER_ACTOR = 10;
-export const UPLOAD_RESERVATION_MAX_BYTES_PER_ACTOR = 1024 * 1024 * 1024;
 export const UPLOAD_RESERVATION_EXPIRED_CLEANUP_LIMIT = 100;
 export const UPLOAD_RESERVATION_CLEANUP_GRACE_MS = 60 * 1000;
 
@@ -164,6 +166,27 @@ export const createD1UploadReservationStore = (
       return row ? toReservation(row) : null;
     },
 
+    async listActive(actorId, now) {
+      const { results } = await database
+        .prepare(
+          `
+          SELECT
+            id,
+            actor_id,
+            file_size,
+            observed_used_bytes,
+            observed_at,
+            grant_expires_at,
+            expires_at
+          FROM upload_reservations
+          WHERE actor_id = ? AND expires_at > ?
+          `,
+        )
+        .bind(actorId, now)
+        .all<UploadReservationRow>();
+      return results.map(toReservation);
+    },
+
     async remove(id) {
       await database
         .prepare("DELETE FROM upload_reservations WHERE id = ?")
@@ -198,6 +221,24 @@ export const createD1UploadReservationStore = (
         )
         .bind(graceMs, now, id, now)
         .run();
+    },
+
+    async convertToDeletedUploadHold(id, now, expiresAt) {
+      const converted = await database
+        .prepare(
+          `
+          UPDATE upload_reservations
+          SET
+            id = ? || id,
+            expires_at = ?,
+            grant_expires_at = MIN(grant_expires_at, ?)
+          WHERE id = ? AND expires_at > ?
+          RETURNING id
+          `,
+        )
+        .bind(DELETED_UPLOAD_HOLD_ID_PREFIX, expiresAt, now, id, now)
+        .first<{ id: string }>();
+      return converted !== null;
     },
   };
 };
@@ -284,6 +325,13 @@ export const createMemoryUploadReservationStore =
         return reservation ? { ...reservation } : null;
       },
 
+      async listActive(actorId, now) {
+        return [...reservations.values()].filter(
+          (candidate) =>
+            candidate.actorId === actorId && candidate.expiresAt > now,
+        );
+      },
+
       async remove(id) {
         reservations.delete(id);
       },
@@ -308,6 +356,22 @@ export const createMemoryUploadReservationStore =
             grantExpiresAt: now,
           });
         }
+      },
+
+      async convertToDeletedUploadHold(id, now, expiresAt) {
+        const reservation = reservations.get(id);
+        if (!reservation || reservation.expiresAt <= now) {
+          return false;
+        }
+        const holdId = `${DELETED_UPLOAD_HOLD_ID_PREFIX}${id}`;
+        reservations.delete(id);
+        reservations.set(holdId, {
+          ...reservation,
+          id: holdId,
+          expiresAt,
+          grantExpiresAt: Math.min(reservation.grantExpiresAt, now),
+        });
+        return true;
       },
     };
   };

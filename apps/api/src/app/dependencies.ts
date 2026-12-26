@@ -193,6 +193,7 @@ export const createDefaultDependencies = (): AppDependencies => ({
         holdCapacityForDeletedUploads(
           createD1UploadReservationStore(database),
           objects,
+          c.get("actor")?.id ?? null,
         ),
     });
     // 지운 직후 대시보드 사용량이 캐시된 옛 수치(최대 5분)로 남지 않게 한다.
