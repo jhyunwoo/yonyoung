@@ -103,6 +103,10 @@ const limitByClientIp =
     await next();
   };
 
+// Better Auth와 OAuth 플러그인이 오류 화면에 보내는 코드는 영문자와 밑줄뿐이고, 가장 긴 것이
+// account_already_linked_to_different_user(40자)다.
+const ERROR_CODE_PATTERN = /^(?=.{1,40}$)[A-Za-z]+(?:_[A-Za-z]+)*$/;
+
 export function registerAuthRoutes(app: App) {
   // 런타임은 요청 URL을 정규화하지 않고 넘긴다. Hono는 그 경로 그대로 라우팅하지만 Better Auth는
   // `..`를 접은 경로로 라우팅한다. 그래서 `/api/auth/x/../sign-in/social` 같은 요청은 아래의
@@ -166,16 +170,17 @@ export function registerAuthRoutes(app: App) {
     ),
   );
 
-  // Better Auth의 오류 화면은 error_description을 그대로 보여준다. 공식 도메인에서 누구나 정한 문구가
-  // 보이지 않게 설명을 떼고, 글자가 제한된 오류 코드만 남긴다.
+  // Better Auth의 오류 화면은 error와 error_description을 그대로 보여준다. 공식 도메인에서 누구나 정한
+  // 문구가 보이지 않게 오류 코드 하나만 남기고, 코드처럼 생기지 않은 값은 바꾼다.
   app.get("/api/auth/error", async (c, next) => {
     const url = new URL(c.req.url);
-    if (!url.searchParams.has("error_description")) {
+    const code = url.searchParams.get("error") ?? "";
+    const shown = `?error=${ERROR_CODE_PATTERN.test(code) ? code : "unknown_error"}`;
+    if (url.search === "" || url.search === shown) {
       await next();
       return;
     }
-    url.searchParams.delete("error_description");
-    return c.redirect(`${url.pathname}${url.search}`);
+    return c.redirect(`${url.pathname}${shown}`);
   });
 
   app.on(["GET", "POST"], "/api/auth/*", async (c) => {

@@ -336,6 +336,47 @@ describe("auth routes", () => {
     expect(shown.status).toBe(200);
   });
 
+  // Better Auth는 오류 코드도 글자만 가려 그대로 보여준다. 실제 코드는 영문자와 밑줄로 된 짧은 낱말이다.
+  it.each([
+    ["error=YOUR-ACCOUNT-IS-LOCKED", "unknown_error"],
+    ["error=call_010_0000_0000", "unknown_error"],
+    [`error=${"a".repeat(41)}`, "unknown_error"],
+    ["error_description=only", "unknown_error"],
+    ["error=state_mismatch&extra=text", "state_mismatch"],
+  ])("오류 화면 주소 %s 는 코드 %s 만 남긴다", async (query, code) => {
+    const handler = vi.fn(async () => new Response("ok", { status: 200 }));
+    mockCreateAuth.mockReturnValue({ handler } as never);
+    const app = new OpenAPIHono<HonoAppEnv>();
+    registerAuthRoutes(app);
+
+    const response = await app.request(
+      `/api/auth/error?${query}`,
+      {},
+      bindings,
+    );
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe(
+      `/api/auth/error?error=${code}`,
+    );
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    "",
+    "?error=unknown_error",
+    "?error=unsupported_prompt_select_account",
+    "?error=FAILED_TO_CREATE_USER",
+  ])("오류 화면 주소 %j 는 그대로 보여준다", async (query) => {
+    const handler = vi.fn(async () => new Response("ok", { status: 200 }));
+    mockCreateAuth.mockReturnValue({ handler } as never);
+    const app = new OpenAPIHono<HonoAppEnv>();
+    registerAuthRoutes(app);
+
+    expect(
+      (await app.request(`/api/auth/error${query}`, {}, bindings)).status,
+    ).toBe(200);
+  });
+
   // 런타임은 요청 URL을 정규화하지 않고 넘긴다. Hono는 그 경로 그대로 라우팅하지만
   // Better Auth는 `..`를 접은 경로로 라우팅하므로, 정규화되지 않은 경로는 경로별 보호를 건너뛴다.
   it("정규화되지 않은 경로는 Better Auth에 넘기지 않는다", async () => {
