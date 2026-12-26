@@ -23,6 +23,21 @@ const report = (method: string, path: string, routePath: string): void => {
   void onRequestError(new Error("boom"), request, context);
 };
 
+/** vinext 가 서버 액션 요청의 실패를 알리는 모양 */
+const reportAction = (path: string, headers: Record<string, string>): void => {
+  void onRequestError(
+    new TypeError("boom"),
+    { method: "POST", path, headers },
+    {
+      routerKind: "App Router",
+      routePath: path,
+      routeType: "action",
+      renderSource: "react-server-components-payload",
+      revalidateReason: undefined,
+    },
+  );
+};
+
 afterEach(() => {
   vi.clearAllMocks();
 });
@@ -34,6 +49,26 @@ describe("onRequestError", () => {
     report("POST", "/app/upload.php", "/_not-found/page");
     expect(captureRequestError).not.toHaveBeenCalled();
   });
+
+  // vinext 는 없는 경로의 routePath 로 요청 경로를 그대로 준다. 액션 헤더가 없는 multipart POST 는
+  // 이 사이트의 화면이 보내지 않는다. vinext 가 스스로 한 줄을 남기므로 여기서는 남기지 않는다.
+  it.each(["/app/upload.php", "/"])(
+    "ignores form POSTs without an action header (%s)",
+    (path) => {
+      reportAction(path, {});
+      expect(captureRequestError).not.toHaveBeenCalled();
+      expect(logError).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["next-action", "x-rsc-action"])(
+    "still reports server actions called with %s",
+    (header) => {
+      reportAction("/dashboard", { [header]: "action-id" });
+      expect(captureRequestError).toHaveBeenCalledTimes(1);
+      expect(logError).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it("still reports failures rendering the not-found page itself", () => {
     report("GET", "/missing", "/_not-found/page");
