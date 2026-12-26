@@ -9,6 +9,9 @@ export const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
 
 export const MAX_ANALYTICS_RANGE_DAYS = 731;
 const DEFAULT_RANGE_DAYS = 30;
+// 서기 0년 근처에서는 formatUtcDate가 음수 연도를 잘라 addDays가 더는 날짜를 늘리지 못하고,
+// 하루씩 늘리는 반복문이 끝나지 않는다. 비교 기간까지 네 자리 연도에 머물게 한다.
+const MIN_ANALYTICS_DATE = "2000-01-01";
 
 type DailyPoint = { date: string; count: number };
 
@@ -58,6 +61,11 @@ export const resolveAnalyticsRange = (
   const to = query.to === undefined || query.to > today ? today : query.to;
   const from = query.from ?? addDays(to, -(DEFAULT_RANGE_DAYS - 1));
 
+  if (from < MIN_ANALYTICS_DATE) {
+    throw AppError.badRequest(
+      `조회 기간은 ${MIN_ANALYTICS_DATE} 이후여야 합니다.`,
+    );
+  }
   if (from > to) {
     throw AppError.badRequest("시작일은 종료일보다 늦을 수 없습니다.");
   }
