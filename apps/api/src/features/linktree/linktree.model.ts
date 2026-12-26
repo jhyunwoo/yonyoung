@@ -1,5 +1,19 @@
 import type { AuditActorEntity } from "../audit/audit.model";
 
+/**
+ * 목록은 페이지 없이 전부 돌려주고 링크 45개마다 D1 조회가 늘어난다. 공개 링크 페이지가
+ * 요청당 조회 한도에 걸려 멈추지 않게 전체 개수를 묶는다.
+ */
+export const MAX_LINKTREES = 100;
+export const MAX_LINKTREE_ITEMS = 500;
+
+export class LinktreeLimitError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "LinktreeLimitError";
+  }
+}
+
 export type LinktreeItemEntity = {
   id: string;
   linktreeId: string;

@@ -66,6 +66,11 @@ export const createFakeDatabase = () => {
         }
         return Promise.resolve(undefined);
       }),
+      // `insert().select(조건이 붙은 SQL)`: 실제 조건은 Workers 런타임 테스트가 확인한다.
+      select: vi.fn(() => {
+        inserts.push({ table: getTableName(table), values: {} });
+        return { returning: () => Promise.resolve([{}]) };
+      }),
     })),
     update: vi.fn((table: Table) => ({
       set: vi.fn((values: Row) => {

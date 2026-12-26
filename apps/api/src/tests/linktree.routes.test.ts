@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { LinktreeLimitError } from "../features/linktree/linktree.model";
 import {
   IDs,
   createActor,
@@ -700,36 +701,37 @@ describe("linktree routes",() => {
     expect(await updateItemResponse.text()).toContain("Malformed");
   });
 
-  // 목록은 전부 돌려주므로 개수에 끝이 없으면 공개 링크 페이지를 멈출 수 있다.
-  it("링크 모음은 100개, 링크는 모두 합쳐 500개까지만 만들 수 있다", async () => {
-    const post = async (groupCount: number, itemsPerGroup: number, path: string, body: unknown) => {
-      const app = createTestApp({
-        actor: createActor("manager", IDs.manager),
-        dataService: createDataServiceMock({
-          listLinktrees: async () =>
-            Array.from({ length: groupCount }, () =>
-              createLinktree({
-                items: Array.from({ length: itemsPerGroup }, () => createLinktreeItem()),
-              }),
-            ),
-          createLinktree: async () => createLinktree(),
-          addLinktreeItem: async () => createLinktreeItem(),
-        }),
-      });
-      const response = await app.request(path, {
+  // 상한 자체는 tests/integration/linktree-limits.runtime.test.ts가 실제 D1에서 확인한다.
+  it("링크 모음이나 링크가 상한에 닿으면 400이고 감사 로그를 남기지 않는다", async () => {
+    const createAuditLog = fn(async () => undefined);
+    const app = createTestApp({
+      actor: createActor("manager", IDs.manager),
+      dataService: createDataServiceMock({
+        createLinktree: async () => {
+          throw new LinktreeLimitError("링크 모음 상한");
+        },
+        addLinktreeItem: async () => {
+          throw new LinktreeLimitError("링크 상한");
+        },
+        createAuditLog,
+      }),
+    });
+    const post = (path: string, body: unknown) =>
+      app.request(path, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),
       });
-      return response.status;
-    };
-    const group = { name: "공식 채널" };
-    const item = { name: "인스타그램", link: "https://example.com" };
-    const itemsPath = `/api/linktree/${IDs.linktree}/items`;
 
-    expect(await post(99, 0, "/api/linktree", group)).toBe(201);
-    expect(await post(100, 0, "/api/linktree", group)).toBe(400);
-    expect(await post(2, 249, itemsPath, item)).toBe(201);
-    expect(await post(2, 250, itemsPath, item)).toBe(400);
+    const group = await post("/api/linktree", { name: "공식 채널" });
+    expect(group.status).toBe(400);
+    expect(await group.text()).toContain("링크 모음 상한");
+    const item = await post(`/api/linktree/${IDs.linktree}/items`, {
+      name: "인스타그램",
+      link: "https://example.com",
+    });
+    expect(item.status).toBe(400);
+    expect(await item.text()).toContain("링크 상한");
+    expect(createAuditLog).not.toHaveBeenCalled();
   });
 });
