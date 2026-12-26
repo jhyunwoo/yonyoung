@@ -1,20 +1,11 @@
 import { execFile } from "node:child_process";
-import {
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  rmSync,
-  statSync,
-} from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-const SCRIPT = join(
-  import.meta.dirname,
-  "../../scripts/demo-seed/index.mjs",
-);
+const SCRIPT = join(import.meta.dirname, "../../scripts/demo-seed/index.mjs");
 
 /** 사진을 처음 받으려 할 때(폴더를 만든 뒤) 끝낸다. 네트워크를 쓰지 않는다. */
 const EXIT_ON_FETCH = `data:text/javascript,${encodeURIComponent(
