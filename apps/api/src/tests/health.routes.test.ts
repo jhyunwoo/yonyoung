@@ -1,5 +1,5 @@
 import type * as HealthCheckModule from "../app/system/health-check";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { HealthReport } from "../app/system/health-check";
 
 const runInfrastructureHealthChecksMock = vi.hoisted(() =>
@@ -48,6 +48,10 @@ const readCheckDepth = (): unknown =>
 describe("health routes", () => {
   beforeEach(() => {
     runInfrastructureHealthChecksMock.mockClear();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it("공개 liveness는 실제 shallow 점검을 실행하고 전체 상태만 준다", async () => {
@@ -151,6 +155,36 @@ describe("health routes", () => {
     await app.request("/health");
     await app.request("/health");
 
+    expect(runInfrastructureHealthChecksMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("공개 liveness는 다시 점검하는 동안 온 요청에 직전 결과를 준다", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const app = createTestApp({ actor: null });
+    await app.request("/health");
+    vi.setSystemTime(Date.now() + 11_000);
+
+    let finishCheck = () => {};
+    const report = await runInfrastructureHealthChecksMock();
+    runInfrastructureHealthChecksMock.mockClear();
+    runInfrastructureHealthChecksMock.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishCheck = () => resolve(report);
+        }),
+    );
+    const refreshing = app.request("/health");
+    await vi.waitFor(() => {
+      expect(runInfrastructureHealthChecksMock).toHaveBeenCalledTimes(1);
+    });
+    const concurrent = await Promise.all([
+      app.request("/health"),
+      app.request("/health"),
+    ]);
+    finishCheck();
+
+    expect(concurrent.map((response) => response.status)).toEqual([200, 200]);
+    expect((await refreshing).status).toBe(200);
     expect(runInfrastructureHealthChecksMock).toHaveBeenCalledTimes(1);
   });
 });

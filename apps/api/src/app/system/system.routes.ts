@@ -50,6 +50,10 @@ export const registerSystemRoutes = (
 
     const now = Date.now();
     if (!publicHealthCache || publicHealthCache.expiresAt <= now) {
+      // 점검이 끝나기 전에 온 요청은 직전 결과를 받는다. 함께 만료를 본 요청마다 점검하지 않는다.
+      if (publicHealthCache) {
+        publicHealthCache.expiresAt = now + PUBLIC_HEALTH_CACHE_MS;
+      }
       const report = await runInfrastructureHealthChecks(c.env, {
         depth: "shallow",
       });
