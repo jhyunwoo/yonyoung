@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { getPublicExhibitionById } from "@/features/public/server/public-read-service";
 import { formatKoreanDateCompact } from "@/shared/utils/date-formatters";
 import { loadOgCoverImage } from "@/features/seo/server/og-cover-image";
@@ -32,6 +33,9 @@ export default async function OpenGraphImage({ params }: OpenGraphImageProps) {
 
   if (!exhibition) {
     // API 장애로 읽지 못함 — 전시 아카이브 기본 카드로 대체한다.
+    // connection() 은 이 응답을 저장하지 않게 한다. 저장하면 장애가 끝나도 기본 카드가 남고,
+    // 지어낸 id마다 항목이 하나씩 생긴다.
+    await connection();
     return renderOgCard({
       title: PAGE_SEO.archiveExhibitions.title,
       description: PAGE_SEO.archiveExhibitions.description,
