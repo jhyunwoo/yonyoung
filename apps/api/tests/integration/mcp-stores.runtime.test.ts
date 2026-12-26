@@ -74,7 +74,9 @@ const seedClient = async (
       const id = `${clientId}-${userId}`;
       return [
         db
-          .prepare("INSERT OR IGNORE INTO user (id, name, email) VALUES (?, ?, ?)")
+          .prepare(
+            "INSERT OR IGNORE INTO user (id, name, email, role) VALUES (?, ?, ?, 'regular_member')",
+          )
           .bind(userId, userId, `${userId}@example.test`),
         db
           .prepare(
@@ -236,6 +238,16 @@ describe("D1 MCP 등록된 앱 목록", () => {
     expect(clients.find((client) => client.clientId === "kept-old")).toMatchObject({
       connectedUserCount: 1,
     });
+    // 승인되지 않은 계정의 동의는 실제로 쓰는 앱을 밀어내지 못한다.
+    await db.batch([
+      db.prepare("INSERT INTO user (id, name, email) VALUES ('flooder', 'f', 'f@example.test')"),
+      db.prepare(
+        "INSERT INTO oauth_consent (id, client_id, user_id, scopes) SELECT 'cs-' || client_id, client_id, 'flooder', '[]' FROM oauth_client WHERE client_id LIKE 'flood-%'",
+      ),
+    ]);
+    expect(
+      (await store.listClients()).some((client) => client.clientId === "kept-old"),
+    ).toBe(true);
     // 상한 안에서 고르는 순서와 달리 응답은 최근 등록 순이다.
     const createdAts = clients.map((client) => client.createdAt ?? 0);
     expect(createdAts).toEqual([...createdAts].sort((left, right) => right - left));

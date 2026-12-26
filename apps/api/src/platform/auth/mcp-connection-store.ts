@@ -221,7 +221,7 @@ export const createD1McpConnectionStore = (
     // 알 수 없다: 액세스 토큰(JWT)은 저장되지 않고, offline_access 없이 인가한 앱은 리프레시
     // 토큰도 없어 매일 써도 이 값이 동의한 때에 머문다.
     // 상한은 연결된 앱부터 채운다. 등록이 로그인 없이 열려 있어, 최근 순으로만 자르면 새 등록이
-    // 쌓였을 때 실제로 쓰는 앱이 목록에서 밀려난다.
+    // 쌓였을 때 실제로 쓰는 앱이 목록에서 밀려난다. 승인되지 않은 계정의 동의는 연결로 치지 않는다.
     const result = await database
       .prepare(
         `
@@ -243,7 +243,11 @@ export const createD1McpConnectionStore = (
           FROM oauth_client
           ORDER BY
             EXISTS (
-              SELECT 1 FROM oauth_consent WHERE client_id = oauth_client.client_id
+              SELECT 1 FROM oauth_consent
+              JOIN user ON user.id = oauth_consent.user_id
+              WHERE oauth_consent.client_id = oauth_client.client_id
+                AND COALESCE(user.role, 'unverified') <> 'unverified'
+                AND user.deleted_at IS NULL
             ) DESC,
             created_at DESC
           LIMIT ?

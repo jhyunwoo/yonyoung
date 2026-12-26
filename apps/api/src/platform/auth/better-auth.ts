@@ -2,7 +2,11 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { jwt, openAPI } from "better-auth/plugins";
 import { mcp } from "@better-auth/mcp";
 import { betterAuth } from "better-auth";
-import { APIError, createAuthMiddleware } from "better-auth/api";
+import {
+  APIError,
+  createAuthMiddleware,
+  getSessionFromCtx,
+} from "better-auth/api";
 import * as schema from "../db/schema";
 import { createDb } from "../db/client";
 import type { AppBindings } from "../../shared/env/bindings";
@@ -10,6 +14,7 @@ import {
   resolveAuthRuntimeEnv,
   type AuthRuntimeEnv,
 } from "../../shared/env/runtime-env";
+import { normalizeRole } from "../../shared/authorization/policy";
 import { isHttpUrl } from "../../shared/validation/url";
 import { isAllowedMcpRedirectUri } from "./mcp-redirect";
 import { logBetterAuthMessage } from "./auth-logger";
@@ -81,9 +86,27 @@ const restrictClientRegistration = (body: Record<string, unknown>): void => {
   }
 };
 
+/**
+ * 승인 대기 계정은 MCP에 연결할 수 없다. 동의 화면의 버튼만 막으면 요청을 직접 보내 동의와 토큰을 받을
+ * 수 있으므로 서버에서도 막는다. 거부(accept: false)는 앱으로 돌아가는 길이라 남겨 둔다.
+ */
 const guardOAuthRequest = createAuthMiddleware(async (ctx) => {
   if (ctx.path === "/oauth2/register" && ctx.body) {
     restrictClientRegistration(ctx.body as Record<string, unknown>);
+    return;
+  }
+  if (
+    ctx.path === "/oauth2/consent" &&
+    (ctx.body as { accept?: unknown } | undefined)?.accept !== false
+  ) {
+    const session = await getSessionFromCtx(ctx, { disableCookieCache: true });
+    const role = (session?.user as { role?: string | null } | undefined)?.role;
+    if (session && normalizeRole(role) === "unverified") {
+      throw new APIError("FORBIDDEN", {
+        error: "access_denied",
+        message: "관리자 승인 후 연결할 수 있습니다.",
+      });
+    }
   }
 });
 
