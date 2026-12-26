@@ -11,6 +11,7 @@ const createStreamingRequest = (
   path: string,
   body: string,
   contentLength?: string,
+  method = "POST",
 ): Request => {
   const bytes = new TextEncoder().encode(body);
   const midpoint = Math.max(1, Math.floor(bytes.byteLength / 2));
@@ -27,7 +28,7 @@ const createStreamingRequest = (
   }
 
   return new Request(`https://api.example.com${path}`, {
-    method: "POST",
+    method,
     body: stream,
     headers,
     duplex: "half",
@@ -39,6 +40,7 @@ const createBodyTestApp = () => {
   app.use("*", createMaxBodySizeMiddleware(MAX_BYTES));
   app.post("/hono", async (c) => c.text(await c.req.text()));
   app.post("/raw", async (c) => c.text(await c.req.raw.text()));
+  app.delete("/raw", async (c) => c.text(await c.req.raw.text()));
   app.onError(errorHandler);
   return app;
 };
@@ -64,6 +66,26 @@ describe("max body size middleware", () => {
 
     expect(request.headers.get("content-length")).toBe("1");
     await expectPayloadTooLarge(await app.request(request));
+  });
+
+  // workerd는 GET·DELETE 요청에 실린 본문도 그대로 넘긴다. Request 생성자는 GET 본문을 받지 않아 DELETE로 본다.
+  it("본문을 싣는 메서드가 아니어도 한도를 넘으면 413을 반환한다", async () => {
+    const app = createBodyTestApp();
+
+    await expectPayloadTooLarge(
+      await app.request(
+        createStreamingRequest("/raw", "123456789", undefined, "DELETE"),
+      ),
+    );
+    await expectPayloadTooLarge(
+      await app.request(
+        createStreamingRequest("/raw", "123456789", "9", "DELETE"),
+      ),
+    );
+    const allowed = await app.request(
+      createStreamingRequest("/raw", "12345678", undefined, "DELETE"),
+    );
+    expect(await allowed.text()).toBe("12345678");
   });
 
   it("허용된 스트림은 Hono 본문 helper에서 그대로 소비할 수 있다", async () => {
