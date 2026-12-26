@@ -52,11 +52,29 @@ const pickLoggedHeaders = (
   return picked;
 };
 
+/**
+ * 액션 헤더가 없는 multipart POST. 이 사이트의 폼은 모두 스크립트로 서버 액션을 불러 헤더가 붙으므로,
+ * 이런 요청은 스캐너다. vinext는 본문을 액션으로 읽다 실패하면 주소가 있든 없든 이 모양으로 알린다.
+ */
+const isFormPostWithoutAction = (
+  errorRequest: Parameters<Instrumentation.onRequestError>[1],
+  errorContext: Parameters<Instrumentation.onRequestError>[2],
+): boolean =>
+  errorRequest.method === "POST" &&
+  errorContext.routeType === "action" &&
+  !errorRequest.headers["next-action"] &&
+  !errorRequest.headers["x-rsc-action"];
+
 export const onRequestError: Instrumentation.onRequestError = (
   error,
   errorRequest,
   errorContext,
 ) => {
+  // 로그인 없이 얼마든지 만들 수 있는 오류다. vinext가 오류를 한 줄 남기므로 여기서 또 남기지 않는다.
+  if (isFormPostWithoutAction(errorRequest, errorContext)) {
+    return;
+  }
+
   // 없는 경로로 온 POST는 스캐너다(.php, .jsp 업로드 시도 등). Next가 multipart 본문을 서버 액션으로
   // 파싱하다 던지는 오류라 사이트 결함이 아니다(YONYOUNG-WEB-2·4·5·6). 로그에는 남긴다.
   const isProbeToMissingRoute =

@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { getPublicActivityById, getPublicExhibitionById, renderOgCard } = vi.hoisted(
-  () => ({
+const { connection, getPublicActivityById, getPublicExhibitionById, renderOgCard } =
+  vi.hoisted(() => ({
+    connection: vi.fn(async () => undefined),
     getPublicActivityById: vi.fn(),
     getPublicExhibitionById: vi.fn(),
     renderOgCard: vi.fn(async () => new Response("png")),
-  }),
-);
+  }));
+
+vi.mock("next/server", () => ({ connection }));
 
 vi.mock("@/features/public/server/public-read-service", () => ({
   getPublicActivityById,
@@ -36,6 +38,7 @@ describe.each([
     });
 
   beforeEach(() => {
+    connection.mockClear();
     renderOgCard.mockClear();
   });
 
@@ -52,5 +55,29 @@ describe.each([
 
     expect((await render()).status).toBe(200);
     expect(renderOgCard).toHaveBeenCalledTimes(1);
+  });
+
+  // 저장하면 장애가 끝난 뒤에도 기본 카드가 남고, 지어낸 id마다 저장소가 늘어난다.
+  it("API 장애 때의 기본 카드는 저장하지 않는다", async () => {
+    read.mockRejectedValue(new Error("upstream down"));
+
+    await render();
+
+    expect(connection).toHaveBeenCalledTimes(1);
+  });
+
+  it("읽은 게시물의 카드는 저장할 수 있게 둔다", async () => {
+    read.mockResolvedValue({
+      title: "제목",
+      startDate: 0,
+      endDate: 0,
+      place: "장소",
+      coverImageUrl: null,
+    });
+
+    await render();
+
+    expect(renderOgCard).toHaveBeenCalledTimes(1);
+    expect(connection).not.toHaveBeenCalled();
   });
 });

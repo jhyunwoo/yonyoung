@@ -89,7 +89,7 @@ describe("worker runtime integration", () => {
       expect(response.headers.get("content-type")).toContain("text/html");
 
       const html = await response.text();
-      expect(html).toContain('id="error-banner"');
+      expect(html).not.toContain('id="error-banner"');
       expect(html).toContain('id="health-refresh-btn"');
       expect(html).toContain('data-health-endpoint="/health"');
       expect(html).toContain("fetch(healthEndpoint");

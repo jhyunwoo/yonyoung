@@ -4,7 +4,7 @@ import { createAuth } from "../../platform/auth/better-auth";
 import { dropNonPrintableCookieNames } from "../../platform/auth/cookie-names";
 import { resolveDocsEnabled } from "../../shared/env/runtime-env";
 import { resolveTrustedClientIp } from "../../shared/http/client-ip";
-import { notFound } from "../../shared/http/response";
+import { forbidden, notFound } from "../../shared/http/response";
 import { resolveD1Database } from "../../platform/db/client";
 import type { HonoAppEnv } from "../../shared/env/bindings";
 
@@ -57,9 +57,15 @@ const requireStoredSession = (request: Request): Request => {
   return new Request(request, { headers });
 };
 
+// 브라우저가 붙이는 값이라 페이지가 바꿀 수 없다. 서버끼리 부르는 요청에는 헤더가 없다.
+const CROSS_ORIGIN_FETCH_SITES = new Set(["cross-site", "same-site"]);
+
 /**
  * 로그인 없이 D1에 쓰는 인증 경로의 방문자별 횟수 제한. 바인딩이 없는 환경(로컬·테스트)과
  * 한도 조회 실패는 통과시킨다 — 여기서 막히면 로그인·MCP 연결 자체가 불가능해진다.
+ *
+ * 다른 사이트의 페이지가 보낸 요청은 한도를 쓰기 전에 거절한다. 그러지 않으면 악성 페이지가 방문자의
+ * 브라우저로 요청을 보내 그 방문자의 로그인을 막을 수 있다. 웹은 이 경로를 같은 출처로만 부른다.
  */
 const limitByClientIp =
   (
@@ -68,6 +74,9 @@ const limitByClientIp =
     description: string,
   ): MiddlewareHandler<HonoAppEnv> =>
   async (c, next) => {
+    if (CROSS_ORIGIN_FETCH_SITES.has(c.req.header("sec-fetch-site") ?? "")) {
+      return forbidden(c, "교차 출처 요청은 허용되지 않습니다.");
+    }
     const limiter = readLimiter(c.env);
     if (limiter) {
       let allowed: boolean;
@@ -93,6 +102,10 @@ const limitByClientIp =
     }
     await next();
   };
+
+// Better Auth와 OAuth 플러그인이 오류 화면에 보내는 코드는 영문자와 밑줄뿐이고, 가장 긴 것이
+// account_already_linked_to_different_user(40자)다.
+const ERROR_CODE_PATTERN = /^(?=.{1,40}$)[A-Za-z]+(?:_[A-Za-z]+)*$/;
 
 export function registerAuthRoutes(app: App) {
   // 런타임은 요청 URL을 정규화하지 않고 넘긴다. Hono는 그 경로 그대로 라우팅하지만 Better Auth는
@@ -141,6 +154,34 @@ export function registerAuthRoutes(app: App) {
       "로그인 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
     ),
   );
+
+  // 리프레시 토큰은 갱신할 때마다 D1에 행이 하나 늘어난다. 정상 클라이언트는 한 시간에 한 번 갱신한다.
+  // claude.ai는 여러 사람의 갱신을 같은 서버 IP로 보내므로 한도를 넉넉히 둔다.
+  // PROXY_CLIENT_IP_SECRET이 있을 때만 적용하는 이유는 로그인 시작과 같다.
+  app.post(
+    "/api/auth/oauth2/token",
+    limitByClientIp(
+      (env) =>
+        env.PROXY_CLIENT_IP_SECRET?.trim()
+          ? env.OAUTH_TOKEN_RATE_LIMITER
+          : undefined,
+      "oauth-token",
+      "토큰 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+    ),
+  );
+
+  // Better Auth의 오류 화면은 error와 error_description을 그대로 보여준다. 공식 도메인에서 누구나 정한
+  // 문구가 보이지 않게 오류 코드 하나만 남기고, 코드처럼 생기지 않은 값은 바꾼다.
+  app.get("/api/auth/error", async (c, next) => {
+    const url = new URL(c.req.url);
+    const code = url.searchParams.get("error") ?? "";
+    const shown = `?error=${ERROR_CODE_PATTERN.test(code) ? code : "unknown_error"}`;
+    if (url.search === "" || url.search === shown) {
+      await next();
+      return;
+    }
+    return c.redirect(`${url.pathname}${shown}`);
+  });
 
   app.on(["GET", "POST"], "/api/auth/*", async (c) => {
     const requestOrigin = new URL(c.req.url).origin;

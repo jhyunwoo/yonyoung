@@ -73,6 +73,9 @@ export type UsageScanResult = {
 
 export const UPLOAD_RESERVATION_OBSERVATION_MAX_AGE_MS = 30 * 1000;
 export const UPLOAD_RESERVATION_SETTLEMENT_GRACE_MS = 2 * 60 * 1000;
+export const UPLOAD_RESERVATION_MAX_BYTES_PER_ACTOR = 1024 * 1024 * 1024;
+/** 지운 파일의 용량을 업로드 URL이 만료될 때까지 잡아 두는 예약의 ID 앞부분. */
+export const DELETED_UPLOAD_HOLD_ID_PREFIX = "deleted-upload:";
 
 export class UploadReservationLimitError extends Error {
   constructor() {
@@ -106,6 +109,8 @@ export interface UploadReservationStore {
   ): Promise<void>;
   reserve(reservation: UploadReservation): Promise<void>;
   get(id: string): Promise<UploadReservation | null>;
+  /** 그 회원의 용량을 아직 차지하고 있는 예약. */
+  listActive(actorId: string, now: number): Promise<UploadReservation[]>;
   remove(id: string): Promise<void>;
   settle(id: string, expiresAt: number): Promise<void>;
   /**
@@ -114,6 +119,15 @@ export interface UploadReservationStore {
    * 다시 호출해 점유를 줄일 수 없어야 한다.
    */
   holdUntilGrantExpiry(id: string, now: number, graceMs: number): Promise<void>;
+  /**
+   * 업로드 예약을 지운 파일의 용량 예약으로 바꾼다. ID가 바뀌므로 뒤늦은 정산이 이 점유를
+   * 줄이지 못한다. 예약이 이미 만료되었거나 없으면 false.
+   */
+  convertToDeletedUploadHold(
+    id: string,
+    now: number,
+    expiresAt: number,
+  ): Promise<boolean>;
 }
 
 export const MULTIPART_UPLOAD_STATE_TTL_MS = 2 * 60 * 60 * 1000;

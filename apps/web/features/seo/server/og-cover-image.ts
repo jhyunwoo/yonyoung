@@ -85,11 +85,23 @@ export const resolveTrustedOgCoverUrl = (
     return candidate.toString();
   }
 
-  if (cdnOrigin && candidate.origin === cdnOrigin) {
-    return candidate.toString();
-  }
-
+  // CDN 의 오브젝트는 위에서 변환 URL 이 됐다. 여기까지 온 CDN 주소는 전용 경로(/cdn-cgi/)라 받지 않는다.
   return null;
+};
+
+/** 본문을 읽다가 상한을 넘으면 바로 끊는다. 다 받은 뒤에 재면 큰 원본이 통째로 메모리에 올라간다. */
+const readCoverBytes = async (response: Response): Promise<Buffer> => {
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  // for await 는 도중에 던지면 스트림을 취소한다.
+  for await (const chunk of response.body ?? []) {
+    size += chunk.byteLength;
+    if (size > MAX_COVER_BYTES) {
+      throw new Error(`Cover is larger than ${MAX_COVER_BYTES} bytes`);
+    }
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
 };
 
 /**
@@ -126,12 +138,12 @@ const fetchOgCoverDataUrl = async (targetUrl: string): Promise<string | null> =>
       throw new Error(`Unexpected content-type: ${contentType || "(none)"}`);
     }
 
-    const bytes = await response.arrayBuffer();
-    if (bytes.byteLength === 0 || bytes.byteLength > MAX_COVER_BYTES) {
-      throw new Error(`Unexpected size: ${bytes.byteLength} bytes`);
+    const bytes = await readCoverBytes(response);
+    if (bytes.byteLength === 0) {
+      throw new Error("Empty body");
     }
 
-    const base64 = Buffer.from(bytes).toString("base64");
+    const base64 = bytes.toString("base64");
     cacheLife(COVER_CACHE_PROFILE);
     return `data:${contentType};base64,${base64}`;
   } catch (error) {

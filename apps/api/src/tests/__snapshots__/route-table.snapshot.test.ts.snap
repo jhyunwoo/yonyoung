@@ -21,6 +21,8 @@ exports[`route table > keeps the registration order of routes and middleware 1`]
   "GET /api/auth/open-api/*",
   "POST /api/auth/oauth2/register",
   "POST /api/auth/sign-in/*",
+  "POST /api/auth/oauth2/token",
+  "GET /api/auth/error",
   "GET /api/auth/*",
   "POST /api/auth/*",
   "POST /api/generations/reorder",

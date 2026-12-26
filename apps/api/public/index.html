@@ -127,28 +127,6 @@
         padding: 20px;
       }
 
-      .error-banner {
-        border-color: #ebc4c4;
-        background: #fff8f8;
-      }
-
-      .error-label {
-        margin: 0;
-        font-size: 0.82rem;
-        font-weight: 700;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--error);
-      }
-
-      .error-message {
-        margin: 8px 0 0;
-        color: #5d2525;
-        font-size: 0.95rem;
-        line-height: 1.58;
-        word-break: break-word;
-      }
-
       .status-head {
         display: flex;
         align-items: center;
@@ -339,8 +317,8 @@
         <p class="eyebrow">Yonsei University Photography Club API</p>
         <h1 id="hero-title">연영회 API</h1>
         <p class="lead">
-          연영회 API 서비스 상태 페이지입니다. 브라우저에서 간단히 오류 메시지와 헬스 체크
-          결과를 확인할 수 있습니다.
+          연영회 API 서비스 상태 페이지입니다. 브라우저에서 간단히 헬스 체크 결과를
+          확인할 수 있습니다.
         </p>
         <div class="hero-actions">
           <a class="btn" href="https://yonyoung.yonsei.ac.kr" target="_blank" rel="noreferrer noopener"
@@ -348,11 +326,6 @@
           >
           <a class="btn-secondary" href="/api/docs">API 문서 보기</a>
         </div>
-      </section>
-
-      <section id="error-banner" class="section error-banner" role="status" aria-live="polite" hidden>
-        <p class="error-label">Request Error</p>
-        <p id="error-message" class="error-message"></p>
       </section>
 
       <section class="section" data-health-endpoint="/health" aria-labelledby="health-title">
@@ -400,11 +373,6 @@
 
     <script>
       (() => {
-        const MAX_ERROR_LENGTH = 300;
-
-        const errorBanner = document.getElementById("error-banner");
-        const errorMessage = document.getElementById("error-message");
-
         const refreshButton = document.getElementById("health-refresh-btn");
         const healthSummaryText = document.getElementById("health-summary-text");
         const healthOverall = document.getElementById("health-overall");
@@ -414,28 +382,6 @@
         const healthContainer = document.querySelector("[data-health-endpoint]");
         const healthEndpoint =
           healthContainer?.getAttribute("data-health-endpoint") || "/health";
-
-        const toDisplayText = (value) => {
-          if (typeof value !== "string") {
-            return "";
-          }
-
-          const normalized = value.trim();
-          if (normalized.length === 0) {
-            return "";
-          }
-
-          if (normalized.length <= MAX_ERROR_LENGTH) {
-            return normalized;
-          }
-
-          return `${normalized.slice(0, MAX_ERROR_LENGTH)}...`;
-        };
-
-        const readErrorFromQuery = () => {
-          const params = new URLSearchParams(window.location.search);
-          return toDisplayText(params.get("error") || "");
-        };
 
         const formatTimestamp = (input) => {
           const date = new Date(input);
@@ -539,12 +485,6 @@
             setLoading(false);
           }
         };
-
-        const errorFromQuery = readErrorFromQuery();
-        if (errorFromQuery && errorBanner && errorMessage) {
-          errorBanner.hidden = false;
-          errorMessage.textContent = errorFromQuery;
-        }
 
         if (refreshButton instanceof HTMLButtonElement) {
           refreshButton.addEventListener("click", () => {

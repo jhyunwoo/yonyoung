@@ -67,6 +67,23 @@ const resolveCdnOrigin = (cdnBaseUrl: string): string | null => {
 };
 
 /**
+ * R2 오브젝트 경로가 아니라 Cloudflare 전용 경로(`/cdn-cgi/`)를 가리킬 수 있는지 봅니다. 공개 미디어
+ * 주소의 키 자리에 이 경로를 넣으면 CDN 의 변환·진단 엔드포인트를 부르게 됩니다. 점 구간(`..`)은 붙인
+ * 뒤에 줄어들어 그 경로로 갈 수 있고, 풀 수 없는 인코딩은 무엇을 가리키는지 알 수 없어 함께 거릅니다.
+ */
+export const isCloudflareReservedPath = (objectPath: string): boolean => {
+  try {
+    const decoded = decodeURIComponent(objectPath);
+    return (
+      /^[\\/]*cdn-cgi(?:[\\/]|$)/i.test(decoded) ||
+      /(?:^|[\\/])\.{1,2}(?:[\\/]|$)/.test(decoded)
+    );
+  } catch {
+    return true;
+  }
+};
+
+/**
  * src에서 R2 오브젝트 경로를 추출합니다.
  *
  * pathname은 이미 세그먼트별로 퍼센트 인코딩된 상태이므로(api의 encodeKeyForPublicUrl)
@@ -105,8 +122,7 @@ const extractObjectPath = (src: string, cdnBaseUrl: string): string | null => {
   const cdnOrigin = resolveCdnOrigin(cdnBaseUrl);
   if (cdnOrigin && url.origin === cdnOrigin) {
     const objectPath = url.pathname.replace(/^\/+/, "");
-    // 이미 변환 URL이면 다시 감싸지 않는다
-    return objectPath && !objectPath.startsWith("cdn-cgi/") ? objectPath : null;
+    return objectPath || null;
   }
 
   return null;
@@ -133,7 +149,8 @@ export const buildCloudflareTransformUrl = (
   }
 
   const objectPath = extractObjectPath(src, normalizedBaseUrl);
-  if (!objectPath) {
+  // 이미 변환 URL이면 다시 감싸지 않는다
+  if (!objectPath || isCloudflareReservedPath(objectPath)) {
     return null;
   }
 

@@ -64,6 +64,29 @@ describe("features/seo/server/og-cover-image", () => {
     );
   });
 
+  it.each(["/cdn-cgi/image/width=9999/a.jpg", "//cdn-cgi/trace", "/%63dn-cgi/trace"])(
+    "does not fetch the CDN's own endpoints (%s)",
+    (path) => {
+      expect(
+        resolveTrustedOgCoverUrl(`${CDN_URL}${path}`, {
+          siteUrl: SITE_URL,
+          cdnBaseUrl: CDN_URL,
+        }),
+      ).toBeNull();
+    },
+  );
+
+  it("transforms a legacy direct CDN object URL", () => {
+    expect(
+      resolveTrustedOgCoverUrl(`${CDN_URL}/activities/photo%201.jpg`, {
+        siteUrl: SITE_URL,
+        cdnBaseUrl: CDN_URL,
+      }),
+    ).toBe(
+      `${CDN_URL}/cdn-cgi/image/format=jpeg,fit=cover,metadata=none,onerror=redirect,width=1200,height=630,quality=80/activities/photo%201.jpg`,
+    );
+  });
+
   it("allows only the configured site media path when the CDN is disabled", () => {
     expect(
       resolveTrustedOgCoverUrl("/api/public/media/activities/photo.jpg?sig=abc", {
@@ -108,5 +131,33 @@ describe("features/seo/server/og-cover-image", () => {
       loadOgCoverImage(`${SITE_URL}/api/public/media/activities/photo.jpg?sig=abc`),
     ).resolves.toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops reading a cover once it passes the size cap", async () => {
+    const chunk = new Uint8Array(1024 * 1024);
+    let sent = 0;
+    const cancel = vi.fn();
+    fetchMock.mockResolvedValue(
+      new Response(
+        new ReadableStream<Uint8Array>({
+          pull: (controller) => {
+            sent += 1;
+            if (sent > 20) {
+              controller.close();
+              return;
+            }
+            controller.enqueue(chunk);
+          },
+          cancel,
+        }),
+        { headers: { "content-type": "image/jpeg" } },
+      ),
+    );
+
+    await expect(
+      loadOgCoverImage(`${SITE_URL}/api/public/media/activities/photo.jpg?sig=abc`),
+    ).resolves.toBeNull();
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(sent).toBeLessThan(8);
   });
 });

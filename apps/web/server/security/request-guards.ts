@@ -5,6 +5,8 @@ import { CSRF_HEADER_NAME, CSRF_HEADER_VALUE } from "@/shared/security/csrf";
 export { CSRF_HEADER_NAME, CSRF_HEADER_VALUE } from "@/shared/security/csrf";
 export const API_PROXY_BODY_LIMIT_BYTES = 5 * 1024 * 1024;
 export const INTERNAL_EVENT_BODY_LIMIT_BYTES = 64 * 1024;
+/** 본문을 다 받을 때까지 기다리는 시간. 사진은 R2로 바로 올라가므로 여기로 오는 본문은 작다. */
+const REQUEST_BODY_READ_TIMEOUT_MS = 30_000;
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
@@ -126,10 +128,21 @@ export const enforceRequestBodyLimit = async (
     return null;
   }
 
+  let timedOut = false;
+  const timeoutId = setTimeout(() => {
+    timedOut = true;
+    // 복제한 쪽과 원본을 모두 취소해야 연결이 풀린다. 기다리던 read()는 done으로 끝난다.
+    void reader.cancel().catch(() => undefined);
+    void request.body?.cancel().catch(() => undefined);
+  }, REQUEST_BODY_READ_TIMEOUT_MS);
+
   let bytesRead = 0;
   try {
     while (true) {
       const { done, value } = await reader.read();
+      if (timedOut) {
+        return createJsonErrorResponse(408, "Request body was not received in time.");
+      }
       if (done) {
         return null;
       }
@@ -143,6 +156,8 @@ export const enforceRequestBodyLimit = async (
   } catch {
     void reader.cancel().catch(() => undefined);
     return createJsonErrorResponse(413, "Request body is too large.");
+  } finally {
+    clearTimeout(timeoutId);
   }
 };
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { LinktreeLimitError } from "../features/linktree/linktree.model";
 import {
   IDs,
   createActor,
@@ -698,5 +699,39 @@ describe("linktree routes",() => {
     );
     expect(updateItemResponse.status).toBe(400);
     expect(await updateItemResponse.text()).toContain("Malformed");
+  });
+
+  // 상한 자체는 tests/integration/linktree-limits.runtime.test.ts가 실제 D1에서 확인한다.
+  it("링크 모음이나 링크가 상한에 닿으면 400이고 감사 로그를 남기지 않는다", async () => {
+    const createAuditLog = fn(async () => undefined);
+    const app = createTestApp({
+      actor: createActor("manager", IDs.manager),
+      dataService: createDataServiceMock({
+        createLinktree: async () => {
+          throw new LinktreeLimitError("링크 모음 상한");
+        },
+        addLinktreeItem: async () => {
+          throw new LinktreeLimitError("링크 상한");
+        },
+        createAuditLog,
+      }),
+    });
+    const post = (path: string, body: unknown) =>
+      app.request(path, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+
+    const group = await post("/api/linktree", { name: "공식 채널" });
+    expect(group.status).toBe(400);
+    expect(await group.text()).toContain("링크 모음 상한");
+    const item = await post(`/api/linktree/${IDs.linktree}/items`, {
+      name: "인스타그램",
+      link: "https://example.com",
+    });
+    expect(item.status).toBe(400);
+    expect(await item.text()).toContain("링크 상한");
+    expect(createAuditLog).not.toHaveBeenCalled();
   });
 });

@@ -1,7 +1,7 @@
 import { type OpenAPIHono, createRoute } from "@hono/zod-openapi";
 import type { HonoAppEnv } from "../../shared/env/bindings";
 import type { Context } from "hono";
-import type { LinktreeRepository } from "./linktree.model";
+import { LinktreeLimitError, type LinktreeRepository } from "./linktree.model";
 import type { AuditRepository } from "../audit/audit.model";
 import { noContent, ok } from "../../shared/http/response";
 import {
@@ -35,8 +35,16 @@ import {
   ApiItemIdParamSchema,
 } from "../../shared/openapi/common.contract";
 import { AppError } from "../../shared/errors/AppError";
+import { assertNoForeignUploadKeys } from "../../shared/storage/upload-cleanup";
 
 type App = OpenAPIHono<HonoAppEnv>;
+
+const rejectOverLimit = (error: unknown): never => {
+  if (error instanceof LinktreeLimitError) {
+    throw AppError.badRequest(error.message);
+  }
+  throw error;
+};
 
 /**
  * 이 feature 가 실제로 쓰는 것만 선언한다.
@@ -208,7 +216,7 @@ export const registerLinktreeRoutes = (
     const body = readValidated(c, "json", ApiCreateLinktreeSchema);
 
     const dataService = dependencies.getDataService(c);
-    const data = await dataService.createLinktree(body);
+    const data = await dataService.createLinktree(body).catch(rejectOverLimit);
     await recordAuditLog({
       dataService,
       actor: actor,
@@ -289,9 +297,12 @@ export const registerLinktreeRoutes = (
 
     const params = readValidated(c, "param", ApiIdParamSchema);
     const body = readValidated(c, "json", ApiCreateLinktreeItemSchema);
+    await assertNoForeignUploadKeys(actor.id, [body.link]);
 
     const dataService = dependencies.getDataService(c);
-    const data = await dataService.addLinktreeItem(params.id, body);
+    const data = await dataService
+      .addLinktreeItem(params.id, body)
+      .catch(rejectOverLimit);
     if (!data) {
       throw AppError.notFound("링크트리를 찾을 수 없습니다.");
     }
@@ -317,6 +328,10 @@ export const registerLinktreeRoutes = (
     }
 
     const dataService = dependencies.getDataService(c);
+    await assertNoForeignUploadKeys(actor.id, [body.link], async () => {
+      const linktree = await dataService.getLinktreeById(params.id);
+      return [linktree?.items.find((item) => item.id === params.itemId)?.link];
+    });
     const data = await dataService.updateLinktreeItem(
       params.id,
       params.itemId,

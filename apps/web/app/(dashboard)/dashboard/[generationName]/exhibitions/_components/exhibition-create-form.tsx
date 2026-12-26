@@ -22,6 +22,7 @@ import DateRangeFields from "@/app/(dashboard)/_components/date-range-fields";
 import CoverImageField from "@/app/(dashboard)/_components/media/cover-image-field";
 import DetailImagesField from "@/app/(dashboard)/_components/media/detail-images-field";
 import RichTextEditor from "@/app/(dashboard)/_components/lazy-rich-text-editor";
+import { rememberDetailUploadFailure } from "@/app/(dashboard)/dashboard/[generationName]/_lib/detail-upload-failure";
 import { readExhibitionErrorMessage } from "@/app/(dashboard)/dashboard/[generationName]/exhibitions/_components/exhibition-shared";
 import {
   EMPTY_RICH_TEXT_HTML,
@@ -135,13 +136,12 @@ export default function ExhibitionCreateForm({
             uploadedDetailImages,
           );
         } catch (detailUploadError) {
-          const detailUploadMessage = readExhibitionErrorMessage(detailUploadError);
-          const params = new URLSearchParams({
-            error: "detail-upload-failed",
-            message: detailUploadMessage,
-          });
+          rememberDetailUploadFailure(
+            createdExhibition.id,
+            readExhibitionErrorMessage(detailUploadError),
+          );
           router.push(
-            `${generationPath}/exhibitions/${createdExhibition.id}/edit?${params.toString()}`,
+            `${generationPath}/exhibitions/${createdExhibition.id}/edit?error=detail-upload-failed`,
           );
           return;
         }

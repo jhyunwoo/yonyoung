@@ -26,6 +26,7 @@ import RichTextEditor from "@/app/(dashboard)/_components/lazy-rich-text-editor"
 import DateRangeFields from "@/app/(dashboard)/_components/date-range-fields";
 import CoverImageField from "@/app/(dashboard)/_components/media/cover-image-field";
 import DetailImagesField from "@/app/(dashboard)/_components/media/detail-images-field";
+import { rememberDetailUploadFailure } from "@/app/(dashboard)/dashboard/[generationName]/_lib/detail-upload-failure";
 import { readActivityErrorMessage } from "@/app/(dashboard)/dashboard/[generationName]/activities/_components/activity-shared";
 import { validateDateRange } from "@/shared/utils/date-input";
 
@@ -123,13 +124,12 @@ export default function ActivityCreateForm({
             uploadedDetailImages,
           );
         } catch (detailUploadError) {
-          const detailUploadMessage = readActivityErrorMessage(detailUploadError);
-          const params = new URLSearchParams({
-            error: "detail-upload-failed",
-            message: detailUploadMessage,
-          });
+          rememberDetailUploadFailure(
+            createdActivity.id,
+            readActivityErrorMessage(detailUploadError),
+          );
           router.push(
-            `${generationPath}/activities/${createdActivity.id}/edit?${params.toString()}`,
+            `${generationPath}/activities/${createdActivity.id}/edit?error=detail-upload-failed`,
           );
           return;
         }

@@ -153,6 +153,7 @@ describe("audit routes", () => {
     for (const path of [
       `/api/audit/user/${IDs.member}`,
       "/api/audit/site_settings/default",
+      "/api/audit/recruiting_plan/2030",
     ]) {
       const response = await app.request(path);
       expect(response.status).toBe(403);
@@ -171,10 +172,21 @@ describe("audit routes", () => {
     for (const path of [
       `/api/audit/user/${IDs.member}`,
       "/api/audit/site_settings/default",
+      "/api/audit/recruiting_plan/2030",
     ]) {
       const response = await app.request(path);
       expect(response.status).toBe(200);
     }
+  });
+
+  it("모집 계획 감사 로그의 resourceId는 연도 네 자리만 받는다", async () => {
+    const app = createTestApp({
+      actor: createActor("president", IDs.president),
+      dataService: createDataServiceMock(),
+    });
+
+    const response = await app.request("/api/audit/recruiting_plan/default");
+    expect(response.status).toBe(400);
   });
 
   it("user 감사 로그는 UUID가 아닌 resourceId도 허용한다", async () => {

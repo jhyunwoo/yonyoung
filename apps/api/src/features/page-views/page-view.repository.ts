@@ -64,17 +64,27 @@ export const createPageViewRepository = (db: Database): PageViewRepository => ({
     return rows.length > 0;
   },
   /**
-   * 오늘(KST) 기록된 전체 조회수. 일자·리소스별 집계 행만 더하므로 읽는 행 수는
-   * 오늘 조회된 리소스 수를 넘지 않는다.
+   * 하루 상한을 세는 행은 page_view_entries에 "detail" 차원으로 둔다. 유입 경로·기기 집계는 자기
+   * 차원만 읽으므로 섞이지 않는다. 비교와 증가를 한 문장으로 해서 동시 요청이 상한을 넘지 못한다.
    */
-  async getTodayPageViewTotal(): Promise<number> {
+  async reserveDetailedPageView(dailyLimit: number): Promise<number | null> {
+    const bucketStart = toKstDailyBucketStart(Date.now());
     const rows = await db
-      .select({ value: sql<number>`coalesce(sum(${pageViews.viewCount}), 0)` })
-      .from(pageViews)
-      .where(
-        eq(pageViews.visitedAt, new Date(toKstDailyBucketStart(Date.now()))),
-      );
-    return Number(rows[0]?.value ?? 0);
+      .insert(pageViewEntries)
+      .values({
+        id: `daily:detail:total:${bucketStart}`,
+        dimension: "detail",
+        value: "total",
+        entryCount: 1,
+        visitedAt: new Date(bucketStart),
+      })
+      .onConflictDoUpdate({
+        target: pageViewEntries.id,
+        set: { entryCount: sql`${pageViewEntries.entryCount} + 1` },
+        setWhere: lt(pageViewEntries.entryCount, dailyLimit),
+      })
+      .returning({ entryCount: pageViewEntries.entryCount });
+    return rows[0]?.entryCount ?? null;
   },
   /**
    * KST 일자와 리소스별로 한 행만 유지하고 조회수를 원자적으로 누적합니다.
@@ -433,7 +443,8 @@ export const createPageViewRepository = (db: Database): PageViewRepository => ({
         .select({
           first: sql<number | null>`min(${pageViewEntries.visitedAt})`,
         })
-        .from(pageViewEntries),
+        .from(pageViewEntries)
+        .where(eq(pageViewEntries.dimension, "device")),
     ]);
 
     const daily = dailyRows.map((row) => ({

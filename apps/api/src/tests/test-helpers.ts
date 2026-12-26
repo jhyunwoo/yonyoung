@@ -283,7 +283,7 @@ export const createDataServiceMock = (
     listUsersByGenerationIds: async () => [],
     countUsersByRole: async () => 0,
     isActiveViewResource: async () => true,
-    getTodayPageViewTotal: async () => 0,
+    reserveDetailedPageView: async () => 1,
     listUserResourceHistory: async () => ({
       items: [],
       page: 1,

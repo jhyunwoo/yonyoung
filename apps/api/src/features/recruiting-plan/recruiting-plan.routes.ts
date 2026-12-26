@@ -2,6 +2,8 @@ import { type OpenAPIHono, createRoute } from "@hono/zod-openapi";
 import type { HonoAppEnv } from "../../shared/env/bindings";
 import type { Context } from "hono";
 import type { RecruitingPlanRepository } from "./recruiting-plan.model";
+import type { AuditRepository } from "../audit/audit.model";
+import { readChangedFields, recordAuditLog } from "../audit/audit.service";
 import { ok } from "../../shared/http/response";
 import { scheduleRemovedUploadCleanup } from "../../shared/http/schedule-upload-cleanup";
 import { readBeforeUploadCleanup } from "../../shared/storage/upload-cleanup";
@@ -34,7 +36,9 @@ type App = OpenAPIHono<HonoAppEnv>;
  * 애플리케이션 전체 dependency bag 을 받으면 무엇에 의존하는지 파일을 다 읽어야 알 수 있다.
  */
 export type RecruitingPlanRouteDependencies = ActorDependencies & {
-  getDataService: (c: Context<HonoAppEnv>) => RecruitingPlanRepository;
+  getDataService: (
+    c: Context<HonoAppEnv>,
+  ) => RecruitingPlanRepository & Pick<AuditRepository, "createAuditLog">;
   deleteUnreferencedUploads: (
     c: Context<HonoAppEnv>,
     keys: readonly string[],
@@ -127,6 +131,14 @@ export const registerRecruitingPlanRoutes = (
       before ? [before.content, before.promotionImageUrls] : [],
       [data.content, data.promotionImageUrls],
     );
+    await recordAuditLog({
+      dataService,
+      actor,
+      resourceType: "recruiting_plan",
+      resourceId: String(data.year),
+      action: "update",
+      changedFields: readChangedFields(body, ["updatedAt"]),
+    });
     return ok(c, sanitizeRecruitingPlanContentField(data));
   });
 };

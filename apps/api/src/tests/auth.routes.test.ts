@@ -218,6 +218,165 @@ describe("auth routes", () => {
     });
   });
 
+  describe("OAuth 토큰 발급 횟수 제한", () => {
+    const requestToken = (
+      app: OpenAPIHono<HonoAppEnv>,
+      env: HonoAppEnv["Bindings"],
+    ) =>
+      app.request(
+        "/api/auth/oauth2/token",
+        {
+          method: "POST",
+          headers: {
+            "content-type": "application/x-www-form-urlencoded",
+            "cf-connecting-ip": "203.0.113.7",
+          },
+          body: "grant_type=refresh_token",
+        },
+        env,
+      );
+
+    it("한도를 넘으면 429로 막고 Better Auth를 부르지 않는다", async () => {
+      const handler = vi.fn(async () => new Response("ok", { status: 200 }));
+      mockCreateAuth.mockReturnValue({ handler } as never);
+      const limit = vi.fn(async () => ({ success: false }));
+      const app = new OpenAPIHono<HonoAppEnv>();
+      registerAuthRoutes(app);
+
+      const response = await requestToken(app, {
+        ...bindings,
+        PROXY_CLIENT_IP_SECRET: "shared-secret-for-client-ip",
+        OAUTH_TOKEN_RATE_LIMITER: { limit } as unknown as RateLimit,
+      });
+
+      expect(response.status).toBe(429);
+      expect(limit).toHaveBeenCalledWith({ key: "oauth-token:203.0.113.7" });
+      expect(handler).not.toHaveBeenCalled();
+    });
+
+    // 로그인 시작과 같은 이유다. 한 사람이 전원의 MCP 연결 갱신을 막을 수 있으면 안 된다.
+    it("방문자를 구분할 수 없는 구성에서는 한도를 적용하지 않는다", async () => {
+      const handler = vi.fn(async () => new Response("ok", { status: 200 }));
+      mockCreateAuth.mockReturnValue({ handler } as never);
+      const limit = vi.fn(async () => ({ success: false }));
+      const app = new OpenAPIHono<HonoAppEnv>();
+      registerAuthRoutes(app);
+
+      const response = await requestToken(app, {
+        ...bindings,
+        OAUTH_TOKEN_RATE_LIMITER: { limit } as unknown as RateLimit,
+      });
+
+      expect(response.status).toBe(200);
+      expect(limit).not.toHaveBeenCalled();
+    });
+  });
+
+  // 악성 페이지가 방문자의 브라우저로 요청을 보내면 방문자 IP의 한도가 닳아 그 사람의 로그인이 막힌다.
+  it.each([
+    ["/api/auth/sign-in/social", "cross-site", 403],
+    ["/api/auth/oauth2/register", "cross-site", 403],
+    ["/api/auth/oauth2/token", "cross-site", 403],
+    ["/api/auth/sign-in/social", "same-site", 403],
+    ["/api/auth/sign-in/social", "same-origin", 200],
+    ["/api/auth/oauth2/register", undefined, 200],
+  ])("%s 에 sec-fetch-site 가 %s 이면 %i", async (path, site, status) => {
+    const handler = vi.fn(async () => new Response("ok", { status: 200 }));
+    mockCreateAuth.mockReturnValue({ handler } as never);
+    const limit = vi.fn(async () => ({ success: true }));
+    const limiter = { limit } as unknown as RateLimit;
+    const app = new OpenAPIHono<HonoAppEnv>();
+    registerAuthRoutes(app);
+
+    const response = await app.request(
+      path,
+      {
+        method: "POST",
+        headers: {
+          "cf-connecting-ip": "203.0.113.7",
+          ...(site ? { "sec-fetch-site": site } : {}),
+        },
+      },
+      {
+        ...bindings,
+        PROXY_CLIENT_IP_SECRET: "shared-secret-for-client-ip",
+        AUTH_SIGN_IN_RATE_LIMITER: limiter,
+        OAUTH_REGISTER_RATE_LIMITER: limiter,
+        OAUTH_TOKEN_RATE_LIMITER: limiter,
+      },
+    );
+
+    expect(response.status).toBe(status);
+    expect(limit).toHaveBeenCalledTimes(status === 200 ? 1 : 0);
+    expect(handler).toHaveBeenCalledTimes(status === 200 ? 1 : 0);
+  });
+
+  it("오류 화면은 요청이 정한 설명 문구를 보여주지 않는다", async () => {
+    const handler = vi.fn(async () => new Response("ok", { status: 200 }));
+    mockCreateAuth.mockReturnValue({ handler } as never);
+    const app = new OpenAPIHono<HonoAppEnv>();
+    registerAuthRoutes(app);
+
+    const response = await app.request(
+      "/api/auth/error?error=invalid_client&error_description=Call%20010-0000-0000",
+      {},
+      bindings,
+    );
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe(
+      "/api/auth/error?error=invalid_client",
+    );
+    expect(handler).not.toHaveBeenCalled();
+
+    const shown = await app.request(
+      "/api/auth/error?error=invalid_client",
+      {},
+      bindings,
+    );
+    expect(shown.status).toBe(200);
+  });
+
+  // Better Auth는 오류 코드도 글자만 가려 그대로 보여준다. 실제 코드는 영문자와 밑줄로 된 짧은 낱말이다.
+  it.each([
+    ["error=YOUR-ACCOUNT-IS-LOCKED", "unknown_error"],
+    ["error=call_010_0000_0000", "unknown_error"],
+    [`error=${"a".repeat(41)}`, "unknown_error"],
+    ["error_description=only", "unknown_error"],
+    ["error=state_mismatch&extra=text", "state_mismatch"],
+  ])("오류 화면 주소 %s 는 코드 %s 만 남긴다", async (query, code) => {
+    const handler = vi.fn(async () => new Response("ok", { status: 200 }));
+    mockCreateAuth.mockReturnValue({ handler } as never);
+    const app = new OpenAPIHono<HonoAppEnv>();
+    registerAuthRoutes(app);
+
+    const response = await app.request(
+      `/api/auth/error?${query}`,
+      {},
+      bindings,
+    );
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe(
+      `/api/auth/error?error=${code}`,
+    );
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    "",
+    "?error=unknown_error",
+    "?error=unsupported_prompt_select_account",
+    "?error=FAILED_TO_CREATE_USER",
+  ])("오류 화면 주소 %j 는 그대로 보여준다", async (query) => {
+    const handler = vi.fn(async () => new Response("ok", { status: 200 }));
+    mockCreateAuth.mockReturnValue({ handler } as never);
+    const app = new OpenAPIHono<HonoAppEnv>();
+    registerAuthRoutes(app);
+
+    expect(
+      (await app.request(`/api/auth/error${query}`, {}, bindings)).status,
+    ).toBe(200);
+  });
+
   // 런타임은 요청 URL을 정규화하지 않고 넘긴다. Hono는 그 경로 그대로 라우팅하지만
   // Better Auth는 `..`를 접은 경로로 라우팅하므로, 정규화되지 않은 경로는 경로별 보호를 건너뛴다.
   it("정규화되지 않은 경로는 Better Auth에 넘기지 않는다", async () => {

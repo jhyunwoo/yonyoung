@@ -1,5 +1,5 @@
 import type * as HealthCheckModule from "../app/system/health-check";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { HealthReport } from "../app/system/health-check";
 
 const runInfrastructureHealthChecksMock = vi.hoisted(() =>
@@ -48,6 +48,10 @@ const readCheckDepth = (): unknown =>
 describe("health routes", () => {
   beforeEach(() => {
     runInfrastructureHealthChecksMock.mockClear();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it("공개 liveness는 실제 shallow 점검을 실행하고 전체 상태만 준다", async () => {
@@ -151,6 +155,66 @@ describe("health routes", () => {
     await app.request("/health");
     await app.request("/health");
 
+    expect(runInfrastructureHealthChecksMock).toHaveBeenCalledTimes(1);
+  });
+
+  // 다른 사이트의 링크도 로그인 쿠키를 싣는다. 이 점검은 D1·R2에 시험용 값을 쓴다.
+  // ac.kr 은 공개 접미사라 학교의 다른 호스트는 모두 same-site 다.
+  it.each(["cross-site", "same-site"])(
+    "sec-fetch-site 가 %s 인 readiness 요청은 403이며 점검을 실행하지 않는다",
+    async (secFetchSite) => {
+      const app = createTestApp({ actor: createActor("manager", IDs.manager) });
+
+      const response = await app.request("/api/health/readiness", {
+        headers: { "sec-fetch-site": secFetchSite },
+      });
+
+      expect(response.status).toBe(403);
+      await expectErrorCode(response, "FORBIDDEN");
+      expect(runInfrastructureHealthChecksMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["none", "same-origin"])(
+    "sec-fetch-site 가 %s 인 readiness 요청은 받는다",
+    async (secFetchSite) => {
+      const app = createTestApp({ actor: createActor("manager", IDs.manager) });
+
+      const response = await app.request("/api/health/readiness", {
+        headers: { "sec-fetch-site": secFetchSite },
+      });
+
+      expect(response.status).toBe(200);
+    },
+  );
+
+  it("공개 liveness는 다시 점검하는 동안 온 요청에 직전 결과를 준다", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const app = createTestApp({ actor: null });
+    await app.request("/health");
+    vi.setSystemTime(Date.now() + 11_000);
+
+    let finishCheck = () => {};
+    const report = await runInfrastructureHealthChecksMock();
+    runInfrastructureHealthChecksMock.mockClear();
+    runInfrastructureHealthChecksMock.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishCheck = () => resolve(report);
+        }),
+    );
+    const refreshing = app.request("/health");
+    await vi.waitFor(() => {
+      expect(runInfrastructureHealthChecksMock).toHaveBeenCalledTimes(1);
+    });
+    const concurrent = await Promise.all([
+      app.request("/health"),
+      app.request("/health"),
+    ]);
+    finishCheck();
+
+    expect(concurrent.map((response) => response.status)).toEqual([200, 200]);
+    expect((await refreshing).status).toBe(200);
     expect(runInfrastructureHealthChecksMock).toHaveBeenCalledTimes(1);
   });
 });

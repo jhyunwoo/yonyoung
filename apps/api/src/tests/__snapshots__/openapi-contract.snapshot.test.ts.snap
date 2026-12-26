@@ -1312,6 +1312,16 @@ exports[`openapi contract > 경로/메서드/operationId/스키마 구조가 리
           },
           "description": "역할 기반 권한 정책에 의해 요청이 거부되었습니다. 서버는 인증 이후 권한 검사(requirePermission/can)에서 접근 가능 여부를 판단하고 FORBIDDEN을 반환합니다. 클라이언트는 권한 범위 내 기능만 노출해야 합니다.",
         },
+        "429": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiErrorResponse",
+              },
+            },
+          },
+          "description": "요청 빈도가 허용량을 초과했습니다. 잠시 후 다시 시도하세요.",
+        },
       },
       "security": [
         {

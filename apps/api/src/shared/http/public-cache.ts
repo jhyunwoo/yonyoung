@@ -1,7 +1,8 @@
 import { type Context } from "hono";
 import type { HonoAppEnv } from "../env/bindings";
+import { AppError } from "../errors/AppError";
 import { runInBackground } from "./background-task";
-import { isTrustedProxyRequest } from "./client-ip";
+import { isTrustedProxyRequest, resolveTrustedClientIp } from "./client-ip";
 
 const PUBLIC_CACHE_TTL_SECONDS = 120;
 const PUBLIC_CACHE_STALE_REVALIDATE_SECONDS = 300;
@@ -346,6 +347,28 @@ export const withPublicCacheHeaders = (response: Response): Response => {
   return annotateCacheMetadata(response, Date.now());
 };
 
+/**
+ * 캐시에 없는 공개 읽기는 D1까지 간다. 없는 id를 계속 지어내면 매번 여기로 오므로 방문자별로
+ * 횟수를 묶는다. 비밀이 없는 구성에서는 웹을 거친 방문자가 모두 한 IP로 보여 서로의 한도를 쓰게
+ * 되므로 걸지 않는다. 한도 확인 실패와 바인딩이 없는 환경은 통과시킨다.
+ */
+const assertOriginReadAllowed = async (
+  c: Context<HonoAppEnv>,
+): Promise<void> => {
+  if (!c.env?.PROXY_CLIENT_IP_SECRET?.trim()) {
+    return;
+  }
+
+  const admission = await c.env.PUBLIC_READ_RATE_LIMITER?.limit({
+    key: `public-read:${resolveTrustedClientIp(c)}`,
+  }).catch(() => undefined);
+  if (admission?.success === false) {
+    throw AppError.tooManyRequests(
+      "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+    );
+  }
+};
+
 const respondFromPublicCache = async (
   c: Context<HonoAppEnv>,
   buildResponse: () => Promise<Response>,
@@ -464,6 +487,7 @@ const respondFromPublicCache = async (
     }
   }
 
+  await assertOriginReadAllowed(c);
   const response = annotateCacheMetadata(await buildResponse(), now);
   if (!isStorable(response)) {
     setCacheStatusVariable(c, "skip-store");

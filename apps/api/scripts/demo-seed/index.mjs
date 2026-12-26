@@ -7,7 +7,8 @@
  *   DEMO_SIGNING_SECRET=... node scripts/demo-seed/index.mjs --out <빈 폴더(저장소 밖)>
  *
  * 선택 인자:
- *   --photos <폴더>        받은 사진을 두고 다시 쓸 폴더 (기본: 임시 폴더의 yonyoung-demo-photos)
+ *   --photos <폴더>        받은 사진을 두고 다시 쓸 폴더 (기본: ~/.cache/yonyoung-demo-photos.
+ *                        임시 폴더는 다른 사용자가 파일을 미리 심어 둘 수 있어 쓰지 않는다)
  *   --site-origin <주소>   이미지 주소의 origin (기본: https://dev.yonyoung.moveto.kr)
  *   --now <ISO 시각>       기준 시각 (기본: 현재). 방문 통계와 승인 대기 회원이 이 시각을 따른다
  *
@@ -23,7 +24,7 @@ import {
   readdirSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { buildDemoSeed } from "./build.mjs";
@@ -37,7 +38,7 @@ const { values: options } = parseArgs({
     out: { type: "string" },
     photos: {
       type: "string",
-      default: join(tmpdir(), "yonyoung-demo-photos"),
+      default: join(homedir(), ".cache", "yonyoung-demo-photos"),
     },
     "site-origin": {
       type: "string",
@@ -117,7 +118,7 @@ const main = async () => {
     signingSecret: process.env.DEMO_SIGNING_SECRET?.trim() ?? "",
   });
 
-  mkdirSync(options.photos, { recursive: true });
+  mkdirSync(options.photos, { recursive: true, mode: 0o700 });
   const pending = [
     ...new Map(
       files

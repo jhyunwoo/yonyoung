@@ -7,7 +7,8 @@ export type AuditResourceType =
   | "user"
   | "attachment"
   | "site_settings"
-  | "graduation_snap";
+  | "graduation_snap"
+  | "recruiting_plan";
 
 export type AuditAction = "create" | "update" | "delete";
 

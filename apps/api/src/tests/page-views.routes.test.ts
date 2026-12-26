@@ -205,16 +205,16 @@ describe("page-views routes", () => {
       expect(recordView).not.toHaveBeenCalled();
     });
 
-    // 방문 단위 기록(유입 경로·방문 이벤트)은 요청마다 행이 늘고 2년간 보관된다. 하루 조회가
+    // 방문 단위 기록(유입 경로·방문 이벤트)은 요청마다 행이 늘고 2년간 보관된다. 하루 기록이
     // 상한을 넘으면(정상 트래픽으로는 닿지 않는 수치) 집계 카운터만 올리고 나머지는 멈춘다.
-    it("하루 조회가 상한을 넘으면 방문 단위 기록을 멈추고 집계만 올린다", async () => {
+    it("하루 방문 단위 기록이 상한을 넘으면 방문 단위 기록을 멈추고 집계만 올린다", async () => {
       const recordPageView = fn(async () => undefined);
       const recordPageViewEntry = fn(async () => undefined);
       const recordAnalyticsEvent = fn(async () => undefined);
       const app = createTestApp({
         actor: null,
         dataService: createDataServiceMock({
-          getTodayPageViewTotal: async () => 10_000,
+          reserveDetailedPageView: async () => null,
           recordPageView,
           recordPageViewEntry,
           recordAnalyticsEvent,
@@ -448,6 +448,23 @@ describe("방문자 이벤트 기록", () => {
     );
   });
 
+  it("승인 대기 계정은 로그인했어도 회원으로 세지 않는다", async () => {
+    const recordAnalyticsEvent = fn(async () => undefined);
+    const app = createTestApp({
+      actor: createActor("unverified", IDs.member),
+      dataService: createDataServiceMock({
+        recordPageView: async () => undefined,
+        recordAnalyticsEvent,
+      }),
+    });
+
+    await post(app, { pageType: "home", ...VISIT });
+
+    expect(recordAnalyticsEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ isMember: false }),
+    );
+  });
+
   it("세션 중간 페이지뷰는 유입 경로를 비우고, 비로그인은 회원이 아니다", async () => {
     const recordAnalyticsEvent = fn(async () => undefined);
     const app = createTestApp({
@@ -520,6 +537,25 @@ describe("방문자 이벤트 기록", () => {
     );
 
     expect(recordAnalyticsEvent).not.toHaveBeenCalled();
+  });
+
+  it("방문 단위 기록을 남기지 않는 요청은 하루 상한을 쓰지 않는다", async () => {
+    const reserveDetailedPageView = fn(async () => 1);
+    const app = createTestApp({
+      actor: null,
+      dataService: createDataServiceMock({
+        recordPageView: async () => undefined,
+        recordAnalyticsEvent: async () => undefined,
+        reserveDetailedPageView,
+      }),
+    });
+
+    await post(app, { pageType: "home" });
+    await post(app, { pageType: "home", ...VISIT }, "Googlebot/2.1");
+    expect(reserveDetailedPageView).not.toHaveBeenCalled();
+
+    await post(app, { pageType: "home", ...VISIT });
+    expect(reserveDetailedPageView).toHaveBeenCalledTimes(1);
   });
 
   it("회원 확인이 실패해도 비회원으로 기록한다", async () => {
@@ -597,6 +633,25 @@ describe("GET /api/admin/page-views/insights", () => {
     const app = createTestApp({ actor: createActor("unverified", IDs.member) });
     const response = await app.request("/api/admin/page-views/insights");
     await expectErrorCode(response, "FORBIDDEN");
+  });
+
+  it("회원별 요청 한도를 넘으면 D1을 읽지 않고 429를 돌려준다", async () => {
+    const getVisitorInsights = fn(async () => ({}) as never);
+    const limit = fn(async () => ({ success: false }));
+    const app = createTestApp({
+      actor: createActor("regular_member", IDs.member),
+      dataService: createDataServiceMock({ getVisitorInsights }),
+    });
+
+    const response = await app.request(
+      "/api/admin/page-views/insights",
+      undefined,
+      { VISITOR_INSIGHTS_RATE_LIMITER: { limit } as never },
+    );
+
+    expect(response.status).toBe(429);
+    expect(limit).toHaveBeenCalledWith({ key: `visitor-insights:${IDs.member}` });
+    expect(getVisitorInsights).not.toHaveBeenCalled();
   });
 
   it("기간과 세그먼트를 해석해 넘긴다", async () => {

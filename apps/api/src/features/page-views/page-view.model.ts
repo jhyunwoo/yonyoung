@@ -204,8 +204,8 @@ export type PageViewRepository = {
     pageType: PageViewType,
     resourceId: string | undefined,
   ) => Promise<boolean>;
-  /** 오늘(KST) 기록된 전체 조회수. */
-  getTodayPageViewTotal: () => Promise<number>;
+  /** 오늘(KST) 방문 단위 기록 한 건을 예약하고 오늘의 예약 수를 준다. 상한에 닿았으면 null. */
+  reserveDetailedPageView: (dailyLimit: number) => Promise<number | null>;
   recordPageView: (
     pageType: PageViewType,
     resourceId: string | undefined,

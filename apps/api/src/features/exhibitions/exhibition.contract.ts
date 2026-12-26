@@ -89,10 +89,14 @@ export const ApiExhibitionSchema = z
   .openapi("ApiExhibition");
 
 export const ExhibitionInputObjectSchema = z.object({
-  title: z.string().min(1).openapi({
-    description: "전시 제목",
-    example: "2026 정기 사진전",
-  }),
+  title: z
+    .string()
+    .min(1)
+    .max(200, "제목은 200자까지 쓸 수 있습니다.")
+    .openapi({
+      description: "전시 제목",
+      example: "2026 정기 사진전",
+    }),
   startDate: z.number().int().positive().openapi({
     description: "전시 시작 시각 (Unix timestamp(ms))",
     example: EXAMPLE_TIMESTAMP_MS,
@@ -108,10 +112,14 @@ export const ExhibitionInputObjectSchema = z.object({
       description: "연결할 기수 UUID",
       example: EXAMPLE_GENERATION_ID,
     }),
-  place: z.string().min(1).openapi({
-    description: "전시 장소",
-    example: "서울시 성동구 아트홀 2관",
-  }),
+  place: z
+    .string()
+    .min(1)
+    .max(200, "장소는 200자까지 쓸 수 있습니다.")
+    .openapi({
+      description: "전시 장소",
+      example: "서울시 성동구 아트홀 2관",
+    }),
   placeAddress: z.string().trim().max(200).nullable().optional().openapi({
     description: "전시 장소 주소. 비우려면 null",
     example: "서울특별시 마포구 월드컵북로1길 74",

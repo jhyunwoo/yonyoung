@@ -9,6 +9,7 @@ const AUDIT_RESOURCES_REQUIRING_UPDATE: Partial<Record<string, Resource>> = {
   user: "user",
   site_settings: "site_setting",
   graduation_snap: "site_setting",
+  recruiting_plan: "site_setting",
 };
 
 export const canReadAuditLogs = (role: Role, resourceType: string): boolean => {

@@ -13,12 +13,18 @@ type RuntimeBindingOverrides = {
   PAGE_VIEW_RATE_LIMITER?: RateLimit;
   /** 익명 OAuth 클라이언트 등록(DCR) 횟수 제한 */
   OAUTH_REGISTER_RATE_LIMITER?: RateLimit;
+  /** OAuth 토큰 발급·갱신 횟수 제한 */
+  OAUTH_TOKEN_RATE_LIMITER?: RateLimit;
   /** 익명 로그인 시작(sign-in) 횟수 제한 */
   AUTH_SIGN_IN_RATE_LIMITER?: RateLimit;
   /** 회원 프로필 업로드 URL 발급 횟수 제한(회원별) */
   PROFILE_UPLOAD_RATE_LIMITER?: RateLimit;
   /** 공개 조회수 읽기 횟수 제한(방문자별) */
   VIEW_COUNTS_RATE_LIMITER?: RateLimit;
+  /** 캐시에 없는 공개 읽기 횟수 제한(방문자별) */
+  PUBLIC_READ_RATE_LIMITER?: RateLimit;
+  /** 방문자 분석 조회 횟수 제한(회원별) */
+  VISITOR_INSIGHTS_RATE_LIMITER?: RateLimit;
   /** 웹 BFF가 전달한 방문자 IP를 신뢰하기 위한 공유 비밀 (Worker secret, 선택) */
   PROXY_CLIENT_IP_SECRET?: string;
   /** "true"일 때만 R2 고아 객체 정리가 실제로 삭제한다(기본 dry-run). */

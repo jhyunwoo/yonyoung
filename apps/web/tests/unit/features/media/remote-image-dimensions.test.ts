@@ -68,6 +68,25 @@ describe("resolveImageProbeUrl", () => {
     ).toBeNull();
   });
 
+  it.each([
+    "cdn-cgi/image/width=10/a.jpg",
+    "/cdn-cgi/trace",
+    "CDN%2Dcgi/trace",
+    "%63dn-cgi/trace",
+    "%E0%A4%A",
+  ])("공개 미디어 프록시 URL 로 CDN 의 변환 경로(%s)를 가리킬 수 없다", (objectPath) => {
+    expect(
+      resolveImageProbeUrl(`${SITE_URL}/api/public/media/${objectPath}`, options),
+    ).toBeNull();
+  });
+
+  it.each(["//cdn-cgi/trace", "/cdn%2Dcgi/trace", "/%63dn-cgi/trace"])(
+    "CDN 직접 URL 로도 변환 경로(%s)를 가리킬 수 없다",
+    (path) => {
+      expect(resolveImageProbeUrl(`${CDN_URL}${path}`, options)).toBeNull();
+    },
+  );
+
   it("CDN 직접 URL 은 받고, 변환 경로·다른 호스트·루프백은 거부한다", () => {
     expect(resolveImageProbeUrl(`${CDN_URL}/exhibitions/a.jpg`, options)).toBe(
       `${CDN_URL}/exhibitions/a.jpg`,

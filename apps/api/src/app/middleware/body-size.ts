@@ -3,7 +3,6 @@ import type { HonoAppEnv } from "../../shared/env/bindings";
 import { AppError } from "../../shared/errors/AppError";
 
 const DEFAULT_MAX_BODY_BYTES = 5 * 1024 * 1024;
-const BODY_METHODS = new Set(["POST", "PUT", "PATCH"]);
 
 const payloadTooLargeError = (maxBytes: number): AppError =>
   AppError.payloadTooLarge(
@@ -24,11 +23,7 @@ export const createMaxBodySizeMiddleware = (
   maxBytes = DEFAULT_MAX_BODY_BYTES,
 ): MiddlewareHandler<HonoAppEnv> => {
   return async (c, next) => {
-    if (!BODY_METHODS.has(c.req.method.toUpperCase())) {
-      await next();
-      return;
-    }
-
+    // 메서드로 거르지 않는다. workerd는 GET·DELETE에 실린 본문도 그대로 넘긴다.
     const request = c.req.raw;
     const contentLength = readContentLength(request);
     if (contentLength !== null && contentLength > maxBytes) {

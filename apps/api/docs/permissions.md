@@ -78,6 +78,7 @@ C=생성, R=조회, U=수정, D=삭제. ✔=가능, ✖=불가.
 ### 모집 계획 — `/api/recruiting-plan`
 
 - 조회/업서트 모두 회장단 전용. 공개 조회는 `/api/public/recruiting-plan/current`.
+- 저장하면 `recruiting_plan` 감사 로그(resourceId는 모집 연도)를 남긴다.
 
 ### 졸업스냅 페이지 내용 — `/api/graduation-snap`
 
@@ -113,12 +114,16 @@ scope에 따라 다른 정책 리소스를 따른다 (`src/features/attachments/
 
 - 멀티파트 part/complete/abort는 **본인이 발급받은 objectKey**에 대해서만 처리된다.
 - 모든 업로드는 R2 버킷 10GB 한도 초과가 예상되면 413으로 차단된다.
+- 올린 지 한 시간이 안 된 파일을 지우면, 업로드 URL이 만료될 때까지 그 크기를 올린 사람의 예약(1GiB 한도)으로 잡아 둔다. 그 파일의 업로드 예약이 남아 있으면 새로 잡지 않고 이어 받는다.
+  - 한도가 차서 잡지 못하면, 본인이 지운 파일은 바로 지우지 않고 고아 정리에 맡긴다. 다른 사람(회장단·운영진)이 지운 파일은 잡지 못해도 바로 지운다.
+  - 이 용량 때문에 새 업로드가 막히면 409 응답이 다시 올릴 수 있는 시각을 알려 준다.
+- 활동·전시·첨부·링크 모음에는 본인이 올린 파일의 주소만 새로 넣을 수 있다. 그 자리에 이미 있던 주소는 그대로 둘 수 있다. 커버와 세부 사진은 서로 옮길 수 있지만, 본문은 이전 본문에, 링크는 그 링크에 있던 주소만 인정한다.
 
 ### 감사 로그 — `/api/audit/{resourceType}/{resourceId}`
 
 - resourceType별로 매핑된 리소스의 `read` 권한을 요구한다
   (예: `activity` 로그는 `activity.read`, `attachment` 로그는 `site_setting.read`).
-- `user`·`site_settings`·`graduation_snap` 로그는 그 리소스의 `update` 권한까지 요구한다(회장단).
+- `user`·`site_settings`·`graduation_snap`·`recruiting_plan` 로그는 그 리소스의 `update` 권한까지 요구한다(회장단).
 - 부장 이상(`isManagerLikeRole`)만 조회 가능.
 
 ### 대시보드 통계 — `/api/admin/dashboard`, `/api/admin/page-views/*`

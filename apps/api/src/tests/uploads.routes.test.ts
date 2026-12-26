@@ -54,6 +54,9 @@ const createObservedUploadReservationStore = () => {
       reservedIds.push(reservation.id);
     },
     get: (id) => backingStore.get(id),
+    listActive: (actorId, now) => backingStore.listActive(actorId, now),
+    convertToDeletedUploadHold: (id, now, expiresAt) =>
+      backingStore.convertToDeletedUploadHold(id, now, expiresAt),
     async remove(id) {
       await backingStore.remove(id);
       removedIds.push(id);
@@ -162,6 +165,9 @@ describe("upload presign routes",() => {
           await backingStore.reserve(reservation);
         },
         get: (id) => backingStore.get(id),
+        listActive: (actorId, now) => backingStore.listActive(actorId, now),
+        convertToDeletedUploadHold: (id, now, expiresAt) =>
+          backingStore.convertToDeletedUploadHold(id, now, expiresAt),
         remove: (id) => backingStore.remove(id),
         settle: (id, expiresAt) => backingStore.settle(id, expiresAt),
         holdUntilGrantExpiry: (id, now, graceMs) =>

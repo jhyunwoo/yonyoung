@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import type { Actor } from "../../shared/authorization/types";
 import { AppError } from "../../shared/errors/AppError";
+import { assertNoForeignUploadKeys } from "../../shared/storage/upload-cleanup";
 import { isHttpUrl } from "../../shared/validation/url";
 import type { ActivityRepository } from "../activities/activity.model";
 import type { AuditRepository } from "../audit/audit.model";
@@ -60,6 +61,9 @@ export const createAttachment = async (
       "fileUrl이 올바르지 않습니다. 업로드 완료 후 발급된 공개 미디어 URL을 전달해 주세요.",
     );
   }
+
+  // 검증은 파일 주소의 경로만 본다. 링크 주소나 쿼리에 남의 키를 적는 것도 막는다.
+  await assertNoForeignUploadKeys(actor.id, [body.fileUrl, body.linkUrl]);
 
   const createInput: CreateAttachmentInput = {
     scope: body.scope,

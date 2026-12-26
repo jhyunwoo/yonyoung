@@ -99,6 +99,15 @@
         "period": 60,
       },
     },
+    // OAuth 토큰 발급·갱신. src/features/auth/auth.routes.ts
+    {
+      "name": "OAUTH_TOKEN_RATE_LIMITER",
+      "namespace_id": "817941625",
+      "simple": {
+        "limit": 60,
+        "period": 60,
+      },
+    },
     // 익명 로그인 시작(sign-in). src/features/auth/auth.routes.ts
     {
       "name": "AUTH_SIGN_IN_RATE_LIMITER",
@@ -123,6 +132,24 @@
       "namespace_id": "817941623",
       "simple": {
         "limit": 600,
+        "period": 60,
+      },
+    },
+    // 캐시에 없는 공개 읽기. 학교 공용 IP를 함께 쓰는 방문자를 막지 않게 넉넉히 둔다. src/shared/http/public-cache.ts
+    {
+      "name": "PUBLIC_READ_RATE_LIMITER",
+      "namespace_id": "817941631",
+      "simple": {
+        "limit": 600,
+        "period": 60,
+      },
+    },
+    // 방문자 분석 조회. src/features/page-views/page-view.routes.ts
+    {
+      "name": "VISITOR_INSIGHTS_RATE_LIMITER",
+      "namespace_id": "817941633",
+      "simple": {
+        "limit": 30,
         "period": 60,
       },
     },
@@ -214,6 +241,15 @@
             "period": 60,
           },
         },
+        // OAuth 토큰 발급·갱신. src/features/auth/auth.routes.ts
+        {
+          "name": "OAUTH_TOKEN_RATE_LIMITER",
+          "namespace_id": "817941626",
+          "simple": {
+            "limit": 60,
+            "period": 60,
+          },
+        },
         // 익명 로그인 시작(sign-in). src/features/auth/auth.routes.ts
         {
           "name": "AUTH_SIGN_IN_RATE_LIMITER",
@@ -238,6 +274,24 @@
           "namespace_id": "817941624",
           "simple": {
             "limit": 600,
+            "period": 60,
+          },
+        },
+        // 캐시에 없는 공개 읽기. 학교 공용 IP를 함께 쓰는 방문자를 막지 않게 넉넉히 둔다. src/shared/http/public-cache.ts
+        {
+          "name": "PUBLIC_READ_RATE_LIMITER",
+          "namespace_id": "817941632",
+          "simple": {
+            "limit": 600,
+            "period": 60,
+          },
+        },
+        // 방문자 분석 조회. src/features/page-views/page-view.routes.ts
+        {
+          "name": "VISITOR_INSIGHTS_RATE_LIMITER",
+          "namespace_id": "817941634",
+          "simple": {
+            "limit": 30,
             "period": 60,
           },
         },
@@ -317,6 +371,15 @@
             "period": 60,
           },
         },
+        // OAuth 토큰 발급·갱신. src/features/auth/auth.routes.ts
+        {
+          "name": "OAUTH_TOKEN_RATE_LIMITER",
+          "namespace_id": "817941626",
+          "simple": {
+            "limit": 60,
+            "period": 60,
+          },
+        },
         // 익명 로그인 시작(sign-in). src/features/auth/auth.routes.ts
         {
           "name": "AUTH_SIGN_IN_RATE_LIMITER",
@@ -341,6 +404,24 @@
           "namespace_id": "817941624",
           "simple": {
             "limit": 600,
+            "period": 60,
+          },
+        },
+        // 캐시에 없는 공개 읽기. 학교 공용 IP를 함께 쓰는 방문자를 막지 않게 넉넉히 둔다. src/shared/http/public-cache.ts
+        {
+          "name": "PUBLIC_READ_RATE_LIMITER",
+          "namespace_id": "817941632",
+          "simple": {
+            "limit": 600,
+            "period": 60,
+          },
+        },
+        // 방문자 분석 조회. src/features/page-views/page-view.routes.ts
+        {
+          "name": "VISITOR_INSIGHTS_RATE_LIMITER",
+          "namespace_id": "817941634",
+          "simple": {
+            "limit": 30,
             "period": 60,
           },
         },

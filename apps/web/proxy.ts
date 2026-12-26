@@ -2,7 +2,8 @@ import { type NextRequest, NextResponse } from "next/server";
 import { resolveCorrelationId } from "@/shared/http/correlation-id";
 
 /**
- * 대시보드 요청의 추적 헤더 전파 담당.
+ * 대시보드 요청의 추적 헤더 전파 담당. 자바스크립트 없는 폼 POST(`isFormPostWithoutAction`)와
+ * 세션 쿠키 없는 서버 액션 호출(`isActionPost`)도 여기서 거절한다.
  *
  * ## 예전 구조와 왜 바꿨는가
  *
@@ -74,7 +75,57 @@ const redirectToSignIn = (
   return response;
 };
 
+const isMultipart = (request: NextRequest): boolean =>
+  Boolean(request.headers.get("content-type")?.startsWith("multipart/form-data"));
+
+const hasActionHeader = (request: NextRequest): boolean =>
+  request.headers.has("x-rsc-action") || request.headers.has("next-action");
+
+/** 액션 id 를 vinext(app-rsc-handler)와 같은 순서로 읽는다. 빈 값은 액션이 아니다. */
+const readActionId = (request: NextRequest): string | null =>
+  request.headers.get("x-rsc-action") ?? request.headers.get("next-action");
+
+/**
+ * 액션 헤더가 없는 multipart POST. vinext 는 이런 요청을 자바스크립트 없는 폼으로 보고 본문을 기한
+ * 없이 끝까지 읽는다. 이 사이트에는 그런 폼이 없다. 모든 폼은 onSubmit 으로 처리하고, 서버 액션은
+ * 헤더를 붙여 부르며, `/api` 밖의 라우트 핸들러는 GET 만 받는다. 그래서 읽지 않고 거절한다.
+ */
+const isFormPostWithoutAction = (request: NextRequest): boolean =>
+  request.method === "POST" && isMultipart(request) && !readActionId(request);
+
+/**
+ * 서버 액션 호출. vinext 는 액션을 실행하기 전에 본문을 기한 없이 끝까지 읽고, 해석하지 못하면 오류를
+ * 남긴다. 액션 안의 세션 확인은 그 뒤라 늦다. 액션은 모두 로그인이 필요한 화면(/dashboard,
+ * /auth/profile)에서만 부르므로, 세션 쿠키가 없으면 어느 경로든 본문을 읽지 않고 거절한다.
+ */
+const isActionPost = (request: NextRequest): boolean =>
+  request.method === "POST" && Boolean(readActionId(request));
+
+/**
+ * 액션 안에서 `redirect("/auth/sign-in")` 한 것과 같은 응답. 브라우저의 vinext 가 이 헤더를 보고
+ * 로그인 화면으로 옮긴다. 보통 리다이렉트(Location)를 주면 fetch 가 따라가 액션이 오류로 끝난다.
+ */
+const redirectActionToSignIn = (): NextResponse =>
+  new NextResponse(null, {
+    status: 303,
+    headers: { "x-action-redirect": "/auth/sign-in" },
+  });
+
 export function proxy(request: NextRequest): NextResponse {
+  if (isFormPostWithoutAction(request)) {
+    return new NextResponse(null, { status: 404 });
+  }
+  if (isActionPost(request) && !hasSessionCookie(request)) {
+    return redirectActionToSignIn();
+  }
+  // 아래 게이트는 대시보드만 본다. 다른 경로는 multipart 나 액션 헤더가 있을 때만 여기로 온다(matcher).
+  if (
+    (isMultipart(request) || hasActionHeader(request)) &&
+    !request.nextUrl.pathname.startsWith("/dashboard")
+  ) {
+    return NextResponse.next();
+  }
+
   const requestId = resolveCorrelationId(request.headers.get("x-request-id"));
   const traceId = resolveCorrelationId(request.headers.get("x-trace-id"));
 
@@ -98,5 +149,14 @@ export function proxy(request: NextRequest): NextResponse {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*"],
+  matcher: [
+    "/dashboard/:path*",
+    // 공개 페이지의 보통 요청에는 프록시가 돌지 않게 multipart 요청과 액션 요청만 고른다.
+    {
+      source: "/((?!api/).*)",
+      has: [{ type: "header", key: "content-type", value: "multipart/form-data.*" }],
+    },
+    { source: "/((?!api/).*)", has: [{ type: "header", key: "next-action" }] },
+    { source: "/((?!api/).*)", has: [{ type: "header", key: "x-rsc-action" }] },
+  ],
 };

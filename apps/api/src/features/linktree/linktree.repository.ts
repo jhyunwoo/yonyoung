@@ -1,11 +1,14 @@
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { runAtomically } from "../../platform/db/batch";
 import type { DbClient } from "../../platform/db/client";
 import { linktree, linktreeItems } from "../../platform/db/schema";
-import type {
-  LinktreeEntity,
-  LinktreeItemEntity,
-  LinktreeRepository,
+import {
+  LinktreeLimitError,
+  MAX_LINKTREES,
+  MAX_LINKTREE_ITEMS,
+  type LinktreeEntity,
+  type LinktreeItemEntity,
+  type LinktreeRepository,
 } from "./linktree.model";
 import { selectInChunks } from "../../platform/db/query-chunking";
 import {
@@ -110,13 +113,22 @@ export const createLinktreeRepository = (db: Database): LinktreeRepository => {
 
     async createLinktree(input: { name: string }): Promise<LinktreeEntity> {
       const id = crypto.randomUUID();
-      const now = new Date();
-      await db.insert(linktree).values({
-        id,
-        name: input.name,
-        createdAt: now,
-        updatedAt: now,
-      });
+      const now = Date.now();
+      // 상한 확인과 쓰기를 한 문장으로 묶어, 동시에 만들어도 상한을 넘지 않는다.
+      const inserted = await db
+        .insert(linktree)
+        .select(
+          sql`SELECT ${id}, ${input.name}, ${now}, ${now}, NULL
+            WHERE (
+              SELECT COUNT(*) FROM ${linktree} WHERE ${isNull(linktree.deletedAt)}
+            ) < ${MAX_LINKTREES}`,
+        )
+        .returning({ id: linktree.id });
+      if (inserted.length === 0) {
+        throw new LinktreeLimitError(
+          `링크 모음은 ${MAX_LINKTREES}개까지 만들 수 있습니다.`,
+        );
+      }
       return (await getLinktreeById(id))!;
     },
 
@@ -173,15 +185,22 @@ export const createLinktreeRepository = (db: Database): LinktreeRepository => {
         return null;
       }
       const id = crypto.randomUUID();
-      const now = new Date();
-      await db.insert(linktreeItems).values({
-        id,
-        linktreeId,
-        name: input.name,
-        link: input.link,
-        createdAt: now,
-        updatedAt: now,
-      });
+      const now = Date.now();
+      const inserted = await db
+        .insert(linktreeItems)
+        .select(
+          sql`SELECT ${id}, ${linktreeId}, ${input.name}, ${input.link}, ${now}, ${now}, NULL
+            WHERE (
+              SELECT COUNT(*) FROM ${linktreeItems}
+              WHERE ${isNull(linktreeItems.deletedAt)}
+            ) < ${MAX_LINKTREE_ITEMS}`,
+        )
+        .returning({ id: linktreeItems.id });
+      if (inserted.length === 0) {
+        throw new LinktreeLimitError(
+          `링크는 모두 합쳐 ${MAX_LINKTREE_ITEMS}개까지 만들 수 있습니다.`,
+        );
+      }
       await touchLinktree(linktreeId);
       const row =
         (await db.query.linktreeItems.findFirst({

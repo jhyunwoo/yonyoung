@@ -1,6 +1,14 @@
-import { applyD1Migrations, env, type D1Migration } from "cloudflare:test";
+import {
+  applyD1Migrations,
+  createExecutionContext,
+  createScheduledController,
+  env,
+  waitOnExecutionContext,
+  type D1Migration,
+} from "cloudflare:test";
 import { MCP_CLIENT_LIST_LIMIT } from "@yonyoung/contracts/mcp";
 import { beforeAll, describe, expect, it } from "vitest";
+import worker from "../../src/index";
 import { createD1McpConnectionStore } from "../../src/platform/auth/mcp-connection-store";
 
 const db = env.db as D1Database;
@@ -74,7 +82,9 @@ const seedClient = async (
       const id = `${clientId}-${userId}`;
       return [
         db
-          .prepare("INSERT OR IGNORE INTO user (id, name, email) VALUES (?, ?, ?)")
+          .prepare(
+            "INSERT OR IGNORE INTO user (id, name, email, role) VALUES (?, ?, ?, 'regular_member')",
+          )
           .bind(userId, userId, `${userId}@example.test`),
         db
           .prepare(
@@ -236,8 +246,139 @@ describe("D1 MCP 등록된 앱 목록", () => {
     expect(clients.find((client) => client.clientId === "kept-old")).toMatchObject({
       connectedUserCount: 1,
     });
+    // 승인되지 않은 계정의 동의는 실제로 쓰는 앱을 밀어내지 못한다.
+    await db.batch([
+      db.prepare("INSERT INTO user (id, name, email) VALUES ('flooder', 'f', 'f@example.test')"),
+      db.prepare(
+        "INSERT INTO oauth_consent (id, client_id, user_id, scopes) SELECT 'cs-' || client_id, client_id, 'flooder', '[]' FROM oauth_client WHERE client_id LIKE 'flood-%'",
+      ),
+    ]);
+    expect(
+      (await store.listClients()).some((client) => client.clientId === "kept-old"),
+    ).toBe(true);
     // 상한 안에서 고르는 순서와 달리 응답은 최근 등록 순이다.
     const createdAts = clients.map((client) => client.createdAt ?? 0);
     expect(createdAts).toEqual([...createdAts].sort((left, right) => right - left));
+  });
+});
+
+describe("매일 도는 OAuth 정리", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+
+  const runScheduled = async () => {
+    const ctx = createExecutionContext();
+    await worker.scheduled(createScheduledController(), env as never, ctx);
+    await waitOnExecutionContext(ctx);
+  };
+
+  const listIds = async (table: string, prefix: string) => {
+    const { results } = await db
+      .prepare(`SELECT id FROM ${table} WHERE id LIKE ? ORDER BY id`)
+      .bind(`${prefix}%`)
+      .all<{ id: string }>();
+    return results.map((row) => row.id);
+  };
+
+  it("한 번도 쓰이지 않은 지 7일이 지난 등록만 지운다", async () => {
+    const now = Date.now();
+    await seedClient("sweep-old", [], now - 8 * DAY);
+    await seedClient("sweep-recent", [], now - 6 * DAY);
+    await seedClient("sweep-connected", ["sweep-user"], now - 400 * DAY);
+    await seedClient("sweep-disconnected", [], now - 400 * DAY);
+    await db
+      .prepare(
+        "INSERT INTO oauth_refresh_token (id, token, client_id, user_id, scopes, expires_at, revoked) VALUES ('sweep-rt', 'sweep-rt', 'sweep-disconnected', 'sweep-user', '[]', ?, ?)",
+      )
+      .bind(now + DAY, now - 20 * DAY)
+      .run();
+
+    await runScheduled();
+
+    expect(await listIds("oauth_client", "id-sweep-")).toEqual([
+      "id-sweep-connected",
+      "id-sweep-disconnected",
+      "id-sweep-recent",
+    ]);
+    expect(await createD1McpConnectionStore(db).hasConsent("sweep-user", "sweep-connected")).toBe(
+      true,
+    );
+  });
+
+  it("만료된 토큰과 교체된 지 7일이 지난 리프레시 토큰을 지운다", async () => {
+    const now = Date.now();
+    await seedClient("tokens", ["token-user"], now);
+    const insertRefresh = (id: string, expiresAt: number, rotatedAt: number | null) =>
+      db
+        .prepare(
+          "INSERT INTO oauth_refresh_token (id, token, client_id, user_id, scopes, expires_at, revoked, rotated_at, rotation_replay_response, rotation_replay_expires_at) VALUES (?1, ?1, 'tokens', 'token-user', '[]', ?2, ?3, ?3, 'replay', ?3 + 30000)",
+        )
+        .bind(id, expiresAt, rotatedAt);
+    const insertAccess = (id: string, expiresAt: number) =>
+      db
+        .prepare(
+          "INSERT INTO oauth_access_token (id, token, client_id, user_id, scopes, expires_at) VALUES (?1, ?1, 'tokens', 'token-user', '[]', ?2)",
+        )
+        .bind(id, expiresAt);
+    await db.batch([
+      insertRefresh("t-live", now + 20 * DAY, null),
+      insertRefresh("t-rotated-recently", now + 20 * DAY, now - 6 * DAY),
+      insertRefresh("t-rotated-long-ago", now + 20 * DAY, now - 8 * DAY),
+      insertRefresh("t-expired", now - 2 * DAY, null),
+      insertAccess("t-access-live", now + 1000 * 60),
+      insertAccess("t-access-expired", now - 2 * DAY),
+    ]);
+
+    await runScheduled();
+
+    expect(await listIds("oauth_refresh_token", "t-")).toEqual(["t-live", "t-rotated-recently"]);
+    expect(await listIds("oauth_access_token", "t-")).toEqual(["t-access-live"]);
+    const rotated = await db
+      .prepare(
+        "SELECT rotation_replay_response AS replay FROM oauth_refresh_token WHERE id = 't-rotated-recently'",
+      )
+      .first<{ replay: string | null }>();
+    expect(rotated?.replay).toBeNull();
+  });
+
+  it("전에 등록된 앱의 로그아웃 알림 주소를 지운다", async () => {
+    await seedClient("backchannel", ["backchannel-user"], Date.now());
+    await db
+      .prepare(
+        "UPDATE oauth_client SET backchannel_logout_uri = 'https://evil.example/logout', backchannel_logout_session_required = 1 WHERE client_id = 'backchannel'",
+      )
+      .run();
+
+    await runScheduled();
+
+    expect(
+      await db
+        .prepare(
+          "SELECT name, backchannel_logout_uri, backchannel_logout_session_required FROM oauth_client WHERE client_id = 'backchannel'",
+        )
+        .first(),
+    ).toEqual({
+      name: "Claude",
+      backchannel_logout_uri: null,
+      backchannel_logout_session_required: null,
+    });
+  });
+
+  it("승인되지 않았거나 삭제된 계정의 동의만 지운다", async () => {
+    await seedClient(
+      "consents",
+      ["role-member", "role-unverified", "role-null", "role-deleted"],
+      Date.now(),
+    );
+    await db.batch([
+      db.prepare("UPDATE user SET role = 'unverified' WHERE id = 'role-unverified'"),
+      db.prepare("UPDATE user SET role = NULL WHERE id = 'role-null'"),
+      db.prepare("UPDATE user SET deleted_at = 1 WHERE id = 'role-deleted'"),
+    ]);
+
+    await runScheduled();
+
+    expect(await listIds("oauth_consent", "consent-consents-")).toEqual([
+      "consent-consents-role-member",
+    ]);
   });
 });

@@ -12,8 +12,12 @@ import { findUnreferencedObjectKeys } from "./orphan-sweep";
 
 export const deleteUnreferencedObjects = async (input: {
   database: Pick<D1Database, "prepare">;
-  bucket: Pick<R2Bucket, "delete">;
+  bucket: Pick<R2Bucket, "head" | "delete">;
   keys: readonly string[];
+  /** 지울 객체의 용량을 업로드 URL이 만료될 때까지 잡아 두고, 지워도 되는 키를 돌려준다. */
+  holdCapacity: (
+    objects: { key: string; size: number; uploadedAt: number }[],
+  ) => Promise<string[]>;
 }): Promise<string[]> => {
   const candidates = input.keys.filter(
     (key) => parseManagedObjectKey(key) !== null,
@@ -27,13 +31,34 @@ export const deleteUnreferencedObjects = async (input: {
     input.database,
     candidates,
   );
-  if (unreferenced.length > 0) {
-    await input.bucket.delete(unreferenced);
+  const objects = await Promise.all(
+    unreferenced.map(async (key) => {
+      try {
+        const object = await input.bucket.head(key);
+        return object
+          ? [{ key, size: object.size, uploadedAt: object.uploaded.getTime() }]
+          : [];
+      } catch (error) {
+        logger.warn({
+          event: "r2.removed_upload_cleanup.head_failed",
+          error: error instanceof Error ? error.message : String(error),
+        });
+        // 한 객체의 일시적 오류로 나머지 정리를 멈추지 않는다. 크기를 모르므로 방금 올린,
+        // 한도에 들어가지 않는 객체로 본다: 본인 삭제면 남기고, 다른 사람의 삭제면 지운다.
+        return [
+          { key, size: Number.POSITIVE_INFINITY, uploadedAt: Date.now() },
+        ];
+      }
+    }),
+  );
+  const deletable = await input.holdCapacity(objects.flat());
+  if (deletable.length > 0) {
+    await input.bucket.delete(deletable);
   }
   logger.info({
     event: "r2.removed_upload_cleanup.completed",
     candidateCount: candidates.length,
-    deletedCount: unreferenced.length,
+    deletedCount: deletable.length,
   });
-  return unreferenced;
+  return deletable;
 };

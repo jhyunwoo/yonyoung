@@ -159,6 +159,20 @@ describe("buildImageUrl", () => {
       ).toBeNull();
     });
 
+    it.each([
+      "/api/public/media/cdn-cgi/image/width=10/a.jpg",
+      "/api/public/media//cdn-cgi/trace",
+      "https://evil.example/api/public/media/CDN%2Dcgi/trace",
+      "/api/public/media/%63dn-cgi/trace",
+      // 상대 주소는 URL 로 읽지 않아 점 구간이 남는다. 붙인 뒤에 줄이면 변환 경로 밖으로 나간다.
+      "/api/public/media/../../trace",
+      "/api/public/media/%2e%2e/%2e%2e/trace",
+    ])("Cloudflare 전용 경로를 가리키는 %s 는 null을 반환한다", (src) => {
+      expect(
+        buildCloudflareTransformUrl(src, "https://media.example.com", { width: 640 }),
+      ).toBeNull();
+    });
+
     it("CDN 베이스 URL이 없으면 null을 반환한다", () => {
       expect(
         buildCloudflareTransformUrl(`/api/public/media/${OBJECT_KEY}`, undefined, {

@@ -30,6 +30,7 @@ import RichTextEditor from "@/app/(dashboard)/_components/lazy-rich-text-editor"
 import DateRangeFields from "@/app/(dashboard)/_components/date-range-fields";
 import CoverImageField from "@/app/(dashboard)/_components/media/cover-image-field";
 import DetailImagesField from "@/app/(dashboard)/_components/media/detail-images-field";
+import { withDetailUploadFailureReason } from "@/app/(dashboard)/dashboard/[generationName]/_lib/detail-upload-failure";
 import { readActivityErrorMessage } from "@/app/(dashboard)/dashboard/[generationName]/activities/_components/activity-shared";
 import { formatTimestampToDateInput, validateDateRange } from "@/shared/utils/date-input";
 
@@ -51,7 +52,9 @@ export default function ActivityEditForm({
   const router = useRouter();
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [noticeMessage, setNoticeMessage] = useState<string | null>(initialMessage);
+  const [noticeMessage, setNoticeMessage] = useState<string | null>(() =>
+    withDetailUploadFailureReason(initialMessage, activity.id),
+  );
 
   const [title, setTitle] = useState(activity.title);
   const [description, setDescription] = useState(activity.description);

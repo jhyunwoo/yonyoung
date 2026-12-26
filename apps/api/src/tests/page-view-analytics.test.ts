@@ -53,6 +53,11 @@ describe("resolveAnalyticsRange", () => {
     [{ from: "2026-10-05", to: "2026-10-01" }, "시작일은 종료일보다 늦을 수 없습니다."],
     [{ from: "2024-01-01", to: "2026-01-01" }, "조회 기간은 최대 731일입니다."],
     [{ from: "2026-02-30" }, "from은 YYYY-MM-DD 형식의 실제 날짜여야 합니다."],
+    // 0000년에서 하루씩 거슬러 가면 날짜 문자열이 "-000001-12"로 잘려 더는 늘지 않는다.
+    // 이 값이 통과하면 날짜를 채우는 반복문이 끝나지 않는다.
+    [{ to: "0000-01-15" }, "조회 기간은 2000-01-01 이후여야 합니다."],
+    [{ from: "0000-01-01", to: "0000-01-01" }, "조회 기간은 2000-01-01 이후여야 합니다."],
+    [{ from: "1999-12-31", to: "2000-01-01" }, "조회 기간은 2000-01-01 이후여야 합니다."],
   ])("잘못된 기간 %o 은 400으로 거부한다", (query, message) => {
     expect(() => resolveAnalyticsRange(query, NOW)).toThrow(AppError);
     expect(() => resolveAnalyticsRange(query, NOW)).toThrow(message);
@@ -151,6 +156,9 @@ describe("normalizeReferrerHost", () => {
     ["localhost", "other"],
     ["evil.com/<script>", "other"],
     [`${"a".repeat(250)}.com`, "other"],
+    // 길이 100까지만 저장한다. 익명 요청이 정하는 값이라 행 크기를 묶어 둔다.
+    [`${"a".repeat(96)}.com`, `${"a".repeat(96)}.com`],
+    [`${"a".repeat(97)}.com`, "other"],
   ])("%s → %s", (raw, expected) => {
     expect(normalizeReferrerHost(raw)).toBe(expected);
   });

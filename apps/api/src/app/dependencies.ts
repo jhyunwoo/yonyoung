@@ -48,6 +48,7 @@ import { createD1ViewCountStore } from "../features/page-views/view-counts";
 import type { ViewCountStore } from "../features/page-views/page-view.model";
 import { createD1MultipartUploadStateStore } from "../features/uploads/multipart-state";
 import { createD1UploadReservationStore } from "../features/uploads/upload-reservation";
+import { holdCapacityForDeletedUploads } from "../features/uploads/upload-capacity.service";
 
 export type GetDataService = (c: Context<HonoAppEnv>) => DataService;
 
@@ -183,10 +184,17 @@ export const createDefaultDependencies = (): AppDependencies => ({
   readUploadedUsage: (c, keyPrefix) =>
     readUploadedUsage(resolveR2Bucket(c.env), keyPrefix),
   deleteUnreferencedUploads: async (c, keys) => {
+    const database = resolveD1Database(c.env);
     const deleted = await deleteUnreferencedObjects({
-      database: resolveD1Database(c.env),
+      database,
       bucket: resolveR2Bucket(c.env),
       keys,
+      holdCapacity: (objects) =>
+        holdCapacityForDeletedUploads(
+          createD1UploadReservationStore(database),
+          objects,
+          c.get("actor")?.id ?? null,
+        ),
     });
     // 지운 직후 대시보드 사용량이 캐시된 옛 수치(최대 5분)로 남지 않게 한다.
     if (deleted.length > 0) {

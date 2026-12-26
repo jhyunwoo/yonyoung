@@ -110,7 +110,10 @@ const parseStringArray = (value: string | null): string[] => {
   }
 };
 
-/** 내 동의를 지우고 내 토큰을 폐기하는 문장들. 첫 문장이 지운 동의 수를 센다. */
+/**
+ * 내 동의를 지우고 내 토큰을 폐기하는 문장들. 첫 문장이 지운 동의 수를 센다.
+ * 아직 토큰으로 바꾸지 않은 인가 코드(최대 10분)도 지운다. 남기면 해제한 뒤에 새 토큰을 받을 수 있다.
+ */
 const prepareRevocation = (
   database: ConnectionDatabase,
   userId: string,
@@ -130,6 +133,18 @@ const prepareRevocation = (
       "UPDATE oauth_access_token SET revoked = ? WHERE user_id = ? AND client_id = ? AND revoked IS NULL",
     )
     .bind(now, userId, clientId),
+  database
+    .prepare(
+      `
+      DELETE FROM verification
+      WHERE CASE WHEN json_valid(value) THEN
+        json_extract(value, '$.type') = 'authorization_code'
+        AND json_extract(value, '$.userId') = ?
+        AND json_extract(value, '$.query.client_id') = ?
+      END
+      `,
+    )
+    .bind(userId, clientId),
 ];
 
 /**
@@ -221,7 +236,7 @@ export const createD1McpConnectionStore = (
     // 알 수 없다: 액세스 토큰(JWT)은 저장되지 않고, offline_access 없이 인가한 앱은 리프레시
     // 토큰도 없어 매일 써도 이 값이 동의한 때에 머문다.
     // 상한은 연결된 앱부터 채운다. 등록이 로그인 없이 열려 있어, 최근 순으로만 자르면 새 등록이
-    // 쌓였을 때 실제로 쓰는 앱이 목록에서 밀려난다.
+    // 쌓였을 때 실제로 쓰는 앱이 목록에서 밀려난다. 승인되지 않은 계정의 동의는 연결로 치지 않는다.
     const result = await database
       .prepare(
         `
@@ -243,7 +258,11 @@ export const createD1McpConnectionStore = (
           FROM oauth_client
           ORDER BY
             EXISTS (
-              SELECT 1 FROM oauth_consent WHERE client_id = oauth_client.client_id
+              SELECT 1 FROM oauth_consent
+              JOIN user ON user.id = oauth_consent.user_id
+              WHERE oauth_consent.client_id = oauth_client.client_id
+                AND COALESCE(user.role, 'unverified') <> 'unverified'
+                AND user.deleted_at IS NULL
             ) DESC,
             created_at DESC
           LIMIT ?
