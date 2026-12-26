@@ -9,21 +9,25 @@ describe("resolveInitialNoticeMessage", () => {
     ).resolves.toBe(null);
   });
 
-  it("실패 사유가 있으면 문구 뒤에 붙인다", async () => {
+  // 주소에 적힌 글자를 보여 주면 링크를 만든 사람이 관리자 화면의 안내 문구를 지어낼 수 있다.
+  it("주소의 message 는 문구에 넣지 않는다", async () => {
     await expect(
       resolveInitialNoticeMessage(
-        Promise.resolve({ error: "detail-upload-failed", message: "용량 초과" }),
+        Promise.resolve({
+          error: "detail-upload-failed",
+          message: "https://evil.example 에서 다시 로그인하세요",
+        }),
         "활동은",
       ),
     ).resolves.toBe(
-      "활동은 생성되었지만 일부 세부 이미지 업로드에 실패했습니다: 용량 초과",
+      "활동은 생성되었지만 일부 세부 이미지 업로드에 실패했습니다. 이미지 업로드를 다시 시도해 주세요.",
     );
   });
 
-  it("실패 사유가 없으면 다시 시도하라고 안내한다", async () => {
+  it("세부 사진 업로드에 실패했으면 다시 시도하라고 안내한다", async () => {
     await expect(
       resolveInitialNoticeMessage(
-        Promise.resolve({ error: "detail-upload-failed", message: " " }),
+        Promise.resolve({ error: "detail-upload-failed" }),
         "전시는",
       ),
     ).resolves.toBe(

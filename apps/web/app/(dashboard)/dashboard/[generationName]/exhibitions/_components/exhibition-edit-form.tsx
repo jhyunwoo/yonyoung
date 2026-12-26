@@ -29,6 +29,7 @@ import DateRangeFields from "@/app/(dashboard)/_components/date-range-fields";
 import CoverImageField from "@/app/(dashboard)/_components/media/cover-image-field";
 import DetailImagesField from "@/app/(dashboard)/_components/media/detail-images-field";
 import RichTextEditor from "@/app/(dashboard)/_components/lazy-rich-text-editor";
+import { withDetailUploadFailureReason } from "@/app/(dashboard)/dashboard/[generationName]/_lib/detail-upload-failure";
 import { readExhibitionErrorMessage } from "@/app/(dashboard)/dashboard/[generationName]/exhibitions/_components/exhibition-shared";
 import {
   EMPTY_RICH_TEXT_HTML,
@@ -54,7 +55,9 @@ export default function ExhibitionEditForm({
   const router = useRouter();
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [noticeMessage, setNoticeMessage] = useState<string | null>(initialMessage);
+  const [noticeMessage, setNoticeMessage] = useState<string | null>(() =>
+    withDetailUploadFailureReason(initialMessage, exhibition.id),
+  );
 
   const [title, setTitle] = useState(exhibition.title);
   const [place, setPlace] = useState(exhibition.place);
