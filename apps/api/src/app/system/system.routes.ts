@@ -20,6 +20,7 @@ export type SystemRouteDependencies = Pick<AppDependencies, "resolveActor">;
 
 const API_NAME = "yonyoung-api" as const;
 const PUBLIC_HEALTH_CACHE_MS = 10_000;
+const READINESS_FETCH_SITES = new Set(["same-origin", "none"]);
 const API_VERSION =
   typeof packageJson.version === "string" &&
   packageJson.version.trim().length > 0
@@ -72,7 +73,9 @@ export const registerSystemRoutes = (
   app.openapi(readinessRoute, async (c) => {
     c.header("Cache-Control", "no-store, no-cache, must-revalidate");
     // GET이라 CSRF 검사를 거치지 않지만 D1·R2에 시험용 값을 쓴다. 다른 사이트의 링크로는 돌리지 않는다.
-    if (c.req.header("sec-fetch-site")?.trim().toLowerCase() === "cross-site") {
+    // ac.kr 은 공개 접미사라 학교의 다른 호스트가 모두 same-site 이므로 same-site 도 거절한다.
+    const secFetchSite = c.req.header("sec-fetch-site")?.trim().toLowerCase();
+    if (secFetchSite && !READINESS_FETCH_SITES.has(secFetchSite)) {
       throw AppError.forbidden();
     }
     const actor = await requireAuthenticatedActor(c, dependencies);
