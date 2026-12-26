@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import {
   API_PROXY_BODY_LIMIT_BYTES,
@@ -139,6 +139,27 @@ describe("server/security/request-guards", () => {
     expect((await enforceRequestBodyLimit(understatedLengthRequest, 32))?.status).toBe(
       413,
     );
+  });
+
+  // 본문을 조금 보내고 멈춘 연결이 쌓이면 받은 만큼의 메모리를 계속 붙잡는다.
+  it("gives up on a request body that never finishes", async () => {
+    vi.useFakeTimers();
+    try {
+      const request = new NextRequest("https://app.example.com/api/market/items", {
+        method: "POST",
+        body: new ReadableStream<Uint8Array>({
+          start: (controller) => controller.enqueue(new Uint8Array(8)),
+        }),
+        duplex: "half",
+      });
+
+      const result = enforceRequestBodyLimit(request, 32);
+      await vi.advanceTimersByTimeAsync(30_000);
+
+      expect((await result)?.status).toBe(408);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("preserves an allowed request body for downstream parsing", async () => {
