@@ -179,6 +179,20 @@ describe("MCP 클라이언트 등록 항목", () => {
     expect(registration.status).toBe(400);
     expect(await registration.json()).toMatchObject({ error: "invalid_client_metadata" });
   });
+
+  it.each(['"text"', "[]", "[1]", "1", "null"])(
+    "본문이 객체가 아닌 JSON %s 이면 400으로 거절한다",
+    async (body) => {
+      const registration = await auth.handler(
+        new Request(`${WEB_ORIGIN}/api/auth/oauth2/register`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body,
+        }),
+      );
+      expect(registration.status).toBe(400);
+    },
+  );
 });
 
 describe("MCP 연결 동의", () => {

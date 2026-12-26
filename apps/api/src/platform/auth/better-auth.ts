@@ -91,8 +91,12 @@ const restrictClientRegistration = (body: Record<string, unknown>): void => {
  * 수 있으므로 서버에서도 막는다. 거부(accept: false)는 앱으로 돌아가는 길이라 남겨 둔다.
  */
 const guardOAuthRequest = createAuthMiddleware(async (ctx) => {
-  if (ctx.path === "/oauth2/register" && ctx.body) {
-    restrictClientRegistration(ctx.body as Record<string, unknown>);
+  if (ctx.path === "/oauth2/register") {
+    const body: unknown = ctx.body;
+    // 객체가 아닌 본문은 라이브러리의 스키마가 400으로 거절한다.
+    if (body && typeof body === "object" && !Array.isArray(body)) {
+      restrictClientRegistration(body as Record<string, unknown>);
+    }
     return;
   }
   if (
