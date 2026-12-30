@@ -2802,7 +2802,7 @@ describe("profile upload rate limit", () => {
     const requestProfileUpload = (
       path: string,
       usage: { bytes: number; objectCount: number; complete: boolean },
-      role: "regular_member" | "president" = "regular_member",
+      role: "regular_member" | "manager" | "president" = "regular_member",
     ) => {
       const readUploadedUsage = fn(async () => usage);
       const app = createTestApp({
@@ -2855,15 +2855,18 @@ describe("profile upload rate limit", () => {
       expect((await requestProfileUpload(path, small).response).status).toBe(201);
     });
 
-    // 회장단은 다른 회원의 사진도 자기 이름 아래에 올린다(회원 정보 수정 화면).
-    it("다른 회원의 사진을 대신 올리는 회장단에는 적용하지 않는다", async () => {
-      const { response } = requestProfileUpload(
-        "/api/users/presign/profile",
-        { ...small, bytes: 5 * 1024 * 1024 * 1024 },
-        "president",
-      );
+    // 부장 이상은 다른 회원의 사진도 자기 이름 아래에 올린다(회원 정보 수정 화면).
+    it.each(["president", "manager"] as const)(
+      "다른 회원의 사진을 대신 올리는 %s에게는 적용하지 않는다",
+      async (role) => {
+        const { response } = requestProfileUpload(
+          "/api/users/presign/profile",
+          { ...small, bytes: 5 * 1024 * 1024 * 1024 },
+          role,
+        );
 
-      expect((await response).status).toBe(201);
-    });
+        expect((await response).status).toBe(201);
+      },
+    );
   });
 });

@@ -8,7 +8,12 @@ import type {
   ApiUser,
 } from "@yonyoung/contracts";
 import { buildMemberDisplayName } from "@/features/auth/model/display-name";
-import { buildMemberRoleLabel } from "@/features/auth/model/member-role-label";
+import {
+  buildMemberRoleLabel,
+  canManageMember,
+  isExecutiveRole,
+  type MemberViewer,
+} from "@/features/auth/model/member-role-label";
 import AuditHistoryPanel from "@/app/(dashboard)/_components/audit-history-panel";
 import MemberFullInfoList from "@/app/(dashboard)/_components/members/member-full-info-list";
 import MemberProfileHeader from "@/app/(dashboard)/_components/members/member-profile-header";
@@ -25,8 +30,7 @@ type MemberDetailClientProps = {
   initialFullUser: ApiUser | null;
   generationNamesById: Record<string, string>;
   generations: ApiGeneration[];
-  isSelf: boolean;
-  canEdit: boolean;
+  viewer: MemberViewer;
 };
 
 export default function MemberDetailClient({
@@ -35,8 +39,7 @@ export default function MemberDetailClient({
   initialFullUser,
   generationNamesById,
   generations,
-  isSelf,
-  canEdit,
+  viewer,
 }: MemberDetailClientProps) {
   const [summary, setSummary] = useState(initialSummary);
   const [fullUser, setFullUser] = useState(initialFullUser);
@@ -47,7 +50,8 @@ export default function MemberDetailClient({
   const displayName = buildMemberDisplayName(currentUserLike);
   const roleLabel = buildMemberRoleLabel(currentUserLike.role);
   const showsFullDetails = Boolean(fullUser);
-  const canInlineEdit = canEdit && Boolean(fullUser);
+  const isSelf = viewer.id === currentUserLike.id;
+  const canInlineEdit = canManageMember(viewer, currentUserLike) && Boolean(fullUser);
 
   return (
     <div className="px-4 py-6 md:px-8 md:py-8">
@@ -87,6 +91,7 @@ export default function MemberDetailClient({
             <MemberEditForm
               user={fullUser}
               generations={generations}
+              viewerRole={viewer.role}
               inline
               onCancel={() => setIsEditing(false)}
               onSaved={(updated) => {
@@ -136,8 +141,8 @@ export default function MemberDetailClient({
           )}
         </section>
 
-        {/* 사용자 변경 이력은 사용자를 수정할 수 있는 역할(회장·부회장)만 조회할 수 있다. */}
-        {fullUser && canEdit ? (
+        {/* 사용자 변경 이력은 멤버를 관리하는 역할(부장 이상)만 조회할 수 있다. */}
+        {fullUser && isExecutiveRole(viewer.role) ? (
           <AuditHistoryPanel resourceType="user" resourceId={fullUser.id} />
         ) : null}
       </div>

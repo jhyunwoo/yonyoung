@@ -1,8 +1,9 @@
 import {
   canAssignRole,
+  isManagerLikeRole,
   normalizeRole,
 } from "../../shared/authorization/policy";
-import type { Actor, Role } from "../../shared/authorization/types";
+import type { Role } from "../../shared/authorization/types";
 import { AppError } from "../../shared/errors/AppError";
 import {
   extractIssuedObjectKeys,
@@ -31,7 +32,7 @@ export const readOwnUploadKeys = (
 
 /**
  * 본인 수정에서 남이 올린 파일의 주소를 새로 넣었는지. 회원 행에 적힌 키는 쓰는 중인 파일로 세므로
- * 남의 키를 적어 두면 관리자가 지운 파일이 계속 공개된다. 회장단이 대신 올려 준 기존 사진은 허용한다.
+ * 남의 키를 적어 두면 관리자가 지운 파일이 계속 공개된다. 운영진이 대신 올려 준 기존 사진은 허용한다.
  */
 export const addsForeignUploadKey = (
   actorId: string,
@@ -53,8 +54,11 @@ export const addsForeignUploadKey = (
   );
 };
 
-export const canReadAllUsers = (role: string): boolean =>
-  role === "president" || role === "vice_president";
+export const canReadAllUsers = (role: Role): boolean =>
+  isManagerLikeRole(role);
+
+/** 부장은 본인의 역할과 기수를 바꾸지 못한다. 본인 정보는 프로필 수정으로만 고친다. */
+export const canManageOwnAccount = (role: Role): boolean => role !== "manager";
 
 type UserUrlFields = {
   image: string | null;
@@ -92,7 +96,7 @@ export const canManageTargetUser = (
   },
 ): boolean => {
   if (actor.id === targetUser.id) {
-    return true;
+    return canManageOwnAccount(actor.role);
   }
 
   return (
@@ -110,24 +114,3 @@ export const assertPresidentRemains = (input: {
     throw AppError.badRequest("회장 권한은 최소 1명 이상 유지되어야 합니다.");
   }
 };
-
-/** 행위자가 맡은 기수 id 모음(`generationIds`와 `generationId`). */
-export const readActorGenerationIdSet = (
-  actor: Pick<Actor, "generationId" | "generationIds">,
-): Set<string> => {
-  const actorGenerationIdSet = new Set(actor.generationIds ?? []);
-  if (actor.generationId) {
-    actorGenerationIdSet.add(actor.generationId);
-  }
-  return actorGenerationIdSet;
-};
-
-/** 대상 회원의 기수 id. `generationIds`가 비어 있으면 `generationId`로 대신한다. */
-export const readTargetGenerationIds = (
-  target: Pick<UserEntity, "generationId" | "generationIds">,
-): string[] =>
-  (target.generationIds?.length ?? 0) > 0
-    ? (target.generationIds ?? [])
-    : target.generationId
-      ? [target.generationId]
-      : [];

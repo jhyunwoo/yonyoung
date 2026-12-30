@@ -43,6 +43,13 @@ describe("authorization policy",() => {
     expect(can("manager", "site_setting", "update")).toBe(false);
   });
 
+  it("부장은 멤버를 수정할 수 있지만 삭제할 수 없다", () => {
+    expect(can("manager", "user", "read")).toBe(true);
+    expect(can("manager", "user", "update")).toBe(true);
+    expect(can("manager", "user", "delete")).toBe(false);
+    expect(can("manager", "generation", "update")).toBe(false);
+  });
+
   it("정회원은 user 일반 조회 권한이 있다",() => {
     expect(can("regular_member", "user", "read")).toBe(true);
   });

@@ -10,10 +10,7 @@ import {
 } from "@/features/dashboard/server/admin-read-service";
 import { decodeMemberId } from "@/features/dashboard/model/decode-member-id";
 import { buildMemberGenerationNamesById } from "@/features/dashboard/model/member-directory";
-import {
-  canEditMemberProfile,
-  isExecutiveRole,
-} from "@/features/auth/model/member-role-label";
+import { isExecutiveRole } from "@/features/auth/model/member-role-label";
 import AdminReadErrorNotice from "@/app/(dashboard)/_components/admin-read-error";
 import { requireDashboardGeneration } from "@/app/(dashboard)/dashboard/[generationName]/_lib/resolve-generation";
 import MemberDetailClient from "@/app/(dashboard)/dashboard/[generationName]/members/[memberId]/member-detail-client";
@@ -115,8 +112,7 @@ export default async function GenerationMemberDetailPage({
       initialFullUser={fullUser}
       generationNamesById={generationNamesById}
       generations={generationsResult.ok ? generationsResult.data : []}
-      isSelf={isSelf}
-      canEdit={canEditMemberProfile(viewerRole)}
+      viewer={{ id: viewerId, role: viewerRole }}
     />
   );
 }

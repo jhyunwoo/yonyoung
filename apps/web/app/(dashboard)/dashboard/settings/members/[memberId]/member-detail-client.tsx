@@ -4,7 +4,11 @@ import { useState } from "react";
 import Link from "next/link";
 import type { ApiGeneration, ApiUser } from "@yonyoung/contracts";
 import { buildMemberDisplayName } from "@/features/auth/model/display-name";
-import { buildMemberRoleLabel } from "@/features/auth/model/member-role-label";
+import {
+  buildMemberRoleLabel,
+  canManageMember,
+  type MemberViewer,
+} from "@/features/auth/model/member-role-label";
 import MemberFullInfoList, {
   MemberInfoItem,
 } from "@/app/(dashboard)/_components/members/member-full-info-list";
@@ -17,7 +21,7 @@ type MemberDetailClientProps = {
   initialUser: ApiUser;
   generations: ApiGeneration[];
   generationNamesById: Record<string, string>;
-  canEdit: boolean;
+  viewer: MemberViewer;
 };
 
 export default function MemberDetailClient({
@@ -25,13 +29,14 @@ export default function MemberDetailClient({
   initialUser,
   generations,
   generationNamesById,
-  canEdit,
+  viewer,
 }: MemberDetailClientProps) {
   const [user, setUser] = useState(initialUser);
   const [isEditing, setIsEditing] = useState(false);
 
   const displayName = buildMemberDisplayName(user);
   const roleLabel = buildMemberRoleLabel(user.role);
+  const canEdit = canManageMember(viewer, user);
 
   return (
     <div className="px-4 py-6 md:px-8 md:py-8">
@@ -65,6 +70,7 @@ export default function MemberDetailClient({
             <MemberEditForm
               user={user}
               generations={generations}
+              viewerRole={viewer.role}
               inline
               onCancel={() => setIsEditing(false)}
               onSaved={(updated) => {

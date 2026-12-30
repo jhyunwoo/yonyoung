@@ -13,6 +13,8 @@ import { readMemberGenerationNames } from "@/features/dashboard/model/member-dir
 type MemberCardProps = {
   user: ApiUser;
   generationNamesById: Record<string, string>;
+  /** 이 멤버의 역할을 바꿀 수 있는지. 바꿀 수 없으면 선택 버튼을 그리지 않는다. */
+  isSelectable: boolean;
   isSelected: boolean;
   isBulkUpdating: boolean;
   onToggle: (userId: string) => void;
@@ -23,6 +25,7 @@ type MemberCardProps = {
 const MemberCard = memo(function MemberCard({
   user,
   generationNamesById,
+  isSelectable,
   isSelected,
   isBulkUpdating,
   onToggle,
@@ -83,16 +86,18 @@ const MemberCard = memo(function MemberCard({
             </div>
           </Link>
 
-          <button
-            type="button"
-            aria-pressed={isSelected}
-            onClick={() => onToggle(user.id)}
-            disabled={isBulkUpdating}
-            data-testid={`settings-members-select-${user.id}`}
-            className={`inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-xs font-semibold transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 ${neutralBadgeClass}`}
-          >
-            {isSelected ? "선택됨" : "선택"}
-          </button>
+          {isSelectable ? (
+            <button
+              type="button"
+              aria-pressed={isSelected}
+              onClick={() => onToggle(user.id)}
+              disabled={isBulkUpdating}
+              data-testid={`settings-members-select-${user.id}`}
+              className={`inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-xs font-semibold transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 ${neutralBadgeClass}`}
+            >
+              {isSelected ? "선택됨" : "선택"}
+            </button>
+          ) : null}
         </div>
 
         <Link
@@ -132,7 +137,11 @@ const MemberCard = memo(function MemberCard({
 
           <div className="mt-4 flex items-center justify-between gap-3">
             <span className={`text-xs font-semibold ${secondaryTextClass}`}>
-              {isSelected ? "권한 변경 대상에 포함됨" : "선택 후 일괄 작업 가능"}
+              {!isSelectable
+                ? "권한을 바꿀 수 없음"
+                : isSelected
+                  ? "권한 변경 대상에 포함됨"
+                  : "선택 후 일괄 작업 가능"}
             </span>
             <span className="text-xs font-semibold underline-offset-4 hover:underline">
               상세 보기

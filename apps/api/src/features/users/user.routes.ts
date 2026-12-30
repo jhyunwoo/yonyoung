@@ -29,7 +29,11 @@ import {
 } from "./user.contract";
 import { ApiUserIdParamSchema } from "../../shared/openapi/common.contract";
 import { AppError } from "../../shared/errors/AppError";
-import { canReadAllUsers, sanitizeUserUrlFields } from "./user.policy";
+import {
+  canManageOwnAccount,
+  canReadAllUsers,
+  sanitizeUserUrlFields,
+} from "./user.policy";
 import {
   bulkUpdateRole,
   deleteUser,
@@ -275,7 +279,9 @@ export const registerUserRoutes = (
     const params = readValidated(c, "param", ApiUserIdParamSchema);
 
     const isSelf = actor.id === params.id;
-    const isAdminLike = can(actor.role, "user", "update");
+    const isAdminLike =
+      can(actor.role, "user", "update") &&
+      (!isSelf || canManageOwnAccount(actor.role));
     const dataService = dependencies.getDataService(c);
     const ports: UserServicePorts = {
       ...buildServicePorts(c),
@@ -291,7 +297,7 @@ export const registerUserRoutes = (
       return ok(c, await updateUserAsAdmin(ports, actor, params.id, body.data));
     }
 
-    // 사용자 관리 권한이 없는 역할(부장·회원 계열·미인증)은 본인 프로필 필드만 수정할 수 있다.
+    // 부장·회원 계열·미인증은 본인 프로필 필드만 수정할 수 있다.
     // 부장도 대시보드 프로필 화면을 쓰므로 여기서 막으면 저장이 403으로 실패한다.
     if (isSelf) {
       await enforceOwnProfileUpdateRateLimit(c, actor.id);

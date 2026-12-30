@@ -696,12 +696,17 @@ describe("user routes additional coverage",() => {
     expect(countUsersByRole).toHaveBeenCalledWith("president");
   });
 
-  it("bulk-role 요청에서 manager는 403을 반환한다", async () => {
-    const bulkUpdateUsersRole = fn(async () => []);
+  it("bulk-role 권한 일괄 변경은 manager에게 부장 역할까지 허용된다", async () => {
+    const bulkUpdateUsersRole = fn(async () => [
+      createUser({ id: IDs.member, role: "manager" }),
+    ]);
     const app = createTestApp({
       actor: createActor("manager", IDs.manager),
       dataService: createDataServiceMock({
-        listUsers: fn(async () => [createUser({ id: IDs.member, role: "regular_member" })]),
+        listUsersByIds: fn(async () => [
+          createUser({ id: IDs.member, role: "unverified" }),
+        ]),
+        countUsersByRole: fn(async () => 1),
         bulkUpdateUsersRole,
       }),
     });
@@ -709,15 +714,109 @@ describe("user routes additional coverage",() => {
     const response = await app.request("/api/users/bulk-role", {
       method: "PATCH",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        userIds: [IDs.member],
-        role: "regular_member",
+      body: JSON.stringify({ userIds: [IDs.member], role: "manager" }),
+    });
+
+    expect(response.status).toBe(200);
+    expect(bulkUpdateUsersRole).toHaveBeenCalledWith({
+      userIds: [IDs.member],
+      role: "manager",
+    });
+  });
+
+  it("bulk-role 요청에서 manager는 부회장 역할을 줄 수 없다", async () => {
+    const bulkUpdateUsersRole = fn(async () => [
+      createUser({ id: IDs.member, role: "vice_president" }),
+    ]);
+    const app = createTestApp({
+      actor: createActor("manager", IDs.manager),
+      dataService: createDataServiceMock({
+        listUsersByIds: fn(async () => [
+          createUser({ id: IDs.member, role: "unverified" }),
+        ]),
+        countUsersByRole: fn(async () => 1),
+        bulkUpdateUsersRole,
       }),
+    });
+
+    const response = await app.request("/api/users/bulk-role", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ userIds: [IDs.member], role: "vice_president" }),
     });
 
     expect(response.status).toBe(403);
     await expectErrorCode(response, "FORBIDDEN");
     expect(bulkUpdateUsersRole).not.toHaveBeenCalled();
+  });
+
+  it("bulk-role 요청에서 manager는 다른 부장을 대상으로 변경할 수 없다", async () => {
+    const bulkUpdateUsersRole = fn(async () => [
+      createUser({ id: IDs.member, role: "regular_member" }),
+    ]);
+    const app = createTestApp({
+      actor: createActor("manager", IDs.manager),
+      dataService: createDataServiceMock({
+        listUsersByIds: fn(async () => [
+          createUser({ id: IDs.member, role: "unverified" }),
+          createUser({ id: IDs.otherUser, role: "manager" }),
+        ]),
+        countUsersByRole: fn(async () => 1),
+        bulkUpdateUsersRole,
+      }),
+    });
+
+    const response = await app.request("/api/users/bulk-role", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ userIds: [IDs.member, IDs.otherUser], role: "regular_member" }),
+    });
+
+    expect(response.status).toBe(403);
+    await expectErrorCode(response, "FORBIDDEN");
+    expect(bulkUpdateUsersRole).not.toHaveBeenCalled();
+  });
+
+  it("bulk-role 요청에서 manager는 본인 역할을 바꿀 수 없다", async () => {
+    const bulkUpdateUsersRole = fn(async () => [
+      createUser({ id: IDs.member, role: "regular_member" }),
+    ]);
+    const app = createTestApp({
+      actor: createActor("manager", IDs.manager),
+      dataService: createDataServiceMock({
+        listUsersByIds: fn(async () => [
+          createUser({ id: IDs.member, role: "unverified" }),
+          createUser({ id: IDs.manager, role: "manager" }),
+        ]),
+        countUsersByRole: fn(async () => 1),
+        bulkUpdateUsersRole,
+      }),
+    });
+
+    const response = await app.request("/api/users/bulk-role", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ userIds: [IDs.member, IDs.manager], role: "regular_member" }),
+    });
+
+    expect(response.status).toBe(403);
+    await expectErrorCode(response, "FORBIDDEN");
+    expect(bulkUpdateUsersRole).not.toHaveBeenCalled();
+  });
+
+  it("manager는 다른 사용자도 본인도 삭제할 수 없다", async () => {
+    const deleteUser = fn(async () => true);
+    const app = createTestApp({
+      actor: createActor("manager", IDs.manager),
+      dataService: createDataServiceMock({ deleteUser }),
+    });
+
+    for (const id of [IDs.member, IDs.manager]) {
+      const response = await app.request(`/api/users/${id}`, { method: "DELETE" });
+      expect(response.status).toBe(403);
+      await expectErrorCode(response, "FORBIDDEN");
+    }
+    expect(deleteUser).not.toHaveBeenCalled();
   });
 
   it("bulk-role 요청에서 회장은 다른 회장 권한을 변경할 수 없어 403을 반환한다", async () => {
@@ -908,7 +1007,7 @@ describe("user routes additional coverage",() => {
     });
   });
 
-  it("resource-history 조회에서 manager는 403을 반환한다", async () => {
+  it("resource-history 조회는 manager에게도 허용된다", async () => {
     const listUserResourceHistory = fn(async () => ({
       items: [],
       page: 1,
@@ -918,6 +1017,28 @@ describe("user routes additional coverage",() => {
     }));
     const app = createTestApp({
       actor: createActor("manager", IDs.manager),
+      dataService: createDataServiceMock({
+        getUserById: fn(async () => createUser({ id: IDs.member })),
+        listUserResourceHistory,
+      }),
+    });
+
+    const response = await app.request(`/api/users/${IDs.member}/resource-history`);
+
+    expect(response.status).toBe(200);
+    expect(listUserResourceHistory).toHaveBeenCalledTimes(1);
+  });
+
+  it("resource-history 조회에서 부원은 403을 반환한다", async () => {
+    const listUserResourceHistory = fn(async () => ({
+      items: [],
+      page: 1,
+      pageSize: 10,
+      total: 0,
+      totalPages: 0,
+    }));
+    const app = createTestApp({
+      actor: createActor("regular_member", IDs.member),
       dataService: createDataServiceMock({
         listUserResourceHistory,
       }),

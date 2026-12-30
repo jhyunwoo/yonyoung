@@ -499,7 +499,7 @@ export const MCP_TOOL_CATALOG = [
     name: "member_list",
     title: "멤버 목록",
     description:
-      "멤버 목록을 조회합니다. 회장단은 전체, 부장은 같은 기수 멤버, 부원은 본인만 보입니다.",
+      "멤버 목록을 조회합니다. 부장 이상은 전체, 부원은 본인만 보입니다.",
     category: "members",
     exposure: can(["user", "read"]),
     readOnly: true,
@@ -522,7 +522,7 @@ export const MCP_TOOL_CATALOG = [
     title: "멤버 작업 이력",
     description: "멤버가 만들거나 수정한 콘텐츠 이력을 조회합니다.",
     category: "members",
-    exposure: leadership,
+    exposure: managerLike,
     readOnly: true,
     destructive: false,
     examplePrompt: "이 멤버가 최근에 뭘 수정했어?",
@@ -531,7 +531,7 @@ export const MCP_TOOL_CATALOG = [
     name: "member_update",
     title: "멤버 정보 수정",
     description:
-      "멤버의 프로필, 역할, 기수를 수정합니다. 나보다 서열이 같거나 높은 사람은 수정할 수 없고, 마지막 회장은 강등할 수 없습니다. 회장·부회장 임명은 대시보드에서만 할 수 있습니다. 역할을 바꾸기 전에 사용자에게 꼭 확인하세요.",
+      "멤버의 프로필, 역할, 기수를 수정합니다. 나보다 서열이 같거나 높은 사람은 수정할 수 없고, 마지막 회장은 강등할 수 없습니다. 부장은 본인의 역할과 기수를 바꿀 수 없습니다. 회장·부회장 임명은 대시보드에서만 할 수 있습니다. 역할을 바꾸기 전에 사용자에게 꼭 확인하세요.",
     category: "members",
     exposure: can(["user", "update"]),
     readOnly: false,

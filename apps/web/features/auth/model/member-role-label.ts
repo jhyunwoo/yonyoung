@@ -1,3 +1,6 @@
+import { normalizeLegacyRole, ROLE_LEVELS } from "@yonyoung/contracts/auth-roles";
+import { isPresidentOrVicePresidentRole } from "@/features/auth/model/auth-shared";
+
 export const buildMemberRoleLabel = (role: string | null): string => {
   switch (role) {
     case "president":
@@ -23,6 +26,23 @@ export const isExecutiveRole = (role: string | null): boolean => {
   return role === "president" || role === "vice_president" || role === "manager";
 };
 
-export const canEditMemberProfile = (role: string | null): boolean => {
-  return role === "president" || role === "vice_president";
+/** 화면을 보는 사람. 멤버를 고칠 수 있는지 판단할 때 쓴다. */
+export type MemberViewer = { id: string; role: string | null };
+
+/**
+ * 멤버의 정보·역할·기수를 고칠 수 있는지. API의 `canManageTargetUser`와 같은 규칙이다.
+ * 본인보다 서열이 낮은 사람만 고칠 수 있고, 본인은 회장단만 이 화면에서 고친다.
+ */
+export const canManageMember = (
+  viewer: MemberViewer,
+  target: { id: string; role: string | null },
+): boolean => {
+  if (viewer.id === target.id) {
+    return isPresidentOrVicePresidentRole(viewer.role);
+  }
+  return (
+    isExecutiveRole(viewer.role) &&
+    ROLE_LEVELS[normalizeLegacyRole(target.role)] <
+      ROLE_LEVELS[normalizeLegacyRole(viewer.role)]
+  );
 };

@@ -5,7 +5,11 @@ import type { ApiGeneration, ApiUser } from "@yonyoung/contracts";
 import { readErrorMessage } from "@/shared/http/read-error-message";
 import { adminResourceApi } from "@/features/dashboard/client/admin-api";
 import { type BulkMemberRoleValue } from "@/features/dashboard/model/member-role-options";
-import { buildMemberRoleLabel } from "@/features/auth/model/member-role-label";
+import {
+  buildMemberRoleLabel,
+  canManageMember,
+  type MemberViewer,
+} from "@/features/auth/model/member-role-label";
 import {
   buildMemberDirectoryFilterOptions,
   buildMemberGenerationNamesById,
@@ -36,6 +40,7 @@ const ERROR_FALLBACK_MESSAGE =
   "전체 멤버 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.";
 
 type MembersGridProps = {
+  viewer: MemberViewer;
   initialUsers: ApiUser[];
   generations: ApiGeneration[];
 };
@@ -44,7 +49,11 @@ type MembersGridProps = {
  * 목록 자체는 서버 컴포넌트가 읽어서 넘겨준다.
  * 이 컴포넌트에는 검색/필터/선택/일괄 변경처럼 사용자 상호작용으로만 바뀌는 상태만 남긴다.
  */
-export default function MembersGrid({ initialUsers, generations }: MembersGridProps) {
+export default function MembersGrid({
+  viewer,
+  initialUsers,
+  generations,
+}: MembersGridProps) {
   const confirm = useConfirm();
   const [users, setUsers] = useState<ApiUser[]>(initialUsers);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -74,6 +83,8 @@ export default function MembersGrid({ initialUsers, generations }: MembersGridPr
       }),
     [deferredQuery, filters.college, filters.department, filters.generationId, users],
   );
+  // 고칠 수 없는 멤버가 한 명이라도 섞이면 API가 일괄 변경을 통째로 거절하므로 선택에서 뺀다.
+  const selectableUsers = filteredUsers.filter((user) => canManageMember(viewer, user));
   const selectedUserIdSet = useMemo(() => new Set(selectedUserIds), [selectedUserIds]);
   const selection = useMemo(
     () =>
@@ -100,7 +111,7 @@ export default function MembersGrid({ initialUsers, generations }: MembersGridPr
     setSelectedUserIds((previous) =>
       addVisibleUserIds(
         previous,
-        filteredUsers.map((user) => user.id),
+        selectableUsers.map((user) => user.id),
       ),
     );
     clearMessages();
@@ -174,7 +185,7 @@ export default function MembersGrid({ initialUsers, generations }: MembersGridPr
         selection={selection}
         selectedRole={selectedRole}
         isBulkUpdating={isBulkUpdating}
-        canSelectVisible={filteredUsers.length > 0}
+        canSelectVisible={selectableUsers.length > 0}
         onRoleChange={(role) => {
           setSelectedRole(role);
           clearMessages();
@@ -210,6 +221,7 @@ export default function MembersGrid({ initialUsers, generations }: MembersGridPr
               key={user.id}
               user={user}
               generationNamesById={generationNamesById}
+              isSelectable={canManageMember(viewer, user)}
               isSelected={selectedUserIdSet.has(user.id)}
               isBulkUpdating={isBulkUpdating}
               onToggle={handleToggleUser}

@@ -107,10 +107,14 @@ const users: ApiUser[] = [
 
 describe("MembersGrid", () => {
   // 초기 목록은 서버 컴포넌트가 읽어 props로 내려준다.
-  const renderGrid = () =>
+  const renderGrid = (
+    viewer = { id: "viewer", role: "president" },
+    initialUsers: ApiUser[] = users,
+  ) =>
     render(
       <MembersGrid
-        initialUsers={users.map((user) => ({ ...user }))}
+        viewer={viewer}
+        initialUsers={initialUsers.map((user) => ({ ...user }))}
         generations={generations.map((generation) => ({ ...generation }))}
       />,
     );
@@ -197,6 +201,37 @@ describe("MembersGrid", () => {
     expect(
       within(screen.getByTestId("settings-members-card-user-1")).getByText("부장"),
     ).toBeInTheDocument();
+  });
+
+  it("lets a manager select only the members they can manage", async () => {
+    renderGrid({ id: "me", role: "manager" }, [
+      ...users,
+      createUser({ id: "me", name: "me", email: "me@example.com", role: "manager" }),
+      createUser({
+        id: "leader",
+        name: "leader",
+        email: "leader@example.com",
+        role: "president",
+      }),
+    ]);
+
+    for (const id of ["me", "leader"]) {
+      expect(screen.queryByTestId(`settings-members-select-${id}`)).toBeNull();
+      expect(screen.getByTestId(`settings-members-open-${id}`)).toBeInTheDocument();
+    }
+
+    fireEvent.click(screen.getByTestId("settings-members-select-visible-users"));
+    expect(screen.getByTestId("settings-members-selection-summary")).toHaveTextContent(
+      "선택된 멤버 3명",
+    );
+  });
+
+  it("disables select-all when no visible member can be managed", () => {
+    renderGrid({ id: "me", role: "manager" }, [
+      createUser({ id: "me", name: "me", email: "me@example.com", role: "manager" }),
+    ]);
+
+    expect(screen.getByTestId("settings-members-select-visible-users")).toBeDisabled();
   });
 
   it("keeps selection when bulk role update fails", async () => {

@@ -1,6 +1,7 @@
 import {
   isMemberLikeRoleValue,
   normalizeLegacyRole,
+  ROLE_LEVELS,
 } from "@yonyoung/contracts/auth-roles";
 import { type Action, type Resource, type Role } from "./types";
 
@@ -27,16 +28,6 @@ const noAccess = {
   delete: false,
 } as const;
 
-const roleLevel: Record<Role, number> = {
-  unverified: 0,
-  new_member: 1,
-  associate_member: 1,
-  regular_member: 1,
-  manager: 2,
-  vice_president: 3,
-  president: 4,
-};
-
 /**
  * 역할 문자열을 내부 권한 역할로 정규화한다.
  * 알 수 없는 값은 보수적으로 "unverified"로 처리한다.
@@ -50,7 +41,7 @@ export const canAssignRole = (
   targetRoleRaw: string | null | undefined,
 ): boolean => {
   const targetRole = normalizeRole(targetRoleRaw);
-  return roleLevel[targetRole] <= roleLevel[actorRole];
+  return ROLE_LEVELS[targetRole] <= ROLE_LEVELS[actorRole];
 };
 
 export const isMemberLikeRole = (role: Role): boolean => {
@@ -59,7 +50,7 @@ export const isMemberLikeRole = (role: Role): boolean => {
 
 /** 관리자, 부회장, 회장 역할인지 확인한다. */
 export const isManagerLikeRole = (role: Role): boolean => {
-  return roleLevel[role] >= roleLevel.manager;
+  return ROLE_LEVELS[role] >= ROLE_LEVELS.manager;
 };
 
 const permissionMatrix: PermissionMatrix = {
@@ -84,7 +75,7 @@ const permissionMatrix: PermissionMatrix = {
     activity: { create: true, read: true, update: true, delete: true },
     exhibition: { create: true, read: true, update: true, delete: false },
     linktree: { create: true, read: true, update: true, delete: true },
-    user: { ...readOnly },
+    user: { ...readOnly, update: true },
     site_setting: { ...readOnly },
   },
   new_member: {

@@ -24,8 +24,6 @@ import {
   assertPresidentRemains,
   canManageTargetUser,
   canReadAllUsers,
-  readActorGenerationIdSet,
-  readTargetGenerationIds,
   addsForeignUploadKey,
   readOwnUploadKeys,
   readUserUploadValues,
@@ -41,7 +39,6 @@ export type UserServicePorts = {
     UserRepository,
     | "listUsers"
     | "listUsersByIds"
-    | "listUsersByGenerationIds"
     | "countUsersByRole"
     | "getUserById"
     | "updateUser"
@@ -61,19 +58,6 @@ export const listVisibleUsers = async (
     return data.map(sanitizeUserUrlFields);
   }
 
-  if (actor.role === "manager") {
-    const actorGenerationIdSet = readActorGenerationIdSet(actor);
-
-    if (actorGenerationIdSet.size === 0) {
-      return [];
-    }
-
-    const data = await ports
-      .getData()
-      .listUsersByGenerationIds(Array.from(actorGenerationIdSet));
-    return data.map(sanitizeUserUrlFields);
-  }
-
   if (isMemberLikeRole(actor.role)) {
     const me = await ports.getData().getUserById(actor.id);
     if (!me) {
@@ -90,26 +74,13 @@ export const getVisibleUser = async (
   actor: Actor,
   id: string,
 ) => {
-  const isSelf = actor.id === id;
-  if (!canReadAllUsers(actor.role) && actor.role !== "manager" && !isSelf) {
+  if (!canReadAllUsers(actor.role) && actor.id !== id) {
     throw AppError.forbidden();
   }
 
   const data = await ports.getData().getUserById(id);
   if (!data) {
     throw AppError.notFound();
-  }
-
-  if (actor.role === "manager" && !isSelf) {
-    const actorGenerationIdSet = readActorGenerationIdSet(actor);
-    if (
-      actorGenerationIdSet.size === 0 ||
-      !readTargetGenerationIds(data).some((generationId) =>
-        actorGenerationIdSet.has(generationId),
-      )
-    ) {
-      throw AppError.forbidden();
-    }
   }
 
   return sanitizeUserUrlFields(data);
