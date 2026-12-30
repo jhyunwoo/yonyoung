@@ -8,7 +8,7 @@ import {
 } from "@/features/dashboard/server/admin-read-service";
 import { decodeMemberId } from "@/features/dashboard/model/decode-member-id";
 import { buildMemberGenerationNamesById } from "@/features/dashboard/model/member-directory";
-import { canEditMemberProfile } from "@/features/auth/model/member-role-label";
+import { resolveProfileUserId } from "@/features/auth/server/read-editable-profile-data";
 import AdminReadErrorNotice from "@/app/(dashboard)/_components/admin-read-error";
 import MemberDetailClient from "@/app/(dashboard)/dashboard/settings/members/[memberId]/member-detail-client";
 
@@ -41,9 +41,10 @@ export default async function SettingsMemberDetailPage({
     notFound();
   }
 
-  const [userResult, generationsResult] = await Promise.all([
+  const [userResult, generationsResult, profile] = await Promise.all([
     getAdminUserById(memberId),
     listAdminGenerations(),
+    serverAuthGuard.getCurrentUserProfile(session),
   ]);
 
   if (!userResult.ok) {
@@ -59,7 +60,10 @@ export default async function SettingsMemberDetailPage({
       initialUser={userResult.data}
       generations={generationsResult.data}
       generationNamesById={buildMemberGenerationNamesById(generationsResult.data)}
-      canEdit={canEditMemberProfile(session.user.role ?? null)}
+      viewer={{
+        id: resolveProfileUserId(profile, session.user.id),
+        role: session.user.role ?? null,
+      }}
     />
   );
 }

@@ -256,26 +256,26 @@ describe("RBAC routes",() => {
     expect(getUserById).toHaveBeenCalledWith(IDs.member);
   });
 
-  it("운영진은 본인 소속 기수 사용자 목록만 조회할 수 있다",async () => {
-    const listUsersByGenerationIds = vi.fn(async () => [
+  it("부장은 모든 기수의 사용자 목록을 조회한다", async () => {
+    const listUsers = vi.fn(async () => [
       createUser(IDs.member, "regular_member", IDs.generation),
-      createUser(IDs.manager, "manager", IDs.generation),
+      createUser(IDs.otherUser, "regular_member", IDs.otherGeneration),
+      createUser(IDs.president, "president", null),
     ]);
     const app = createTestApp({
       actor: createActor("manager", IDs.manager, IDs.generation),
-      dataService: createDataServiceMock({
-        listUsersByGenerationIds,
-      }),
+      dataService: createDataServiceMock({ listUsers }),
     });
 
     const response = await app.request("/api/users");
     expect(response.status).toBe(200);
 
     const body = (await response.json()) as { data: UserEntity[] };
-    expect(body.data).toHaveLength(2);
-    expect(body.data.map((user) => user.id)).toEqual([IDs.member, IDs.manager]);
-    expect(listUsersByGenerationIds).toHaveBeenCalledTimes(1);
-    expect(listUsersByGenerationIds).toHaveBeenCalledWith([IDs.generation]);
+    expect(body.data.map((user) => user.id)).toEqual([
+      IDs.member,
+      IDs.otherUser,
+      IDs.president,
+    ]);
   });
 
   it("부원은 다른 사용자 상세 조회가 불가하다",async () => {
@@ -299,7 +299,7 @@ describe("RBAC routes",() => {
     expect(response.status).toBe(200);
   });
 
-  it("운영진은 본인 기수 외 사용자 상세 조회가 불가하다",async () => {
+  it("부장은 다른 기수 사용자의 상세 정보도 조회한다",async () => {
     const app = createTestApp({
       actor: createActor("manager", IDs.manager, IDs.generation),
       dataService: createDataServiceMock({
@@ -310,7 +310,7 @@ describe("RBAC routes",() => {
     });
 
     const response = await app.request(`/api/users/${IDs.otherUser}`);
-    expect(response.status).toBe(403);
+    expect(response.status).toBe(200);
   });
 
   it("운영진은 본인 기수 사용자 상세 조회가 가능하다",async () => {
@@ -585,7 +585,7 @@ describe("RBAC routes",() => {
     expect(response.status).toBe(403);
   });
 
-  it("부장은 본인 프로필을 저장할 수 있지만 역할은 바꿀 수 없다",async () => {
+  it("부장은 본인 프로필을 저장할 수 있지만 역할과 기수는 바꿀 수 없다",async () => {
     const updateUser = vi.fn(async () => createUser(IDs.manager, "manager"));
     const app = createTestApp({
       actor: createActor("manager", IDs.manager),
@@ -620,6 +620,15 @@ describe("RBAC routes",() => {
       body: JSON.stringify({ role: "president" }),
     });
     expect(roleResponse.status).toBe(400);
+
+    const generationResponse = await app.request(`/api/users/${IDs.manager}`, {
+      method: "PATCH",
+      headers: {
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ generationIds: [IDs.otherGeneration] }),
+    });
+    expect(generationResponse.status).toBe(400);
     expect(updateUser).toHaveBeenCalledTimes(1);
   });
 
@@ -649,26 +658,83 @@ describe("RBAC routes",() => {
     expect(createAuditLog).toHaveBeenCalledTimes(1);
   });
 
-  it("부장은 다른 사용자의 프로필을 수정할 수 없다",async () => {
-    const updateUser = vi.fn(async () => createUser(IDs.member));
+  it("부장은 다른 기수 부원의 정보, 역할, 기수를 고칠 수 있다", async () => {
+    const updateUser = vi.fn(async () => createUser(IDs.member, "manager"));
     const app = createTestApp({
-      actor: createActor("manager", IDs.manager),
+      actor: createActor("manager", IDs.manager, IDs.generation),
       dataService: createDataServiceMock({
+        getUserById: async () =>
+          createUser(IDs.member, "unverified", IDs.otherGeneration),
         updateUser,
       }),
     });
 
+    const input = {
+      familyName: "김",
+      role: "manager",
+      generationIds: [IDs.otherGeneration],
+    };
     const response = await app.request(`/api/users/${IDs.member}`, {
       method: "PATCH",
       headers: {
         "content-type": "application/json",
       },
-      body: JSON.stringify({ familyName: "김" }),
+      body: JSON.stringify(input),
     });
 
-    expect(response.status).toBe(403);
-    expect(updateUser).not.toHaveBeenCalled();
+    expect(response.status).toBe(200);
+    expect(updateUser).toHaveBeenCalledWith(IDs.member, input);
   });
+
+  it.each(["manager", "vice_president", "president"] as const)(
+    "부장은 다른 %s의 정보를 고칠 수 없다",
+    async (targetRole) => {
+      const updateUser = vi.fn(async () => createUser(IDs.otherUser, targetRole));
+      const app = createTestApp({
+        actor: createActor("manager", IDs.manager),
+        dataService: createDataServiceMock({
+          getUserById: async () => createUser(IDs.otherUser, targetRole),
+          updateUser,
+        }),
+      });
+
+      const response = await app.request(`/api/users/${IDs.otherUser}`, {
+        method: "PATCH",
+        headers: {
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ familyName: "김" }),
+      });
+
+      expect(response.status).toBe(403);
+      expect(updateUser).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["vice_president", "president"] as const)(
+    "부장은 부원에게 %s 역할을 줄 수 없다",
+    async (nextRole) => {
+      const updateUser = vi.fn(async () => createUser(IDs.member));
+      const app = createTestApp({
+        actor: createActor("manager", IDs.manager),
+        dataService: createDataServiceMock({
+          getUserById: async () => createUser(IDs.member),
+          updateUser,
+        }),
+      });
+
+      const response = await app.request(`/api/users/${IDs.member}`, {
+        method: "PATCH",
+        headers: {
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ role: nextRole }),
+      });
+
+      expect(response.status).toBe(403);
+      expect(updateUser).not.toHaveBeenCalled();
+    },
+  );
 
   it("Windows의 zip 별칭 MIME은 표준 이름으로 정규화해 presign 한다",async () => {
     const issuePresignedPutUrl = vi.fn(async () => ({

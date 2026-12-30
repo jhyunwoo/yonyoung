@@ -237,6 +237,29 @@ describe("features/dashboard/actions/users bulkUpdateUsersRoleAction", () => {
     );
   });
 
+  it("부장은 다른 멤버의 역할과 기수를 저장할 수 있다", async () => {
+    requireSessionMock.mockResolvedValue({
+      session: { id: "s", userId: "user-manager", expiresAt: Date.now() + 60_000 },
+      user: {
+        id: "user-manager",
+        email: "manager@example.com",
+        name: "부장",
+        role: "manager",
+      },
+    });
+    honoRequestMock.mockResolvedValue(
+      createUser({ id: "user-member", name: "일반 회원", email: "member@example.com" }),
+    );
+
+    const input = { role: "regular_member" as const, generationIds: ["gen-1"] };
+    const result = await updateUserAction("user-member", input);
+
+    expect(result.ok).toBe(true);
+    expect(honoRequestMock).toHaveBeenCalledWith(
+      expect.objectContaining({ path: "/api/users/user-member", body: input }),
+    );
+  });
+
   it("승인된 회원의 프로필 수정은 공개 작가 캐시까지 비운다", async () => {
     requireSessionMock.mockResolvedValue({
       session: { id: "s", userId: "user-member", expiresAt: Date.now() + 60_000 },

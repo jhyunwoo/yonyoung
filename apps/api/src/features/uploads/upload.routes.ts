@@ -268,7 +268,7 @@ const enforceProfileUploadRateLimit = async (
 /**
  * 발급 횟수 제한은 버킷이 차는 속도만 늦춘다. 정산한 파일은 예약에서 빠지므로, 이미 올려 둔
  * 파일의 총량과 개수도 회원별로 묶어 한 명이 공용 버킷을 채우거나 객체 수를 늘려 모두의 업로드를
- * 막지 못하게 한다. 회원 정보를 관리하는 회장단은 다른 회원의 사진도 자기 이름 아래에 올리므로 뺀다.
+ * 막지 못하게 한다. 회원 정보를 관리하는 부장 이상은 다른 회원의 사진도 자기 이름 아래에 올리므로 뺀다.
  */
 const enforceProfileStorageQuota = async (
   c: Context<HonoAppEnv>,

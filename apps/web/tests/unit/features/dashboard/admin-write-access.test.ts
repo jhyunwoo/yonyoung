@@ -37,6 +37,7 @@ describe("features/dashboard/admin-write-access", () => {
   it("requires admin or leadership roles for sensitive write scopes", () => {
     expect(canPerformAdminWrite(createSession("manager"), "manager")).toBe(true);
     expect(canPerformAdminWrite(createSession("manager"), "leadership")).toBe(false);
+    expect(canPerformAdminWrite(createSession("manager"), "user_manager")).toBe(true);
     expect(canPerformAdminWrite(createSession("vice_president"), "leadership")).toBe(
       true,
     );

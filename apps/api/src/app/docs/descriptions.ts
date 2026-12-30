@@ -132,8 +132,8 @@ const internalOperationSpecs: Record<string, OperationDocSpec> = {
       "`404`: 기수 없음",
     ],
     permission: [
-      "회장/부회장: 모든 기수 멤버 조회 가능",
-      "부장/member 계열: 본인 소속 기수 멤버 조회만 허용",
+      "회장/부회장/부장: 모든 기수 멤버 조회 가능",
+      "member 계열: 본인 소속 기수 멤버 조회만 허용",
       "unverified: 조회 불가",
     ],
   }),
@@ -613,8 +613,7 @@ const internalOperationSpecs: Record<string, OperationDocSpec> = {
       "`404`: 본인 사용자 정보가 존재하지 않음",
     ],
     permission: [
-      "회장/부회장은 전체 사용자 조회 가능",
-      "운영진(manager)은 본인 소속 기수 사용자만 조회 가능",
+      "회장/부회장/부장은 전체 사용자 조회 가능",
       "member 계열 role은 self-only 정책으로 본인 데이터만 조회 가능",
     ],
   }),
@@ -637,8 +636,7 @@ const internalOperationSpecs: Record<string, OperationDocSpec> = {
       "`404`: 사용자 없음",
     ],
     permission: [
-      "회장/부회장은 모든 사용자 조회 가능",
-      "운영진(manager)은 본인 소속 기수 사용자 + 본인 ID만 조회 가능",
+      "회장/부회장/부장은 모든 사용자 조회 가능",
       "member 계열 role은 본인 ID만 허용",
     ],
   }),
@@ -654,7 +652,7 @@ const internalOperationSpecs: Record<string, OperationDocSpec> = {
     ],
     requestBody: ["요청 본문은 사용하지 않습니다."],
     internalFlow: [
-      "세션 확인 후 회장/부회장 권한인지 검사합니다.",
+      "세션 확인 후 부장 이상 권한인지 검사합니다.",
       "대상 사용자 존재 여부를 확인합니다(없으면 `404`).",
       "audit_logs(actorId) 기준으로 대상 리소스 타입의 이력을 최신순 조회하고 리소스 메타를 병합해 반환합니다.",
     ],
@@ -665,12 +663,12 @@ const internalOperationSpecs: Record<string, OperationDocSpec> = {
     errorGuide: [
       "`400`: 사용자 ID 형식 또는 page/pageSize/action 쿼리 검증 실패",
       "`401`: 인증 없음",
-      "`403`: 회장/부회장이 아닌 역할",
+      "`403`: 부장 이상이 아닌 역할",
       "`404`: 대상 사용자 없음",
     ],
     permission: [
-      "회장/부회장만 접근 가능",
-      "부장/member 계열/unverified는 접근 불가",
+      "회장/부회장/부장만 접근 가능",
+      "member 계열/unverified는 접근 불가",
     ],
   }),
   updateUser: mkSpec({
@@ -694,7 +692,8 @@ const internalOperationSpecs: Record<string, OperationDocSpec> = {
       "`403`: member 계열 role 또는 unverified가 본인이 아닌 사용자 수정 시도 시 반환합니다.",
     ],
     permission: [
-      "관리 권한자는 사용자 관리 필드 및 학적 정보 수정 가능",
+      "관리 권한자(부장 이상)는 본인보다 등급이 낮은 사용자의 관리 필드 및 학적 정보 수정 가능",
+      "부장의 본인 수정은 프로필 필드로 제한(본인 role/generationIds 변경 불가)",
       "member 계열 role 및 unverified는 본인 프로필 필드(학적 정보 포함)만 수정 가능",
     ],
   }),
@@ -712,7 +711,7 @@ const internalOperationSpecs: Record<string, OperationDocSpec> = {
     responseGuide: ["`204`: 본문 없는 삭제 성공"],
     errorGuide: [...readOnlyErrorGuide],
     permission: [
-      "관리 권한자는 정책 범위 내 사용자 삭제 가능",
+      "회장/부회장은 정책 범위 내 사용자 삭제 가능(부장은 삭제 불가)",
       "member 계열 role은 self-only 탈퇴만 허용",
     ],
   }),

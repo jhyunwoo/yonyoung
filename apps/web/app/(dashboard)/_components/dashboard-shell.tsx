@@ -21,6 +21,7 @@ import { SkipLink } from "@/app/(dashboard)/_components/ui/layout-parts";
 import { ToastProvider } from "@/app/(dashboard)/_components/ui/toast-provider";
 import { signOut } from "@/features/auth/client/auth-actions";
 import { isPresidentOrVicePresidentRole } from "@/features/auth/model/auth-shared";
+import { clearPostDrafts } from "@/features/dashboard/client/post-draft-store";
 import type { DashboardGenerationOption } from "@/features/dashboard/model/generation-options";
 import { buildDashboardSettingsMenuItems } from "@/features/dashboard/model/dashboard-settings-menu";
 import { isMemberLikeRoleValue } from "@yonyoung/contracts/auth-roles";
@@ -109,6 +110,7 @@ export default function DashboardShell({
     setIsSignOutPending(false);
 
     if (result.ok) {
+      void clearPostDrafts();
       router.replace("/auth/sign-in");
       router.refresh();
     }

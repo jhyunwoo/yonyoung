@@ -146,11 +146,14 @@ describe("역할별 도구 목록", () => {
     expect(names).not.toContain("generation_create");
   });
 
-  it("부장은 통계를 보지만 기수를 만들지 못한다", async () => {
+  it("부장은 통계와 멤버 관리 도구를 보지만 기수를 만들거나 멤버를 삭제하지 못한다", async () => {
     const names = await listToolNames(() => createActor("manager", IDs.manager));
     expect(names).toContain("dashboard_overview");
     expect(names).not.toContain("generation_create");
-    expect(names).not.toContain("member_resource_history");
+    expect(names).toContain("member_update");
+    expect(names).toContain("member_bulk_role");
+    expect(names).toContain("member_resource_history");
+    expect(names).not.toContain("member_delete");
   });
 
   it("모든 카탈로그 도구가 정의되어 있고 그 반대도 같다", () => {

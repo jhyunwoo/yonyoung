@@ -16,12 +16,13 @@ import {
 } from "@/features/dashboard/model/member-directory";
 import {
   buildMemberRoleLabel,
-  canEditMemberProfile,
+  canManageMember,
   isExecutiveRole,
 } from "@/features/auth/model/member-role-label";
 import {
   BULK_MEMBER_ROLE_OPTIONS,
   MEMBER_ROLE_OPTIONS,
+  buildAssignableRoleOptions,
   coerceBulkMemberRoleValue,
   coerceMemberRoleValue,
 } from "@/features/dashboard/model/member-role-options";
@@ -71,9 +72,55 @@ describe("features/dashboard/members", () => {
 
     expect(isExecutiveRole("manager")).toBe(true);
     expect(isExecutiveRole("regular_member")).toBe(false);
+  });
 
-    expect(canEditMemberProfile("president")).toBe(true);
-    expect(canEditMemberProfile("manager")).toBe(false);
+  // API의 canManageTargetUser와 같은 규칙이어야 한다. 다르면 누를 수 있는데 거절되는 버튼이 생긴다.
+  it.each([
+    ["president", "vice_president", true],
+    ["president", "president", false],
+    ["vice_president", "president", false],
+    ["vice_president", "manager", true],
+    ["manager", "regular_member", true],
+    ["manager", "unverified", true],
+    ["manager", null, true],
+    ["manager", "manager", false],
+    ["manager", "vice_president", false],
+    ["manager", "president", false],
+    ["regular_member", "unverified", false],
+    ["regular_member", "regular_member", false],
+    [null, "unverified", false],
+  ])("lets %s manage another %s: %s", (viewerRole, targetRole, expected) => {
+    expect(
+      canManageMember(
+        { id: "viewer", role: viewerRole },
+        { id: "other", role: targetRole },
+      ),
+    ).toBe(expected);
+  });
+
+  it("lets leaders but not managers change their own role and generations", () => {
+    const self = (role: string) => ({ id: "self", role });
+
+    expect(canManageMember(self("president"), self("president"))).toBe(true);
+    expect(canManageMember(self("vice_president"), self("vice_president"))).toBe(true);
+    expect(canManageMember(self("manager"), self("manager"))).toBe(false);
+    expect(canManageMember(self("regular_member"), self("regular_member"))).toBe(false);
+  });
+
+  it("offers only the roles the viewer may grant", () => {
+    const offered = (role: string | null) =>
+      buildAssignableRoleOptions(role).map((option) => option.value);
+
+    expect(offered("president")).toEqual(MEMBER_ROLE_OPTIONS.map(({ value }) => value));
+    expect(offered("vice_president")).not.toContain("president");
+    expect(offered("vice_president")).toContain("vice_president");
+    expect(offered("manager")).toEqual([
+      "manager",
+      "new_member",
+      "associate_member",
+      "regular_member",
+      "unverified",
+    ]);
   });
 
   it("shares ordered role options and coerces unknown roles safely", () => {

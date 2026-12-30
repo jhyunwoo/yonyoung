@@ -1,4 +1,5 @@
 import { serverAuthGuard } from "@/features/auth/server/auth-guard";
+import { resolveProfileUserId } from "@/features/auth/server/read-editable-profile-data";
 import {
   listAdminGenerations,
   listAdminUsers,
@@ -7,11 +8,12 @@ import AdminReadErrorNotice from "@/app/(dashboard)/_components/admin-read-error
 import MembersGrid from "@/app/(dashboard)/dashboard/settings/members/members-grid";
 
 export default async function SettingsMembersPage() {
-  await serverAuthGuard.requireGlobalUserManagementAccess();
+  const session = await serverAuthGuard.requireGlobalUserManagementAccess();
 
-  const [usersResult, generationsResult] = await Promise.all([
+  const [usersResult, generationsResult, profile] = await Promise.all([
     listAdminUsers(),
     listAdminGenerations(),
+    serverAuthGuard.getCurrentUserProfile(session),
   ]);
 
   return (
@@ -30,6 +32,10 @@ export default async function SettingsMembersPage() {
         ) : null}
         {usersResult.ok ? (
           <MembersGrid
+            viewer={{
+              id: resolveProfileUserId(profile, session.user.id),
+              role: session.user.role ?? null,
+            }}
             initialUsers={usersResult.data}
             generations={generationsResult.ok ? generationsResult.data : []}
           />

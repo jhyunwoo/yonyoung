@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { adminResourceApi } from "@/features/dashboard/client/admin-api";
+import { usePostDraft } from "@/features/dashboard/client/use-post-draft";
 import FormSubmitButton from "@/app/(dashboard)/_components/form-submit-button";
 import { useGuardedSubmit } from "@/shared/react/use-guarded-submit";
 import {
@@ -26,27 +27,40 @@ import RichTextEditor from "@/app/(dashboard)/_components/lazy-rich-text-editor"
 import DateRangeFields from "@/app/(dashboard)/_components/date-range-fields";
 import CoverImageField from "@/app/(dashboard)/_components/media/cover-image-field";
 import DetailImagesField from "@/app/(dashboard)/_components/media/detail-images-field";
+import {
+  PostDraftNotice,
+  PostDraftStatus,
+} from "@/app/(dashboard)/dashboard/[generationName]/_components/post-draft-notice";
 import { rememberDetailUploadFailure } from "@/app/(dashboard)/dashboard/[generationName]/_lib/detail-upload-failure";
 import { readActivityErrorMessage } from "@/app/(dashboard)/dashboard/[generationName]/activities/_components/activity-shared";
 import { validateDateRange } from "@/shared/utils/date-input";
 
+const EMPTY_FIELDS = {
+  title: "",
+  description: EMPTY_RICH_TEXT_HTML,
+  startDateInput: "",
+  endDateInput: "",
+};
+
 type ActivityCreateFormProps = {
+  userId: string;
   generationId: string;
   generationPath: string;
   generationName: string;
 };
 
 export default function ActivityCreateForm({
+  userId,
   generationId,
   generationPath,
   generationName,
 }: ActivityCreateFormProps) {
   const router = useRouter();
 
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState(EMPTY_RICH_TEXT_HTML);
-  const [startDateInput, setStartDateInput] = useState("");
-  const [endDateInput, setEndDateInput] = useState("");
+  const [fields, setFields] = useState(EMPTY_FIELDS);
+  const { title, description, startDateInput, endDateInput } = fields;
+  const setField = (patch: Partial<typeof fields>) =>
+    setFields((previous) => ({ ...previous, ...patch }));
   const cover = useSelectedImageFile();
   const coverFile = cover.selectedFile;
   const uploadedCoverRef = useRef<UploadedCover | null>(null);
@@ -54,9 +68,21 @@ export default function ActivityCreateForm({
   const [isSaving, setIsSaving] = useState(false);
   const [uploadProgressPercent, setUploadProgressPercent] = useState<number | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const draft = usePostDraft({
+    kind: "activity",
+    userId,
+    generationId,
+    post: null,
+    initialFields: EMPTY_FIELDS,
+    fields,
+    setFields,
+    cover,
+    detailImages,
+  });
+  const isLocked = isSaving || draft.pending !== null;
 
   const isSubmitDisabled =
-    isSaving ||
+    isLocked ||
     title.trim().length === 0 ||
     !hasMeaningfulRichTextHtml(description) ||
     startDateInput.trim().length === 0 ||
@@ -110,6 +136,8 @@ export default function ActivityCreateForm({
         coverImageUrl,
         generationId,
       });
+      // 세부 사진이 실패해도 글은 이미 올라갔다. 남겨 두면 이어서 쓰다가 같은 글을 또 올린다.
+      draft.finish();
 
       if (newDetailImages.length > 0) {
         try {
@@ -157,13 +185,15 @@ export default function ActivityCreateForm({
         대표 사진은 꼭 등록해야 하며, 세부 사진은 필요할 때 여러 장 추가할 수 있습니다.
       </p>
 
+      <PostDraftNotice draft={draft} />
+
       <form className="mt-6 space-y-4" onSubmit={submitForm}>
         <label className="block space-y-1">
           <span className="text-sm font-semibold text-ink">활동 제목</span>
           <input
             value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            disabled={isSaving}
+            onChange={(event) => setField({ title: event.target.value })}
+            disabled={isLocked}
             placeholder="예: 60기 정기 촬영 워크숍"
             className="w-full rounded-lg border border-hairline-strong bg-surface px-3 py-2 text-sm"
           />
@@ -173,30 +203,30 @@ export default function ActivityCreateForm({
           <span className="text-sm font-semibold text-ink">활동 설명</span>
           <RichTextEditor
             value={description}
-            onChange={setDescription}
-            disabled={isSaving}
+            onChange={(value) => setField({ description: value })}
+            disabled={isLocked}
           />
         </div>
 
         <DateRangeFields
           startDate={startDateInput}
           endDate={endDateInput}
-          onStartDateChange={setStartDateInput}
-          onEndDateChange={setEndDateInput}
-          disabled={isSaving}
+          onStartDateChange={(value) => setField({ startDateInput: value })}
+          onEndDateChange={(value) => setField({ endDateInput: value })}
+          disabled={isLocked}
         />
 
         <CoverImageField
           testIdPrefix="activity-create"
           cover={cover}
-          disabled={isSaving}
+          disabled={isLocked}
         />
 
         <DetailImagesField
           testIdPrefix="activity-create"
           variant="create"
           field={detailImages}
-          disabled={isSaving}
+          disabled={isLocked}
           uploadProgressPercent={uploadProgressPercent}
         />
 
@@ -221,6 +251,7 @@ export default function ActivityCreateForm({
           >
             목록으로
           </Link>
+          <PostDraftStatus draft={draft} />
         </div>
       </form>
     </section>

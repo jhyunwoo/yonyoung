@@ -29,7 +29,7 @@ C=생성, R=조회, U=수정, D=삭제. ✔=가능, ✖=불가.
 | `activity` (활동)                                    | CRUD      | CRUD           | CRUD     | R    | ✖          |
 | `exhibition` (전시)                                  | CRUD      | CRU / D✖       | CRU / D✖ | R    | ✖          |
 | `linktree` (링크 모음)                               | CRUD      | CRUD           | CRUD     | R    | ✖          |
-| `user` (멤버)                                        | CRUD      | CRUD           | R        | R    | ✖          |
+| `user` (멤버)                                        | CRUD      | CRUD           | RU       | R    | ✖          |
 | `site_setting` (사이트 설정·후원 자료·모집·졸업스냅) | CRUD      | CRUD           | R        | R    | ✖          |
 
 ## 라우트별 정리 (모듈 추가 가드 포함)
@@ -37,6 +37,7 @@ C=생성, R=조회, U=수정, D=삭제. ✔=가능, ✖=불가.
 ### 기수 — `/api/generations`
 
 - 목록/상세 조회: `generation.read` — manager 이하 부원까지 가능.
+- 기수 멤버 목록(`GET /generations/{id}/members`): manager 이상은 모든 기수, 부원은 소속 기수만.
 - 생성/수정: 회장단만 (`generation.create/update`).
 - **삭제: 회장 전용** (부회장은 `generation.delete` ✖).
 
@@ -56,18 +57,18 @@ C=생성, R=조회, U=수정, D=삭제. ✔=가능, ✖=불가.
 
 ### 멤버 — `/api/users`
 
-- 목록 조회: 부원은 **본인 1건만** 반환되고, 부장은 **같은 기수 멤버만**, 회장단은 전체 목록을 본다.
-- `GET /users/{id}/resource-history`: 회장단 전용.
-- 상세 조회: 회장단 전체, 부장은 같은 기수 멤버, 부원은 본인만.
+- 목록·상세 조회: manager 이상은 모든 기수의 멤버를 보고, 부원은 **본인만** 본다.
+- `GET /users/{id}/resource-history`: manager 이상.
 - 수정(`PATCH /users/{id}`):
-  - 회장단(`user.update`)은 모든 필드(역할·기수 포함) 수정 가능. 단:
+  - manager 이상(`user.update`)은 다른 멤버의 모든 필드(역할·기수 포함) 수정 가능. 단:
     - 본인보다 높거나 같은 서열의 **다른** 사용자는 수정 불가.
-    - 본인 서열보다 높은 역할 부여 불가 (`canAssignRole`).
+    - 본인 서열보다 높은 역할 부여 불가 (`canAssignRole`). 부장은 부장까지 줄 수 있다.
     - **president가 최소 1명 유지**되어야 한다 (마지막 회장 강등 차단).
-  - 부원/manager는 **본인 프로필만** 수정 가능하며, 수정 가능한 필드도 프로필 항목(사진·이름·연락처·협업 여부·개인 링크 등)으로 제한된다.
-- 일괄 역할 변경(`PATCH /users/bulk-role`): `user.update` 보유자(회장단)만. 서열·president 최소 1명 규칙 동일 적용.
+  - 회장단은 본인의 역할·기수도 같은 화면에서 고친다. **manager는 본인 역할·기수를 바꿀 수 없다** (`canManageOwnAccount`).
+  - 부원과 manager의 본인 수정은 프로필 수정이며, 수정 가능한 필드도 프로필 항목(사진·이름·연락처·협업 여부·개인 링크 등)으로 제한된다.
+- 일괄 역할 변경(`PATCH /users/bulk-role`): `user.update` 보유자(manager 이상)만. 서열·president 최소 1명 규칙 동일 적용. manager는 본인을 대상에 넣을 수 없다.
 - 삭제(`DELETE /users/{id}`):
-  - 회장단(`user.delete`)은 본인보다 낮은 서열의 사용자 삭제 가능.
+  - 회장단(`user.delete`)만 본인보다 낮은 서열의 사용자 삭제 가능. manager는 삭제할 수 없다.
   - 부원은 **본인 탈퇴만** 가능.
   - 마지막 president는 삭제 불가.
 
@@ -123,7 +124,7 @@ scope에 따라 다른 정책 리소스를 따른다 (`src/features/attachments/
 
 - resourceType별로 매핑된 리소스의 `read` 권한을 요구한다
   (예: `activity` 로그는 `activity.read`, `attachment` 로그는 `site_setting.read`).
-- `user`·`site_settings`·`graduation_snap`·`recruiting_plan` 로그는 그 리소스의 `update` 권한까지 요구한다(회장단).
+- `user`·`site_settings`·`graduation_snap`·`recruiting_plan` 로그는 그 리소스의 `update` 권한까지 요구한다(`user`는 manager 이상, 나머지는 회장단).
 - 부장 이상(`isManagerLikeRole`)만 조회 가능.
 
 ### 대시보드 통계 — `/api/admin/dashboard`, `/api/admin/page-views/*`

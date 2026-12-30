@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
-import R2StorageUsageCard from "@/app/(dashboard)/_components/r2-storage-usage-card";
+import R2StorageUsageCard, {
+  R2StorageUsageSummary,
+} from "@/app/(dashboard)/_components/r2-storage-usage-card";
 
 const stats = {
   usersTotal: 1,
@@ -65,5 +67,52 @@ describe("R2StorageUsageCard", () => {
     );
 
     expect(screen.getByText(new RegExp(message))).toBeInTheDocument();
+  });
+});
+
+describe("R2StorageUsageSummary", () => {
+  it("쓴 용량과 한도, 남은 용량을 한 칸에 보여 준다", () => {
+    render(<R2StorageUsageSummary stats={stats} error={null} />);
+
+    expect(screen.getByText("4 GB / 10 GB")).toBeInTheDocument();
+    expect(screen.getByText("남은 용량 6 GB")).toBeInTheDocument();
+    expect(screen.getByTestId("r2-usage-meter")).toHaveClass("bg-primary");
+  });
+
+  it.each([
+    [7.5, "bg-warning"],
+    [9, "bg-danger"],
+  ])("%s GB를 쓰면 게이지로 경고한다", (usedGigabytes, tone) => {
+    render(
+      <R2StorageUsageSummary
+        stats={{ ...stats, r2StorageUsedBytes: usedGigabytes * 1024 ** 3 }}
+        error={null}
+      />,
+    );
+
+    expect(screen.getByTestId("r2-usage-meter")).toHaveClass(tone);
+  });
+
+  it("읽지 못하면 원인을 보여 주고 0으로 보여 주지 않는다", () => {
+    render(
+      <R2StorageUsageSummary
+        stats={null}
+        error={{ reason: "request_failed", message: "실패", status: 500 }}
+      />,
+    );
+
+    expect(screen.getByText(/서버에 연결하지 못했습니다/)).toBeInTheDocument();
+    expect(screen.queryByTestId("r2-usage-meter")).not.toBeInTheDocument();
+  });
+
+  it("볼 권한이 없는 역할에게는 그리지 않는다", () => {
+    const { container } = render(
+      <R2StorageUsageSummary
+        stats={null}
+        error={{ reason: "forbidden", message: "forbidden", status: 403 }}
+      />,
+    );
+
+    expect(container).toBeEmptyDOMElement();
   });
 });

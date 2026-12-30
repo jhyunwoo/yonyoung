@@ -12,7 +12,7 @@ import { readErrorMessage } from "@/shared/http/read-error-message";
 import { adminResourceApi } from "@/features/dashboard/client/admin-api";
 import { PRESIGN_PATHS, uploadWithPresign } from "@/features/media/client/presign-upload";
 import {
-  MEMBER_ROLE_OPTIONS,
+  buildAssignableRoleOptions,
   coerceMemberRoleValue,
   type MemberRoleValue,
 } from "@/features/dashboard/model/member-role-options";
@@ -26,6 +26,8 @@ type MemberEditFormProps = {
   user: ApiUser;
   /** 소속 기수 선택지. 상세 페이지가 서버에서 읽어 내려 준다. */
   generations: ApiGeneration[];
+  /** 저장하는 사람의 역할. 줄 수 있는 역할만 선택지로 보인다. */
+  viewerRole: string | null;
   onSaved: (user: ApiUser) => void;
   onCancel?: () => void;
   inline?: boolean;
@@ -37,6 +39,7 @@ const ERROR_FALLBACK_MESSAGE =
 export default function MemberEditForm({
   user,
   generations,
+  viewerRole,
   onSaved,
   onCancel,
   inline = false,
@@ -191,7 +194,7 @@ export default function MemberEditForm({
               disabled={isSaving}
               className="rounded-lg border border-hairline-strong px-3 py-2"
             >
-              {MEMBER_ROLE_OPTIONS.map((option) => (
+              {buildAssignableRoleOptions(viewerRole).map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
                 </option>

@@ -157,7 +157,7 @@ describe("노출 조건 ↔ 라우트 가드 일치", () => {
   const routeTools = [...MCP_TOOL_DEFINITIONS.values()].filter((tool) => tool.route);
 
   it.each(VERIFIED_ROLES)("%s: 노출된 도구는 403이 아니고 숨긴 도구는 403이다", async (role) => {
-    // generation_members는 회장단 외에는 본인 기수만 조회할 수 있으므로 샘플 기수에 소속시킨다.
+    // generation_members는 부원에게 본인 기수만 열리므로 샘플 기수에 소속시킨다.
     const actor = { ...createActor(role, ACTOR_ID_BY_ROLE[role]), generationId: IDs.generation };
     const app = createTestApp({ actor: null, dataService: createExposureDataService() });
     const api = createInternalApiClient({

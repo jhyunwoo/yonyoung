@@ -10,7 +10,10 @@ vi.mock("next/cache", () => ({
   cacheTag: cacheTagMock,
 }));
 
-import { fetchGenerationsFromServer } from "@/features/dashboard/server/generation-fetcher";
+import {
+  fetchGenerationsFromServer,
+  hasGenerationsReadFailed,
+} from "@/features/dashboard/server/generation-fetcher";
 
 const generation = (id: string, sortOrder: number) => ({
   id,
@@ -58,6 +61,22 @@ describe("features/dashboard/server/generation-fetcher", () => {
     expect(cacheTagMock).toHaveBeenCalledWith("admin:generations");
     expect(cacheLifeMock).toHaveBeenCalledTimes(1);
     expect(cacheLifeMock).toHaveBeenCalledWith("default");
+  });
+
+  // 실패도 빈 목록으로 돌려주므로, 기수가 정말 없는 것과 따로 물어볼 수 있어야 한다.
+  it("빈 목록이 실패 때문인지 구분한다", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => jsonResponse({ data: [] })),
+    );
+    await expect(hasGenerationsReadFailed()).resolves.toBe(false);
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => jsonResponse({ error: { code: "X", message: "x" } }, 500)),
+    );
+    await expect(hasGenerationsReadFailed()).resolves.toBe(true);
+    await expect(fetchGenerationsFromServer()).resolves.toEqual([]);
   });
 
   it("returns generation list from data envelope response", async () => {

@@ -111,7 +111,8 @@ export default function RichTextEditor({
       return;
     }
 
-    editor.setEditable(!disabled);
+    // 기본값은 update 이벤트를 함께 낸다. 그러면 사용자가 고치지 않아도 onChange 가 불린다.
+    editor.setEditable(!disabled, false);
   }, [disabled, editor]);
 
   const openLinkDialog = () => {

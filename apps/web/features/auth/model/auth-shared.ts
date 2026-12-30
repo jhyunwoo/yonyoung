@@ -152,7 +152,7 @@ export const canManageGenerations = (session: SessionWithRole): boolean =>
  * @remarks 호출부와의 계약(입력 검증, null 처리, 에러 전파 규칙)을 일관되게 유지해야 합니다.
  */
 export const canManageGlobalUsers = (session: SessionWithRole): boolean =>
-  hasLeadershipRole(session);
+  isAdminSession(session);
 
 export const resolvePostSignInPath = (input: {
   role: unknown;

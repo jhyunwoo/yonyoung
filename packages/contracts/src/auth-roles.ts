@@ -21,6 +21,17 @@ export const CORE_ROLE_LABELS: Record<CoreRole, string> = {
   unverified: "미승인",
 };
 
+/** 역할 서열. 본인보다 서열이 낮은 사람만 관리하고, 본인 서열까지의 역할만 줄 수 있다. */
+export const ROLE_LEVELS: Record<CoreRole, number> = {
+  unverified: 0,
+  new_member: 1,
+  associate_member: 1,
+  regular_member: 1,
+  manager: 2,
+  vice_president: 3,
+  president: 4,
+};
+
 export const ADMIN_ROLE_VALUES = [
   "president",
   "vice_president",

@@ -143,7 +143,7 @@ describe("audit routes", () => {
     expect(listAuditLogs).not.toHaveBeenCalled();
   });
 
-  it("manager는 수정 권한이 없는 사용자·사이트 설정의 감사 로그를 볼 수 없다", async () => {
+  it("manager는 수정 권한이 없는 사이트 설정의 감사 로그를 볼 수 없다", async () => {
     const listAuditLogs = fn(async () => []);
     const app = createTestApp({
       actor: createActor("manager", IDs.manager),
@@ -151,7 +151,6 @@ describe("audit routes", () => {
     });
 
     for (const path of [
-      `/api/audit/user/${IDs.member}`,
       "/api/audit/site_settings/default",
       "/api/audit/recruiting_plan/2030",
     ]) {
@@ -160,6 +159,18 @@ describe("audit routes", () => {
       await expectErrorCode(response, "FORBIDDEN");
     }
     expect(listAuditLogs).not.toHaveBeenCalled();
+  });
+
+  it("manager는 사용자의 감사 로그를 볼 수 있다", async () => {
+    const listAuditLogs = fn(async () => []);
+    const app = createTestApp({
+      actor: createActor("manager", IDs.manager),
+      dataService: createDataServiceMock({ listAuditLogs }),
+    });
+
+    const response = await app.request(`/api/audit/user/${IDs.member}`);
+    expect(response.status).toBe(200);
+    expect(listAuditLogs).toHaveBeenCalledTimes(1);
   });
 
   it("부회장은 사용자·사이트 설정의 감사 로그를 볼 수 있다", async () => {

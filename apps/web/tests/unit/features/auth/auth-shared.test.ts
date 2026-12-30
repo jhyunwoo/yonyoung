@@ -62,6 +62,7 @@ describe("features/auth/model/auth-shared", () => {
     expect(canManageGlobalUsers(null)).toBe(false);
     expect(canManageGlobalUsers(memberSession)).toBe(false);
     expect(canManageGlobalUsers({ user: { role: "vice_president" } })).toBe(true);
+    expect(canManageGlobalUsers({ user: { role: "manager" } })).toBe(true);
   });
 
   it("checks profile completion wrapper", () => {

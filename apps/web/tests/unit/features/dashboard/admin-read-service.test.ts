@@ -18,7 +18,10 @@ import {
   getAdminGraduationSnap,
   getAdminDashboardStats,
   getAdminUserById,
+  getPublishedGraduationSnap,
+  getPublishedRecruitingPlan,
   listAdminActivities,
+  listAdminExhibitions,
 } from "@/features/dashboard/server/admin-read-service";
 
 const ACTIVITY = {
@@ -46,6 +49,8 @@ describe("admin read service", () => {
 
   beforeEach(() => {
     vi.stubEnv("API_BASE_URL", "https://api.example.com");
+    // `getEnv`가 첫 값을 기억하므로 처음부터 넣어 둔다.
+    vi.stubEnv("PROXY_CLIENT_IP_SECRET", "shared-secret-for-client-ip");
     readServerForwardedRequestContextMock.mockResolvedValue({
       host: "yonyoung.example",
       protocol: "https",
@@ -219,5 +224,45 @@ describe("admin read service", () => {
     );
     expect(result).toEqual({ ok: true, data: DEFAULT_GRADUATION_SNAP });
     expect(failure.ok === false && failure.error.reason).toBe("forbidden");
+  });
+
+  it("기수를 주지 않으면 전체 활동·전시를 읽는다", async () => {
+    fetchMock.mockImplementation(async () => jsonResponse({ data: [] }));
+
+    await listAdminActivities();
+    await listAdminExhibitions();
+
+    expect(fetchMock.mock.calls.map(([url]) => String(url))).toEqual([
+      "https://api.example.com/api/activities",
+      "https://api.example.com/api/exhibitions",
+    ]);
+  });
+
+  // 설정용 API는 회장단만 읽는다. 홈은 모두가 보므로 공개 API를 캐시 없이 읽는다.
+  it("공개된 모집 계획과 졸업스냅을 공개 캐시를 건너뛰고 읽는다", async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ data: null }))
+      .mockResolvedValueOnce(jsonResponse({ data: DEFAULT_GRADUATION_SNAP }));
+
+    expect(await getPublishedRecruitingPlan()).toEqual({ ok: true, data: null });
+    expect((await getPublishedGraduationSnap()).ok).toBe(true);
+
+    expect(fetchMock.mock.calls.map(([url]) => String(url))).toEqual([
+      "https://api.example.com/api/public/recruiting-plan/current?fresh=1",
+      "https://api.example.com/api/public/graduation-snap?fresh=1",
+    ]);
+    const headers = new Headers(fetchMock.mock.calls[0]?.[1]?.headers);
+    expect(headers.get("x-yonyoung-proxy-auth")).toBe("shared-secret-for-client-ip");
+  });
+
+  // 공개 페이지용 읽기는 실패하면 예시 내용으로 바꾼다. 홈에서 그러면 가짜 마감일이 나온다.
+  it("공개된 졸업스냅을 읽지 못하면 예시 내용 대신 실패를 돌려준다", async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse({ error: { code: "INTERNAL", message: "실패" } }, 500),
+    );
+
+    const result = await getPublishedGraduationSnap();
+
+    expect(result).toMatchObject({ ok: false, error: { reason: "request_failed" } });
   });
 });

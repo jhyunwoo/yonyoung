@@ -45,6 +45,7 @@ export default async function GenerationActivityEditPage({
     <div className="space-y-8 px-4 py-6 md:px-8 md:py-8">
       {activityResult.ok ? (
         <ActivityEditForm
+          userId={session.user.id}
           activity={activityResult.data}
           generationId={generation.id}
           generationName={generation.name}
