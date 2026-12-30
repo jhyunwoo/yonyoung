@@ -81,7 +81,6 @@ export default function ExhibitionCreateForm({
     setFields,
     cover,
     detailImages,
-    isSaving,
   });
   const isLocked = isSaving || draft.pending !== null;
 

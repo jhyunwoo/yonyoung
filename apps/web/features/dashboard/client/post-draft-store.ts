@@ -24,25 +24,35 @@ const openDatabase = (): Promise<IDBDatabase> =>
     request.onerror = () => reject(request.error);
   });
 
+let connection: Promise<IDBDatabase> | null = null;
+
+/** 연결은 열어 둔다. 새로고침하는 문서는 새로 여는 것을 기다려 주지 않아 마지막 입력이 사라진다. */
+const openTransaction = async (
+  stores: string[],
+  mode: IDBTransactionMode,
+): Promise<IDBTransaction> => {
+  connection ??= openDatabase();
+  try {
+    return (await connection).transaction(stores, mode);
+  } catch {
+    // 브라우저가 연결을 끊을 수 있다(iOS는 앱을 오래 떠나 있으면 끊는다). 한 번 다시 연다.
+    connection = openDatabase();
+    return (await connection).transaction(stores, mode);
+  }
+};
+
 /** `run`이 돌려준 요청들은 트랜잭션이 끝난 뒤에 읽는다. 용량이 차면 통째로 취소된다. */
 const runTransaction = async <T>(
+  stores: string[],
   mode: IDBTransactionMode,
-  run: (drafts: IDBObjectStore, photos: IDBObjectStore) => T,
+  run: (transaction: IDBTransaction) => T,
 ): Promise<T> => {
-  const database = await openDatabase();
-  try {
-    return await new Promise<T>((resolve, reject) => {
-      const transaction = database.transaction([DRAFTS, PHOTOS], mode);
-      transaction.onabort = () => reject(transaction.error);
-      const result = run(
-        transaction.objectStore(DRAFTS),
-        transaction.objectStore(PHOTOS),
-      );
-      transaction.oncomplete = () => resolve(result);
-    });
-  } finally {
-    database.close();
-  }
+  const transaction = await openTransaction(stores, mode);
+  return new Promise<T>((resolve, reject) => {
+    transaction.onabort = () => reject(transaction.error);
+    const result = run(transaction);
+    transaction.oncomplete = () => resolve(result);
+  });
 };
 
 const photoRange = (key: string): IDBKeyRange => IDBKeyRange.bound([key], [key, []]);
@@ -55,12 +65,16 @@ export const loadPostDraft = async (
   key: string,
 ): Promise<{ draft: unknown; photos: Map<string, File> }> => {
   const { draft, photoKeys, files } = await runTransaction(
+    [DRAFTS, PHOTOS],
     "readonly",
-    (drafts, photos) => ({
-      draft: drafts.get(key) as IDBRequest<unknown>,
-      photoKeys: photos.getAllKeys(photoRange(key)),
-      files: photos.getAll(photoRange(key)) as IDBRequest<unknown[]>,
-    }),
+    (transaction) => {
+      const photos = transaction.objectStore(PHOTOS);
+      return {
+        draft: transaction.objectStore(DRAFTS).get(key) as IDBRequest<unknown>,
+        photoKeys: photos.getAllKeys(photoRange(key)),
+        files: photos.getAll(photoRange(key)) as IDBRequest<unknown[]>,
+      };
+    },
   );
 
   return {
@@ -74,7 +88,10 @@ export const loadPostDraft = async (
   };
 };
 
-/** 사진은 목록에서 빠진 것만 지우고 새로 고른 것만 쓴다. */
+/**
+ * 사진은 목록에서 빠진 것만 지우고 새로 고른 것만 쓴다. 글은 사진과 따로 바로 커밋해, 문서를
+ * 떠나는 중이거나 사진을 담을 용량이 없어도 글은 남게 한다.
+ */
 export const savePostDraft = async (
   key: string,
   draft: PostDraft,
@@ -84,8 +101,12 @@ export const savePostDraft = async (
     return;
   }
 
-  await runTransaction("readwrite", (drafts, photos) => {
-    drafts.put(draft, key);
+  const savedText = runTransaction([DRAFTS], "readwrite", (transaction) => {
+    transaction.objectStore(DRAFTS).put(draft, key);
+    transaction.commit();
+  });
+  const savedPhotos = runTransaction([PHOTOS], "readwrite", (transaction) => {
+    const photos = transaction.objectStore(PHOTOS);
     const photoKeys = photos.getAllKeys(photoRange(key));
     photoKeys.onsuccess = () => {
       const savedIds = new Set(readPhotoIds(photoKeys.result));
@@ -101,12 +122,13 @@ export const savePostDraft = async (
       }
     };
   });
+  await Promise.all([savedText, savedPhotos]);
 };
 
 export const deletePostDraft = async (key: string): Promise<void> => {
-  await runTransaction("readwrite", (drafts, photos) => {
-    drafts.delete(key);
-    photos.delete(photoRange(key));
+  await runTransaction([DRAFTS, PHOTOS], "readwrite", (transaction) => {
+    transaction.objectStore(DRAFTS).delete(key);
+    transaction.objectStore(PHOTOS).delete(photoRange(key));
   });
 };
 
@@ -114,9 +136,9 @@ export const deletePostDraft = async (key: string): Promise<void> => {
 export const clearPostDrafts = async (): Promise<void> => {
   isSignedOut = true;
   try {
-    await runTransaction("readwrite", (drafts, photos) => {
-      drafts.clear();
-      photos.clear();
+    await runTransaction([DRAFTS, PHOTOS], "readwrite", (transaction) => {
+      transaction.objectStore(DRAFTS).clear();
+      transaction.objectStore(PHOTOS).clear();
     });
   } catch {
     // 남더라도 키에 사용자 id가 있어 다른 계정에는 보이지 않는다.

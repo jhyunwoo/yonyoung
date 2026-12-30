@@ -25,7 +25,8 @@ import {
 import type { useSelectedImageFile } from "@/features/media/client/use-selected-image-file";
 import { useResetOnChange } from "@/shared/react/use-reset-on-change";
 
-const AUTOSAVE_DELAY_MS = 1000;
+// Safari 는 새로고침하는 순간의 저장을 끝내 주지 않는다. 이 시간 안에 친 글만 잃으므로 짧게 둔다.
+const AUTOSAVE_DELAY_MS = 500;
 
 type UsePostDraftInput<Fields extends PostDraftFields> = {
   kind: PostDraftKind;
@@ -42,14 +43,13 @@ type UsePostDraftInput<Fields extends PostDraftFields> = {
   setFields: (fields: Fields) => void;
   cover: ReturnType<typeof useSelectedImageFile>;
   detailImages: DetailImageField;
-  isSaving: boolean;
 };
 
 /**
  * 활동·전시 폼의 내용을 이 브라우저에 자동으로 임시 저장하고, 다시 열면 이어 쓰게 한다.
  *
  * cacheComponents 가 떠난 화면을 상태째 보관했다가 다시 보일 때 effect 만 다시 돌린다. 그래서 이전
- * 내용은 한 번만 읽고(`isLoaded`), 글을 올린 폼은 다시 보일 때 처음 상태로 되돌린다.
+ * 내용은 한 번만 읽고(`isLoaded`), 글을 올렸거나 그사이 바뀐 글의 폼은 다시 보일 때 되돌린다.
  */
 export const usePostDraft = <Fields extends PostDraftFields>({
   kind,
@@ -61,7 +61,6 @@ export const usePostDraft = <Fields extends PostDraftFields>({
   setFields,
   cover,
   detailImages,
-  isSaving,
 }: UsePostDraftInput<Fields>) => {
   const draftKey = createPostDraftKey({
     kind,
@@ -108,7 +107,7 @@ export const usePostDraft = <Fields extends PostDraftFields>({
     setHandledSignature(signature);
   });
 
-  const canSave = isLoaded && found === null && !isSaving;
+  const canSave = isLoaded && found === null;
 
   const flush = useEffectEvent(() => {
     // 올린 글을 임시 저장으로 되살리면 같은 글이 두 번 올라간다.
@@ -145,23 +144,45 @@ export const usePostDraft = <Fields extends PostDraftFields>({
     },
   );
 
-  const startOver = useEffectEvent(() => {
+  const startOver = () => {
     isSubmittedRef.current = false;
     setFields(initialFields);
     cover.reset(cover.imageUrl);
     detailImages.restore(toSortedDetailImageItems(post?.detailImages ?? []), []);
     setSavedAt(null);
     setResetCount((previous) => previous + 1);
+  };
+
+  const handleShown = useEffectEvent(() => {
+    if (isSubmittedRef.current) {
+      startOver();
+      return;
+    }
+
+    // 떠나 있는 사이 글이 바뀌었으면 새로 연 것처럼 지금 글을 보이고, 쓰던 내용은 이어서 쓸지 묻는다.
+    if (updatedAt !== baseline.updatedAt) {
+      startOver();
+      if (found === null && signature !== baseline.signature) {
+        setFound({
+          draft: {
+            ...content,
+            savedAt: savedAt ?? Date.now(),
+            baseUpdatedAt: baseline.updatedAt,
+          },
+          photos,
+        });
+      }
+    }
   });
 
   useEffect(() => {
-    if (isSubmittedRef.current) {
-      startOver();
-    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 보관된 화면이 다시 보인 것은 effect 가 다시 도는 것으로만 알 수 있다.
+    handleShown();
   }, []);
 
   useEffect(() => {
-    if (isLoaded) {
+    // 읽지 못한 폼은 다시 보일 때도 읽지 않는다. 그사이 쓴 글을 옛 내용으로 바꾸게 될 수 있다.
+    if (isLoaded || isFailed) {
       return;
     }
 
@@ -182,7 +203,7 @@ export const usePostDraft = <Fields extends PostDraftFields>({
     return () => {
       isStale = true;
     };
-  }, [draftKey, isLoaded]);
+  }, [draftKey, isLoaded, isFailed]);
 
   useEffect(() => {
     if (!canSave || signature === handledSignature) {

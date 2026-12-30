@@ -183,6 +183,76 @@ test("새로고침한 뒤 이어서 쓰면 글과 사진이 돌아온다", async
   expect(await countStored(page)).toEqual({ drafts: 1, photos: 3 });
 });
 
+test("입력하자마자 새로고침해도 마지막 글이 남는다", async ({
+  page,
+  context,
+  request,
+}, testInfo) => {
+  await start({ page, context, request }, testInfo, "instant-reload");
+  await openForm(page, ACTIVITY_NEW);
+  // 폼이 이전 내용을 다 읽어야 자동 저장이 켜진다.
+  await activityTitle(page).fill("첫 입력");
+  await expect(savedStatus(page)).toBeVisible();
+  await activityTitle(page).fill("새로고침 직전 글");
+  await page.reload({ waitUntil: "domcontentloaded" });
+
+  await page.getByTestId("post-draft-restore").click();
+  await expect(activityTitle(page)).toHaveValue("새로고침 직전 글");
+});
+
+test("브라우저가 저장소 연결을 끊어도 다시 연결해 저장한다", async ({
+  page,
+  context,
+  request,
+}, testInfo) => {
+  await start({ page, context, request }, testInfo, "reconnect");
+  await page.addInitScript(() => {
+    const opened: IDBOpenDBRequest[] = [];
+    Object.assign(window, { __opened: opened });
+    const open = IDBFactory.prototype.open;
+    IDBFactory.prototype.open = function (...args) {
+      const request = open.apply(this, args);
+      opened.push(request);
+      return request;
+    };
+  });
+  await openForm(page, ACTIVITY_NEW);
+  await activityTitle(page).fill("끊기기 전 글");
+  await expect(savedStatus(page)).toBeVisible();
+  await page.evaluate(() =>
+    (window as unknown as { __opened: IDBOpenDBRequest[] }).__opened.forEach((request) =>
+      request.result.close(),
+    ),
+  );
+
+  const before = await readStoreWrites(page);
+  await activityTitle(page).fill("끊긴 뒤 글");
+  await expect
+    .poll(async () => (await readStoreWrites(page)).drafts)
+    .toBeGreaterThan(before.drafts);
+  await expect(page.getByText("임시 저장하지 못했습니다")).toHaveCount(0);
+});
+
+test("올리는 도중에 탭을 떠나도 마지막 글과 사진이 남는다", async ({
+  page,
+  context,
+  request,
+}, testInfo) => {
+  await start({ page, context, request }, testInfo, "leave-uploading");
+  await openForm(page, ACTIVITY_NEW);
+  // 대표 사진 올리기가 끝나지 않는 상태. 글은 아직 등록되지 않는다.
+  await page.route("**/api/activities/presign/cover**", () => {});
+  await writeActivity(page, "올리던 활동");
+  await page.getByTestId("activity-create-submit").click();
+  await expect(page.getByTestId("activity-create-submit")).toBeDisabled();
+  await expect.poll(() => countStored(page)).toEqual({ drafts: 1, photos: 3 });
+  await page.reload({ waitUntil: "domcontentloaded" });
+
+  await page.getByTestId("post-draft-restore").click();
+  await expect(activityTitle(page)).toHaveValue("올리던 활동");
+  await expect(page.getByText("선택됨: cover.png")).toBeVisible();
+});
+
 test("전시는 장소와 주소까지 돌아온다", async ({ page, context, request }, testInfo) => {
   await start({ page, context, request }, testInfo, "exhibition");
   await openForm(page, `${GENERATION_PATH}/exhibitions/new`);
@@ -228,7 +298,7 @@ test("쓰다가 다른 화면에 다녀와도 묻지 않고 이어서 저장한�
   await start({ page, context, request }, testInfo, "return");
   await openKeptForm(page, `${GENERATION_PATH}/activities`, "활동 추가");
   await activityTitle(page).fill("다녀올 글");
-  // 1초가 지나기 전에 떠나도 저장된다.
+  // 자동 저장을 기다리는 사이에 떠나도 저장된다.
   await page.getByRole("link", { name: "목록으로" }).click();
   await expect(page.getByRole("link", { name: "활동 추가" })).toBeVisible();
   await expect.poll(() => countStored(page)).toEqual({ drafts: 1, photos: 0 });
@@ -366,6 +436,29 @@ test("수정 화면은 그사이 바뀐 글임을 알리고 사진을 지금 글
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(notice(page)).toBeVisible();
   await expect(page.getByText("그 뒤에 이 글이 다시 수정됐습니다")).toHaveCount(0);
+});
+
+test("수정하다 다녀온 사이 글이 바뀌면 덮기 전에 알린다", async ({
+  page,
+  context,
+  request,
+}, testInfo) => {
+  const namespace = await start({ page, context, request }, testInfo, "kept-conflict");
+  await openKeptForm(page, `${GENERATION_PATH}/activities/act-1`, "수정");
+  await editTitle(page).fill("내가 고치던 제목");
+  await page.getByRole("link", { name: "상세로" }).click();
+  await expect(page.getByRole("link", { name: "수정", exact: true })).toBeVisible();
+  await request.patch(MOCK_ACTIVITY_URL, {
+    headers: { "x-mock-worker": namespace, "x-mock-role": "manager" },
+    data: { title: "남이 고친 제목" },
+  });
+
+  await page.getByRole("link", { name: "수정", exact: true }).click();
+  await expect(page.getByText("그 뒤에 이 글이 다시 수정됐습니다")).toBeVisible();
+  await expectKeptForm(page);
+  await expect(editTitle(page)).toHaveValue("남이 고친 제목");
+  await page.getByTestId("post-draft-restore").click();
+  await expect(editTitle(page)).toHaveValue("내가 고치던 제목");
 });
 
 test("브라우저가 저장소를 막으면 알리고 글은 계속 쓴다", async ({

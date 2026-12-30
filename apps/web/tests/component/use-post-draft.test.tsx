@@ -40,13 +40,7 @@ const post: Post = {
 const EDIT_KEY = "user-1:activity:edit:post-1";
 const CREATE_KEY = "user-1:activity:create:gen-1";
 
-function Form({
-  post = null,
-  isSaving = false,
-}: {
-  post?: Post | null;
-  isSaving?: boolean;
-}) {
+function Form({ post = null }: { post?: Post | null }) {
   const initialFields = { title: post?.title ?? "" };
   const [fields, setFields] = useState(initialFields);
   const cover = useSelectedImageFile();
@@ -65,7 +59,6 @@ function Form({
     setFields,
     cover,
     detailImages,
-    isSaving,
   });
 
   return (
@@ -149,15 +142,15 @@ describe("usePostDraft", () => {
     vi.useRealTimers();
   });
 
-  it("바꾸기 전에는 저장하지 않고, 입력이 멈춘 지 1초 뒤에 한 번 저장한다", async () => {
+  it("바꾸기 전에는 저장하지 않고, 입력이 멈춘 지 0.5초 뒤에 한 번 저장한다", async () => {
     render(<Form />);
     await wait(5_000);
     expect(store.savePostDraft).not.toHaveBeenCalled();
 
     type("새");
-    await wait(900);
+    await wait(400);
     type("새 글");
-    await wait(900);
+    await wait(400);
     expect(store.savePostDraft).not.toHaveBeenCalled();
     await wait(200);
 
@@ -224,19 +217,6 @@ describe("usePostDraft", () => {
     unmount();
     expect(store.savePostDraft).toHaveBeenCalledTimes(2);
     expect(lastSaved().draft.fields).toEqual({ title: "떠남" });
-  });
-
-  it("저장 요청 중에는 멈추고, 요청이 실패해 돌아오면 다시 저장한다", async () => {
-    const { rerender } = render(<Form />);
-    await settle();
-    type("올리는 중");
-    rerender(<Form isSaving />);
-    await wait(5_000);
-    expect(store.savePostDraft).not.toHaveBeenCalled();
-
-    rerender(<Form />);
-    await wait(1_000);
-    expect(store.savePostDraft).toHaveBeenCalledTimes(1);
   });
 
   it("이전 내용이 있으면 고르기 전까지 저장하지 않는다", async () => {
@@ -332,12 +312,10 @@ describe("usePostDraft", () => {
   });
 
   it("글을 올리면 지우고, 올린 내용을 다시 저장하지 않는다", async () => {
-    const { rerender, unmount } = render(<Form />);
+    const { unmount } = render(<Form />);
     await settle();
     type("올린 글");
-    rerender(<Form isSaving />);
     click("올리기 성공");
-    rerender(<Form />);
     await wait(5_000);
     unmount();
 
@@ -406,6 +384,97 @@ describe("usePostDraft", () => {
       fields: { title: "또 고침" },
       baseUpdatedAt: 200,
     });
+  });
+
+  it("보관된 사이 글이 바뀌면, 쓰던 내용이 있으면 알리고 없으면 바뀐 글을 보인다", async () => {
+    const screenIn = (mode: "visible" | "hidden", current: Post) => (
+      <Activity mode={mode}>
+        <Form post={current} />
+      </Activity>
+    );
+    const updated: Post = {
+      ...post,
+      title: "남이 고친 제목",
+      updatedAt: 200,
+      detailImages: [image("img-2", 0), image("img-3", 1)],
+    };
+    const { rerender } = render(screenIn("visible", post));
+    await settle();
+    rerender(screenIn("hidden", post));
+    rerender(screenIn("visible", updated));
+    await settle();
+    expect(title()).toBe("남이 고친 제목");
+    expect(text("세부 목록")).toBe("img-2,img-3");
+    expect(text("이전 내용")).toBe("없음");
+
+    type("내가 고친 제목");
+    pick("대표", new File(["c"], "cover.png"));
+    rerender(screenIn("hidden", updated));
+    rerender(screenIn("visible", { ...updated, title: "또 고친 제목", updatedAt: 300 }));
+    await settle();
+    expect(text("이전 내용")).toContain("수정됨");
+    expect(title()).toBe("또 고친 제목");
+    expect(text("대표 이름")).toBe("없음");
+
+    click("이어서 쓰기");
+    expect(title()).toBe("내가 고친 제목");
+    expect(text("대표 이름")).toBe("cover.png");
+    await wait(1_000);
+    expect(lastSaved().draft.baseUpdatedAt).toBe(300);
+  });
+
+  it.each([
+    [
+      "이어서 쓸지 고르기 전에",
+      () =>
+        store.loadPostDraft.mockResolvedValue({
+          draft: storedDraft({ baseUpdatedAt: 100 }),
+          photos: new Map(),
+        }),
+    ],
+    [
+      "저장소를 읽지 못한 채",
+      () => store.loadPostDraft.mockRejectedValue(new Error("막힘")),
+    ],
+  ])(
+    "%s 다녀온 사이 글이 바뀌어도 알리고, 버리면 바뀐 글로 시작한다",
+    async (_, arrange) => {
+      arrange();
+      const screenIn = (mode: "visible" | "hidden", current: Post) => (
+        <Activity mode={mode}>
+          <Form post={current} />
+        </Activity>
+      );
+      const { rerender } = render(screenIn("visible", post));
+      await settle();
+      type("내가 고친 제목");
+      rerender(screenIn("hidden", post));
+      rerender(screenIn("visible", { ...post, title: "남이 고친 제목", updatedAt: 200 }));
+      await settle();
+      expect(text("이전 내용")).toContain("수정됨");
+
+      click("버리기");
+      expect(title()).toBe("남이 고친 제목");
+    },
+  );
+
+  it("읽지 못한 폼은 다녀와도 다시 읽지 않아, 그사이 쓴 글이 옛 내용으로 바뀌지 않는다", async () => {
+    store.loadPostDraft.mockRejectedValueOnce(new Error("막힘"));
+    const screenIn = (mode: "visible" | "hidden") => (
+      <Activity mode={mode}>
+        <Form />
+      </Activity>
+    );
+    const { rerender } = render(screenIn("visible"));
+    await settle();
+    type("저장되지 않은 긴 글");
+    store.loadPostDraft.mockResolvedValue({ draft: storedDraft(), photos: new Map() });
+    rerender(screenIn("hidden"));
+    rerender(screenIn("visible"));
+    await settle();
+
+    expect(text("이전 내용")).toBe("없음");
+    expect(title()).toBe("저장되지 않은 긴 글");
   });
 
   it("읽지 못하면 알리고, 못 본 이전 내용을 덮지 않도록 저장하지 않는다", async () => {

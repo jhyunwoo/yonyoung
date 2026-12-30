@@ -99,7 +99,6 @@ export default function ExhibitionEditForm({
     setFields,
     cover,
     detailImages,
-    isSaving,
   });
   const isLocked = isSaving || draft.pending !== null;
 

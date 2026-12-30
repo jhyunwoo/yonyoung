@@ -78,7 +78,6 @@ export default function ActivityCreateForm({
     setFields,
     cover,
     detailImages,
-    isSaving,
   });
   const isLocked = isSaving || draft.pending !== null;
 
