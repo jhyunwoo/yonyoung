@@ -91,7 +91,10 @@ describe("features/dashboard/members", () => {
     [null, "unverified", false],
   ])("lets %s manage another %s: %s", (viewerRole, targetRole, expected) => {
     expect(
-      canManageMember({ id: "viewer", role: viewerRole }, { id: "other", role: targetRole }),
+      canManageMember(
+        { id: "viewer", role: viewerRole },
+        { id: "other", role: targetRole },
+      ),
     ).toBe(expected);
   });
 

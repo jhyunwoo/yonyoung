@@ -1,8 +1,5 @@
 import { normalizeUploadContentType } from "@yonyoung/contracts/uploads";
-import {
-  can,
-  isMemberLikeRole,
-} from "../../shared/authorization/policy";
+import { can, isMemberLikeRole } from "../../shared/authorization/policy";
 import type { Actor, Resource, Role } from "../../shared/authorization/types";
 import {
   ALLOWED_IMAGE_CONTENT_TYPES,

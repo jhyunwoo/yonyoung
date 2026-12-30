@@ -54,8 +54,7 @@ export const addsForeignUploadKey = (
   );
 };
 
-export const canReadAllUsers = (role: Role): boolean =>
-  isManagerLikeRole(role);
+export const canReadAllUsers = (role: Role): boolean => isManagerLikeRole(role);
 
 /** 부장은 본인의 역할과 기수를 바꾸지 못한다. 본인 정보는 프로필 수정으로만 고친다. */
 export const canManageOwnAccount = (role: Role): boolean => role !== "manager";
