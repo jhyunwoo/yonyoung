@@ -134,7 +134,7 @@ export const formatScheduleTiming = ({
   daysLeft,
 }: Pick<ScheduleItem, "isOngoing" | "daysLeft">): string => {
   if (isOngoing) {
-    return daysLeft === 0 ? "오늘까지" : `${daysLeft}일 남음`;
+    return daysLeft === 0 ? "오늘 마감" : `${daysLeft}일 남음`;
   }
   return daysLeft === 0 ? "오늘 시작" : `${daysLeft}일 뒤 시작`;
 };

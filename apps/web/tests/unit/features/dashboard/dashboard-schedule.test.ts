@@ -63,14 +63,14 @@ describe("buildScheduleItems", () => {
     ]);
   });
 
-  it("마지막 날은 그날이 끝날 때까지 오늘까지로 보인다", () => {
+  it("마지막 날은 그날이 끝날 때까지 오늘 마감으로 보인다", () => {
     const input = {
       graduationSnap: snap("2026-12-01", "2026-12-30"),
       exhibitions: [exhibition("today", "2026-12-28", "2026-12-30")],
     };
 
     const lastMinute = build({ ...input, nowMs: kst("2026-12-30T23:59:00") });
-    expect(lastMinute.map(formatScheduleTiming)).toEqual(["오늘까지", "오늘까지"]);
+    expect(lastMinute.map(formatScheduleTiming)).toEqual(["오늘 마감", "오늘 마감"]);
     expect(build({ ...input, nowMs: kst("2026-12-31T00:00:00") })).toEqual([]);
   });
 
@@ -84,7 +84,7 @@ describe("buildScheduleItems", () => {
       build({ recruitingPlan, nowMs: kst("2026-12-30T18:00:00") }).map(
         formatScheduleTiming,
       ),
-    ).toEqual(["오늘까지"]);
+    ).toEqual(["오늘 마감"]);
     expect(build({ recruitingPlan, nowMs: kst("2026-12-30T18:00:01") })).toEqual([]);
   });
 
