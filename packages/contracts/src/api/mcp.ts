@@ -131,7 +131,8 @@ export const MCP_TOOL_CATALOG = [
   {
     name: "generation_members",
     title: "기수 멤버",
-    description: "기수에 속한 멤버 목록을 조회합니다.",
+    description:
+      "기수에 속한 멤버 목록을 조회합니다. 부장 이상은 모든 기수, 부원은 소속 기수만 보입니다.",
     category: "generations",
     exposure: can(["generation", "read"]),
     readOnly: true,

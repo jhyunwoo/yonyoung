@@ -132,8 +132,8 @@ const internalOperationSpecs: Record<string, OperationDocSpec> = {
       "`404`: 기수 없음",
     ],
     permission: [
-      "회장/부회장: 모든 기수 멤버 조회 가능",
-      "부장/member 계열: 본인 소속 기수 멤버 조회만 허용",
+      "회장/부회장/부장: 모든 기수 멤버 조회 가능",
+      "member 계열: 본인 소속 기수 멤버 조회만 허용",
       "unverified: 조회 불가",
     ],
   }),

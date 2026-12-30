@@ -1,7 +1,10 @@
+import { isManagerLikeRole } from "../../shared/authorization/policy";
+import type { Role } from "../../shared/authorization/types";
 import type { UserEntity } from "../users/user.model";
 
-export const canReadGenerationMembers = (role: string): boolean =>
-  role === "president" || role === "vice_president";
+/** 소속과 관계없이 모든 기수의 멤버를 볼 수 있는지. */
+export const canReadGenerationMembers = (role: Role): boolean =>
+  isManagerLikeRole(role);
 
 export const readGenerationIdSet = (input: {
   generationId: string | null;

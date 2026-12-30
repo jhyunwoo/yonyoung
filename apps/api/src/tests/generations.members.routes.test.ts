@@ -135,7 +135,7 @@ describe("generation members routes", () => {
     expect(body.data[0]?.id).toBe(IDs.member);
   });
 
-  it("부장은 본인 소속이 아닌 기수 멤버 목록 조회 시 403을 반환한다", async () => {
+  it("부장은 본인 소속이 아닌 기수의 멤버 목록도 조회할 수 있다", async () => {
     const listUsersByGenerationIds = fn(async () => []);
 
     const app = createTestApp({
@@ -151,9 +151,8 @@ describe("generation members routes", () => {
     });
 
     const response = await app.request(`/api/generations/${IDs.generationAlt}/members`);
-    expect(response.status).toBe(403);
-    await expectErrorCode(response, "FORBIDDEN");
-    expect(listUsersByGenerationIds).not.toHaveBeenCalled();
+    expect(response.status).toBe(200);
+    expect(listUsersByGenerationIds).toHaveBeenCalledWith([IDs.generationAlt]);
   });
 
   it("일반 멤버는 본인 소속 기수 멤버 목록을 조회할 수 있다", async () => {

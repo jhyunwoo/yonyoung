@@ -108,6 +108,11 @@ describe("멤버 상세의 수정 권한", () => {
     expect(screen.queryByTestId("generation-member-detail-edit-toggle")).toBeNull();
   });
 
+  it("전체 멤버 상세에서도 변경 이력을 본다", () => {
+    renderSettingsDetail(createUser("member", "regular_member"));
+    expect(screen.getByTestId("audit-history")).toBeInTheDocument();
+  });
+
   it("고칠 수 없는 멤버라도 부장 이상은 변경 이력을 본다", () => {
     const { unmount } = renderGenerationDetail(createUser("leader", "president"));
     expect(screen.getByTestId("audit-history")).toBeInTheDocument();

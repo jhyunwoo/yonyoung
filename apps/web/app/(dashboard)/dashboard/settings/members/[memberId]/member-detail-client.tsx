@@ -9,6 +9,7 @@ import {
   canManageMember,
   type MemberViewer,
 } from "@/features/auth/model/member-role-label";
+import AuditHistoryPanel from "@/app/(dashboard)/_components/audit-history-panel";
 import MemberFullInfoList, {
   MemberInfoItem,
 } from "@/app/(dashboard)/_components/members/member-full-info-list";
@@ -107,6 +108,12 @@ export default function MemberDetailClient({
           generationNamesById={generationNamesById}
           emptyMessage="수정/생성/삭제 이력이 없습니다."
           testId="settings-member-detail-modified-history"
+        />
+
+        <AuditHistoryPanel
+          resourceType="user"
+          resourceId={memberId}
+          refreshKey={user.updatedAt}
         />
       </div>
     </div>

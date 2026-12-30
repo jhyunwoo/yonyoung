@@ -37,6 +37,7 @@ C=생성, R=조회, U=수정, D=삭제. ✔=가능, ✖=불가.
 ### 기수 — `/api/generations`
 
 - 목록/상세 조회: `generation.read` — manager 이하 부원까지 가능.
+- 기수 멤버 목록(`GET /generations/{id}/members`): manager 이상은 모든 기수, 부원은 소속 기수만.
 - 생성/수정: 회장단만 (`generation.create/update`).
 - **삭제: 회장 전용** (부회장은 `generation.delete` ✖).
 
