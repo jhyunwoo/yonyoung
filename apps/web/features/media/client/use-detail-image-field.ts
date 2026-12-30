@@ -27,8 +27,14 @@ export const toSortedDetailImageItems = (
  * 수정 폼에서 지운 기존 사진 id는 저장할 때 서버에서도 지우도록 따로 모아 둔다.
  */
 export const useDetailImageField = (initialItems?: () => UploadImageItem[]) => {
-  const { items, appendFiles, removeItemById, reorderByIds, markItemsPersisted } =
-    useImageUploadState({ initialItems });
+  const {
+    items,
+    replaceItems,
+    appendFiles,
+    removeItemById,
+    reorderByIds,
+    markItemsPersisted,
+  } = useImageUploadState({ initialItems });
   const [deletedImageIds, setDeletedImageIds] = useState<string[]>([]);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -74,6 +80,15 @@ export const useDetailImageField = (initialItems?: () => UploadImageItem[]) => {
     setDeletedImageIds((previous) => previous.filter((id) => !imageIds.includes(id)));
   }, []);
 
+  /** 임시 저장한 목록과 삭제 표시로 통째로 바꾼다. */
+  const restore = useCallback(
+    (nextItems: UploadImageItem[], nextDeletedImageIds: string[]) => {
+      replaceItems(nextItems);
+      setDeletedImageIds(nextDeletedImageIds);
+    },
+    [replaceItems],
+  );
+
   return {
     items,
     inputRef,
@@ -84,6 +99,7 @@ export const useDetailImageField = (initialItems?: () => UploadImageItem[]) => {
     deletedImageIds,
     forgetDeletedImageIds,
     markItemsPersisted,
+    restore,
   };
 };
 

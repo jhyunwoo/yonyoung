@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ApiActivity } from "@yonyoung/contracts";
 import { adminResourceApi } from "@/features/dashboard/client/admin-api";
+import { usePostDraft } from "@/features/dashboard/client/use-post-draft";
 import { PRESIGN_PATHS } from "@/features/media/client/presign-upload";
 import {
   type UploadedCover,
@@ -30,11 +31,16 @@ import RichTextEditor from "@/app/(dashboard)/_components/lazy-rich-text-editor"
 import DateRangeFields from "@/app/(dashboard)/_components/date-range-fields";
 import CoverImageField from "@/app/(dashboard)/_components/media/cover-image-field";
 import DetailImagesField from "@/app/(dashboard)/_components/media/detail-images-field";
+import {
+  PostDraftNotice,
+  PostDraftStatus,
+} from "@/app/(dashboard)/dashboard/[generationName]/_components/post-draft-notice";
 import { withDetailUploadFailureReason } from "@/app/(dashboard)/dashboard/[generationName]/_lib/detail-upload-failure";
 import { readActivityErrorMessage } from "@/app/(dashboard)/dashboard/[generationName]/activities/_components/activity-shared";
 import { formatTimestampToDateInput, validateDateRange } from "@/shared/utils/date-input";
 
 type ActivityEditFormProps = {
+  userId: string;
   activity: ApiActivity;
   generationId: string;
   generationName: string;
@@ -43,6 +49,7 @@ type ActivityEditFormProps = {
 };
 
 export default function ActivityEditForm({
+  userId,
   activity,
   generationId,
   generationName,
@@ -56,14 +63,16 @@ export default function ActivityEditForm({
     withDetailUploadFailureReason(initialMessage, activity.id),
   );
 
-  const [title, setTitle] = useState(activity.title);
-  const [description, setDescription] = useState(activity.description);
-  const [startDateInput, setStartDateInput] = useState(
-    formatTimestampToDateInput(activity.startDate),
-  );
-  const [endDateInput, setEndDateInput] = useState(
-    formatTimestampToDateInput(activity.endDate),
-  );
+  const initialFields = {
+    title: activity.title,
+    description: activity.description,
+    startDateInput: formatTimestampToDateInput(activity.startDate),
+    endDateInput: formatTimestampToDateInput(activity.endDate),
+  };
+  const [fields, setFields] = useState(initialFields);
+  const { title, description, startDateInput, endDateInput } = fields;
+  const setField = (patch: Partial<typeof fields>) =>
+    setFields((previous) => ({ ...previous, ...patch }));
   const cover = useSelectedImageFile();
   const coverFile = cover.selectedFile;
   const detailImages = useDetailImageField(() =>
@@ -73,9 +82,22 @@ export default function ActivityEditForm({
   const uploadedCoverRef = useRef<UploadedCover | null>(null);
   const detailUploadCacheRef = useRef(new Map<string, UploadedDetailImage>());
   const [uploadProgressPercent, setUploadProgressPercent] = useState<number | null>(null);
+  const draft = usePostDraft({
+    kind: "activity",
+    userId,
+    generationId,
+    post: activity,
+    initialFields,
+    fields,
+    setFields,
+    cover,
+    detailImages,
+    isSaving,
+  });
+  const isLocked = isSaving || draft.pending !== null;
 
   const isSubmitDisabled =
-    isSaving ||
+    isLocked ||
     title.trim().length === 0 ||
     !hasMeaningfulRichTextHtml(description) ||
     startDateInput.trim().length === 0 ||
@@ -144,6 +166,7 @@ export default function ActivityEditForm({
         onImagesDeleted: detailImages.forgetDeletedImageIds,
         onImagesPersisted: detailImages.markItemsPersisted,
       });
+      draft.finish();
 
       router.push(`${generationPath}/activities/${activity.id}`);
     } catch (error) {
@@ -179,13 +202,15 @@ export default function ActivityEditForm({
         </p>
       ) : null}
 
+      <PostDraftNotice draft={draft} />
+
       <form className="mt-6 space-y-6" onSubmit={submitForm}>
         <label className="block space-y-1">
           <span className="text-sm font-semibold text-ink">활동 제목</span>
           <input
             value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            disabled={isSaving}
+            onChange={(event) => setField({ title: event.target.value })}
+            disabled={isLocked}
             className="w-full rounded-lg border border-hairline-strong bg-surface px-3 py-2 text-sm"
           />
         </label>
@@ -194,23 +219,23 @@ export default function ActivityEditForm({
           <span className="text-sm font-semibold text-ink">활동 설명</span>
           <RichTextEditor
             value={description}
-            onChange={setDescription}
-            disabled={isSaving}
+            onChange={(value) => setField({ description: value })}
+            disabled={isLocked}
           />
         </div>
 
         <DateRangeFields
           startDate={startDateInput}
           endDate={endDateInput}
-          onStartDateChange={setStartDateInput}
-          onEndDateChange={setEndDateInput}
-          disabled={isSaving}
+          onStartDateChange={(value) => setField({ startDateInput: value })}
+          onEndDateChange={(value) => setField({ endDateInput: value })}
+          disabled={isLocked}
         />
 
         <CoverImageField
           testIdPrefix="activity-edit"
           cover={cover}
-          disabled={isSaving}
+          disabled={isLocked}
           currentImage={{
             url: activity.coverImageUrl,
             alt: `${activity.title} 대표 이미지`,
@@ -221,7 +246,7 @@ export default function ActivityEditForm({
           testIdPrefix="activity-edit"
           variant="edit"
           field={detailImages}
-          disabled={isSaving}
+          disabled={isLocked}
           uploadProgressPercent={uploadProgressPercent}
         />
 
@@ -252,6 +277,7 @@ export default function ActivityEditForm({
           >
             목록으로
           </Link>
+          <PostDraftStatus draft={draft} />
         </div>
       </form>
 

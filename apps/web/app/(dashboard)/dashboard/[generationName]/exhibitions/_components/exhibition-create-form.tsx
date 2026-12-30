@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { adminResourceApi } from "@/features/dashboard/client/admin-api";
+import { usePostDraft } from "@/features/dashboard/client/use-post-draft";
 import { PRESIGN_PATHS } from "@/features/media/client/presign-upload";
 import {
   type UploadedCover,
@@ -22,6 +23,10 @@ import DateRangeFields from "@/app/(dashboard)/_components/date-range-fields";
 import CoverImageField from "@/app/(dashboard)/_components/media/cover-image-field";
 import DetailImagesField from "@/app/(dashboard)/_components/media/detail-images-field";
 import RichTextEditor from "@/app/(dashboard)/_components/lazy-rich-text-editor";
+import {
+  PostDraftNotice,
+  PostDraftStatus,
+} from "@/app/(dashboard)/dashboard/[generationName]/_components/post-draft-notice";
 import { rememberDetailUploadFailure } from "@/app/(dashboard)/dashboard/[generationName]/_lib/detail-upload-failure";
 import { readExhibitionErrorMessage } from "@/app/(dashboard)/dashboard/[generationName]/exhibitions/_components/exhibition-shared";
 import {
@@ -30,25 +35,35 @@ import {
 } from "@/features/media/model/rich-text";
 import { validateDateRange } from "@/shared/utils/date-input";
 
+const EMPTY_FIELDS = {
+  title: "",
+  place: "",
+  placeAddress: "",
+  descriptionHtml: EMPTY_RICH_TEXT_HTML,
+  startDateInput: "",
+  endDateInput: "",
+};
+
 type ExhibitionCreateFormProps = {
+  userId: string;
   generationId: string;
   generationPath: string;
   generationName: string;
 };
 
 export default function ExhibitionCreateForm({
+  userId,
   generationId,
   generationPath,
   generationName,
 }: ExhibitionCreateFormProps) {
   const router = useRouter();
 
-  const [title, setTitle] = useState("");
-  const [place, setPlace] = useState("");
-  const [placeAddress, setPlaceAddress] = useState("");
-  const [descriptionHtml, setDescriptionHtml] = useState(EMPTY_RICH_TEXT_HTML);
-  const [startDateInput, setStartDateInput] = useState("");
-  const [endDateInput, setEndDateInput] = useState("");
+  const [fields, setFields] = useState(EMPTY_FIELDS);
+  const { title, place, placeAddress, descriptionHtml, startDateInput, endDateInput } =
+    fields;
+  const setField = (patch: Partial<typeof fields>) =>
+    setFields((previous) => ({ ...previous, ...patch }));
   const cover = useSelectedImageFile();
   const coverFile = cover.selectedFile;
   const uploadedCoverRef = useRef<UploadedCover | null>(null);
@@ -56,9 +71,22 @@ export default function ExhibitionCreateForm({
   const [isSaving, setIsSaving] = useState(false);
   const [uploadProgressPercent, setUploadProgressPercent] = useState<number | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const draft = usePostDraft({
+    kind: "exhibition",
+    userId,
+    generationId,
+    post: null,
+    initialFields: EMPTY_FIELDS,
+    fields,
+    setFields,
+    cover,
+    detailImages,
+    isSaving,
+  });
+  const isLocked = isSaving || draft.pending !== null;
 
   const isSubmitDisabled =
-    isSaving ||
+    isLocked ||
     title.trim().length === 0 ||
     place.trim().length === 0 ||
     !hasMeaningfulRichTextHtml(descriptionHtml) ||
@@ -122,6 +150,8 @@ export default function ExhibitionCreateForm({
         coverImageUrl,
         generationId,
       });
+      // 세부 사진이 실패해도 글은 이미 올라갔다. 남겨 두면 이어서 쓰다가 같은 글을 또 올린다.
+      draft.finish();
 
       if (newDetailImages.length > 0) {
         try {
@@ -169,13 +199,15 @@ export default function ExhibitionCreateForm({
         대표 사진은 꼭 등록해야 하며, 세부 사진은 필요할 때 여러 장 추가할 수 있습니다.
       </p>
 
+      <PostDraftNotice draft={draft} />
+
       <form className="mt-6 space-y-4" onSubmit={submitForm}>
         <label className="block space-y-1">
           <span className="text-sm font-semibold text-ink">전시 제목</span>
           <input
             value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            disabled={isSaving}
+            onChange={(event) => setField({ title: event.target.value })}
+            disabled={isLocked}
             placeholder="예: 연영회 60기 정기전"
             className="w-full rounded-lg border border-hairline-strong bg-surface px-3 py-2 text-sm"
           />
@@ -185,8 +217,8 @@ export default function ExhibitionCreateForm({
           <span className="text-sm font-semibold text-ink">전시 장소</span>
           <input
             value={place}
-            onChange={(event) => setPlace(event.target.value)}
-            disabled={isSaving}
+            onChange={(event) => setField({ place: event.target.value })}
+            disabled={isLocked}
             placeholder="예: 서울시립미술관"
             className="w-full rounded-lg border border-hairline-strong bg-surface px-3 py-2 text-sm"
           />
@@ -196,10 +228,10 @@ export default function ExhibitionCreateForm({
           <span className="text-sm font-semibold text-ink">전시 장소 주소 (선택)</span>
           <input
             value={placeAddress}
-            onChange={(event) => setPlaceAddress(event.target.value)}
+            onChange={(event) => setField({ placeAddress: event.target.value })}
             // API 한도와 같다. 넘치면 대표 사진을 올린 뒤에야 거절되므로 입력에서 막는다
             maxLength={200}
-            disabled={isSaving}
+            disabled={isLocked}
             placeholder="예: 서울특별시 마포구 월드컵북로1길 74"
             className="w-full rounded-lg border border-hairline-strong bg-surface px-3 py-2 text-sm"
           />
@@ -212,30 +244,30 @@ export default function ExhibitionCreateForm({
           <span className="text-sm font-semibold text-ink">전시 상세 설명</span>
           <RichTextEditor
             value={descriptionHtml}
-            onChange={setDescriptionHtml}
-            disabled={isSaving}
+            onChange={(value) => setField({ descriptionHtml: value })}
+            disabled={isLocked}
           />
         </div>
 
         <DateRangeFields
           startDate={startDateInput}
           endDate={endDateInput}
-          onStartDateChange={setStartDateInput}
-          onEndDateChange={setEndDateInput}
-          disabled={isSaving}
+          onStartDateChange={(value) => setField({ startDateInput: value })}
+          onEndDateChange={(value) => setField({ endDateInput: value })}
+          disabled={isLocked}
         />
 
         <CoverImageField
           testIdPrefix="exhibition-create"
           cover={cover}
-          disabled={isSaving}
+          disabled={isLocked}
         />
 
         <DetailImagesField
           testIdPrefix="exhibition-create"
           variant="create"
           field={detailImages}
-          disabled={isSaving}
+          disabled={isLocked}
           uploadProgressPercent={uploadProgressPercent}
         />
 
@@ -260,6 +292,7 @@ export default function ExhibitionCreateForm({
           >
             목록으로
           </Link>
+          <PostDraftStatus draft={draft} />
         </div>
       </form>
     </section>

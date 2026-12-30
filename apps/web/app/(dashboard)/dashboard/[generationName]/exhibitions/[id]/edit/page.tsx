@@ -44,6 +44,7 @@ export default async function GenerationExhibitionEditPage({
     <div className="px-4 py-6 md:px-8 md:py-8">
       {exhibitionResult.ok ? (
         <ExhibitionEditForm
+          userId={session.user.id}
           exhibition={exhibitionResult.data}
           generationId={generation.id}
           generationName={generation.name}

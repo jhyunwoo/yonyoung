@@ -29,15 +29,17 @@ export const useSelectedImageFile = (initialImageUrl = "") => {
     });
   };
 
-  const selectFile = (event: ChangeEvent<HTMLInputElement>) => {
-    const nextFile = event.target.files?.[0] ?? null;
-
+  const setFile = (nextFile: File | null) => {
     clearPreview();
     setSelectedFile(nextFile);
 
     if (nextFile) {
       setPreviewObjectUrl(URL.createObjectURL(nextFile));
     }
+  };
+
+  const selectFile = (event: ChangeEvent<HTMLInputElement>) => {
+    setFile(event.target.files?.[0] ?? null);
   };
 
   return {
@@ -47,6 +49,7 @@ export const useSelectedImageFile = (initialImageUrl = "") => {
     /** 새로 고른 파일이 있으면 그 미리보기를, 없으면 기존 이미지를 보여 준다. */
     previewUrl: previewObjectUrl ?? imageUrl,
     selectFile,
+    setFile,
     openFilePicker: () => fileInputRef.current?.click(),
     reset: (nextImageUrl: string) => {
       setImageUrl(nextImageUrl);

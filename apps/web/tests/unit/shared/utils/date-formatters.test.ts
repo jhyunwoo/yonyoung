@@ -4,6 +4,8 @@ import {
   formatKoreanDate,
   formatKoreanDateCompact,
   formatKoreanDateRange,
+  formatKoreanMonthDayTime,
+  formatKoreanTime,
   formatKoreanYearRange,
 } from "@/shared/utils/date-formatters";
 
@@ -17,6 +19,15 @@ describe("shared/utils/date-formatters", () => {
 
     const compact = formatKoreanDateCompact(start);
     expect(compact).toMatch(/^\d{4}\.\d{2}\.\d{2}$/);
+  });
+
+  it("월일과 시각은 한국 시각 24시간제로 쓴다", () => {
+    const timestamp = new Date("2026-12-30T14:32:00+09:00").getTime();
+    expect(formatKoreanMonthDayTime(timestamp)).toBe("12월 30일 14:32");
+    expect(formatKoreanTime(timestamp)).toBe("14:32");
+    expect(formatKoreanTime(new Date("2026-12-30T00:05:00+09:00").getTime())).toBe(
+      "00:05",
+    );
   });
 
   it("builds date and year ranges", () => {
