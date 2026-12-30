@@ -13,6 +13,10 @@ import {
   type ApiMcpOverview,
 } from "@yonyoung/contracts/mcp";
 import {
+  freshPublicReadHeaders,
+  toFreshPublicReadPath,
+} from "@/server/http/fresh-public-read";
+import {
   HonoApiError,
   INVALID_RESPONSE_CODE,
   honoRequest,
@@ -123,6 +127,7 @@ const toAdminReadError = (error: HonoApiError): AdminReadError => {
 const readAdminResource = async <T>(
   path: string,
   schema: ZodType<T>,
+  headers?: Record<string, string>,
 ): Promise<AdminReadResult<T>> => {
   const cookieHeader = await readCookieHeader();
   const { requestId, traceId } = await readCorrelationHeaders();
@@ -137,6 +142,7 @@ const readAdminResource = async <T>(
       requestId,
       traceId,
       cookieHeader,
+      ...(headers ? { headers } : {}),
     });
 
     return { ok: true, data };
@@ -149,22 +155,26 @@ const readAdminResource = async <T>(
   }
 };
 
-export const listAdminActivities = (
-  generationId: string,
-): Promise<AdminReadResult<ApiActivity[]>> => {
-  const query = new URLSearchParams({ generationId });
-  return readAdminResource(`/activities?${query.toString()}`, apiActivitySchema.array());
-};
+const toGenerationQuery = (generationId?: string): string =>
+  generationId === undefined ? "" : `?${new URLSearchParams({ generationId })}`;
 
+/** 기수를 주지 않으면 전체 기수의 활동을 읽는다. */
+export const listAdminActivities = (
+  generationId?: string,
+): Promise<AdminReadResult<ApiActivity[]>> =>
+  readAdminResource(
+    `/activities${toGenerationQuery(generationId)}`,
+    apiActivitySchema.array(),
+  );
+
+/** 기수를 주지 않으면 전체 기수의 전시를 읽는다. */
 export const listAdminExhibitions = (
-  generationId: string,
-): Promise<AdminReadResult<ApiExhibition[]>> => {
-  const query = new URLSearchParams({ generationId });
-  return readAdminResource(
-    `/exhibitions?${query.toString()}`,
+  generationId?: string,
+): Promise<AdminReadResult<ApiExhibition[]>> =>
+  readAdminResource(
+    `/exhibitions${toGenerationQuery(generationId)}`,
     apiExhibitionSchema.array(),
   );
-};
 
 export const listAdminLinktrees = (): Promise<AdminReadResult<ApiLinktree[]>> =>
   readAdminResource("/linktree", apiLinktreeSchema.array());
@@ -213,6 +223,29 @@ export const getAdminGraduationSnap = (): Promise<AdminReadResult<ApiGraduationS
 export const getAdminCurrentRecruitingPlan = (): Promise<
   AdminReadResult<ApiRecruitingPlan | null>
 > => readAdminResource("/recruiting-plan/current", apiRecruitingPlanSchema.nullable());
+
+/**
+ * 대시보드 홈용 모집 계획·졸업스냅. 편집용 API는 회장단만 읽을 수 있어 공개 API를 읽는다.
+ * `public-read-service`와 달리 실패를 기본 내용으로 바꾸지 않는다 — 졸업스냅의 예시 날짜가
+ * 실제 마감일처럼 보이게 된다.
+ */
+export const getPublishedRecruitingPlan = (): Promise<
+  AdminReadResult<ApiRecruitingPlan | null>
+> =>
+  readAdminResource(
+    toFreshPublicReadPath("/public/recruiting-plan/current"),
+    apiRecruitingPlanSchema.nullable(),
+    freshPublicReadHeaders(),
+  );
+
+export const getPublishedGraduationSnap = (): Promise<
+  AdminReadResult<ApiGraduationSnap>
+> =>
+  readAdminResource(
+    toFreshPublicReadPath("/public/graduation-snap"),
+    apiGraduationSnapSchema,
+    freshPublicReadHeaders(),
+  );
 
 export const listAdminUsers = (): Promise<AdminReadResult<ApiUser[]>> =>
   readAdminResource("/users", apiUserSchema.array());

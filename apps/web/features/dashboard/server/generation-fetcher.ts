@@ -28,7 +28,10 @@ const GENERATIONS_CACHE_PROFILE = "default";
  */
 const GENERATIONS_FAILURE_CACHE_PROFILE = "minutes";
 
-export const fetchGenerationsFromServer = async (): Promise<ApiGeneration[]> => {
+const readGenerations = async (): Promise<{
+  ok: boolean;
+  generations: ApiGeneration[];
+}> => {
   "use cache";
 
   cacheTag(CACHE_TAGS.admin.generations);
@@ -43,7 +46,7 @@ export const fetchGenerationsFromServer = async (): Promise<ApiGeneration[]> => 
     });
 
     cacheLife(GENERATIONS_CACHE_PROFILE);
-    return generations;
+    return { ok: true, generations };
   } catch (error) {
     logger.warn({
       event: "dashboard.generations.read_fallback",
@@ -57,6 +60,13 @@ export const fetchGenerationsFromServer = async (): Promise<ApiGeneration[]> => 
     });
 
     cacheLife(GENERATIONS_FAILURE_CACHE_PROFILE);
-    return [];
+    return { ok: false, generations: [] };
   }
 };
+
+/** 읽지 못하면 빈 목록이다. 기수가 없는 것과 구분해야 하면 `hasGenerationsReadFailed`를 쓴다. */
+export const fetchGenerationsFromServer = async (): Promise<ApiGeneration[]> =>
+  (await readGenerations()).generations;
+
+export const hasGenerationsReadFailed = async (): Promise<boolean> =>
+  !(await readGenerations()).ok;

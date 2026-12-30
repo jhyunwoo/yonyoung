@@ -2,6 +2,7 @@ import { HardDrive } from "lucide-react";
 
 import { Card, CardHeader } from "@/app/(dashboard)/_components/ui/card";
 import { EmptyState } from "@/app/(dashboard)/_components/ui/empty-state";
+import { StatTile } from "@/app/(dashboard)/_components/ui/stat-tile";
 import type { ApiAdminDashboardStats } from "@yonyoung/contracts";
 import type { AdminReadError } from "@/features/dashboard/server/admin-read-service";
 
@@ -56,12 +57,7 @@ const SCAN_FAILURE_MESSAGE: Record<
 const DEFAULT_FAILURE_MESSAGE =
   "저장공간 정보를 가져오는 중 문제가 발생했습니다. 잠시 후 새로고침해 주세요.";
 
-export default function R2StorageUsageCard({ stats, error }: R2StorageUsageCardProps) {
-  // 통계 API는 운영진 이상만 읽을 수 있다. 일반 회원에게 항상 실패하는 카드를 보여 주지 않는다.
-  if (error?.reason === "forbidden") {
-    return null;
-  }
-
+const readStorageUsage = ({ stats, error }: R2StorageUsageCardProps) => {
   const failureMessage = error
     ? READ_FAILURE_MESSAGE[error.reason]
     : (stats?.r2StorageUsageReason && SCAN_FAILURE_MESSAGE[stats.r2StorageUsageReason]) ||
@@ -72,14 +68,55 @@ export default function R2StorageUsageCard({ stats, error }: R2StorageUsageCardP
       ? stats.r2StorageLimitBytes
       : DEFAULT_R2_STORAGE_LIMIT_BYTES;
   const usedBytes = stats?.r2StorageUsedBytes ?? 0;
-  const isAvailable = stats?.r2StorageUsageAvailable ?? false;
-  const usagePercent = clamp((usedBytes / limitBytes) * 100, 0, 100);
-  const remainingBytes = Math.max(limitBytes - usedBytes, 0);
 
+  return {
+    failureMessage,
+    limitBytes,
+    usedBytes,
+    isAvailable: stats?.r2StorageUsageAvailable ?? false,
+    usagePercent: clamp((usedBytes / limitBytes) * 100, 0, 100),
+    remainingBytes: Math.max(limitBytes - usedBytes, 0),
+  };
+};
+
+const StorageUsageMeter = ({ usagePercent }: { usagePercent: number }) => {
   // 사용률이 높아지면 게이지 색으로 경고한다. 색만으로 전달하지 않도록
-  // 아래 문구에도 남은 용량을 함께 적는다.
+  // 쓰는 쪽에서 남은 용량을 문구로 함께 적는다.
   const meterTone =
     usagePercent >= 90 ? "bg-danger" : usagePercent >= 75 ? "bg-warning" : "bg-primary";
+
+  return (
+    <div
+      role="progressbar"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(usagePercent)}
+      aria-label="파일 저장공간 사용률"
+      className="h-2 w-full overflow-hidden rounded-full bg-canvas-soft"
+    >
+      <div
+        data-testid="r2-usage-meter"
+        className={`h-full rounded-full ${meterTone} transition-[width] duration-300 motion-reduce:transition-none`}
+        style={{ width: `${usagePercent}%` }}
+      />
+    </div>
+  );
+};
+
+export default function R2StorageUsageCard({ stats, error }: R2StorageUsageCardProps) {
+  // 통계 API는 운영진 이상만 읽을 수 있다. 일반 회원에게 항상 실패하는 카드를 보여 주지 않는다.
+  if (error?.reason === "forbidden") {
+    return null;
+  }
+
+  const {
+    failureMessage,
+    limitBytes,
+    usedBytes,
+    isAvailable,
+    usagePercent,
+    remainingBytes,
+  } = readStorageUsage({ stats, error });
 
   return (
     <Card className="flex h-full min-w-0 flex-col">
@@ -101,20 +138,7 @@ export default function R2StorageUsageCard({ stats, error }: R2StorageUsageCardP
           </p>
 
           <div className="mt-auto pt-5">
-            <div
-              role="progressbar"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.round(usagePercent)}
-              aria-label="파일 저장공간 사용률"
-              className="h-2 w-full overflow-hidden rounded-full bg-canvas-soft"
-            >
-              <div
-                data-testid="r2-usage-meter"
-                className={`h-full rounded-full ${meterTone} transition-[width] duration-300 motion-reduce:transition-none`}
-                style={{ width: `${usagePercent}%` }}
-              />
-            </div>
+            <StorageUsageMeter usagePercent={usagePercent} />
           </div>
         </div>
       ) : (
@@ -128,5 +152,31 @@ export default function R2StorageUsageCard({ stats, error }: R2StorageUsageCardP
         </div>
       )}
     </Card>
+  );
+}
+
+/** 대시보드 홈의 숫자 요약 칸. 카드와 같은 값을 한 칸으로 줄여 보여 준다. */
+export function R2StorageUsageSummary({ stats, error }: R2StorageUsageCardProps) {
+  if (error?.reason === "forbidden") {
+    return null;
+  }
+
+  const {
+    failureMessage,
+    limitBytes,
+    usedBytes,
+    isAvailable,
+    usagePercent,
+    remainingBytes,
+  } = readStorageUsage({ stats, error });
+
+  return (
+    <StatTile
+      className="col-span-2 min-w-0 sm:col-span-1"
+      label="파일 저장공간"
+      value={isAvailable ? `${formatBytes(usedBytes)} / ${formatBytes(limitBytes)}` : "-"}
+      caption={isAvailable ? `남은 용량 ${formatBytes(remainingBytes)}` : failureMessage}
+      footer={isAvailable ? <StorageUsageMeter usagePercent={usagePercent} /> : undefined}
+    />
   );
 }
